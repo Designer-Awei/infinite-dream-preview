@@ -10,10 +10,19 @@ export function makeWorldClock(){
       if(blocked){this.suspend();return 0;}
       // Discard time spent behind dialogs, in another tab, or compiling GL.
       // Also bound a genuine stall to 150 ms with no delayed catch-up debt.
-      pending+=Math.max(0,Math.min(resuming?WORLD_STEP:9*WORLD_STEP,elapsed));
+      const fresh=Math.max(0,Math.min(resuming?WORLD_STEP:9*WORLD_STEP,elapsed));
+      pending+=fresh;
       resuming=false;
-      const n=Math.min(9,Math.floor(pending/WORLD_STEP+1e-8));
-      pending=Math.max(0,pending-WORLD_STEP*n);
+      // A 60 Hz display reports 16.6 / 16.7 ms after timer quantization.
+      // Plain floor at the boundary yields 0,2,1,... and missed draws. Stay
+      // on cadence through jitter, but keep the signed timing error. When a
+      // genuine speed mismatch exceeds the hysteresis window, pay it back.
+      const cadence=Math.round(fresh/WORLD_STEP);
+      const phase=pending-cadence*WORLD_STEP;
+      const locked=cadence>0&&Math.abs(fresh-cadence*WORLD_STEP)<.001&&
+        phase>=-.001&&phase<WORLD_STEP+.001;
+      const n=locked?cadence:Math.max(0,Math.min(9,Math.floor((pending+.00025)/WORLD_STEP)));
+      pending-=WORLD_STEP*n;
       return n;
     },
     advance(g,fx,n,blocked){

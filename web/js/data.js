@@ -122,7 +122,7 @@ export const UNLOCKS = {
   grok: { text: "累计击败 120 个敌人", stat: "kills", need: 120 },
   doubao: { text: "累计抽卡 10 次", stat: "pulls", need: 10 },
   claude: { text: "累计触发 40 次元素反应", stat: "reactions", need: 40 },
-  glm: { text: "击败首领【幻觉之眼】", stat: "bossKills", need: 1 },
+  glm: { text: "击败一位冒险首领", stat: "bossKills", need: 1 },
 };
 
 // ---------------------------------------------------------------- enemies

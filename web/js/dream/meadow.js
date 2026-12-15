@@ -16,6 +16,12 @@ import {encounter,supports} from "./critters.js";
 const scale=56/440;
 const basePitch=.265,baseDistance=225;
 const range=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+// Keep the saved teleport point exact. The visual pennant can be tethered
+// to a chest's outer corner instead of piercing its lid.
+export function pennantAnchor(flag,chests){
+  const c=chests.find(o=>range(o,flag)<29);
+  return c?{x:c.x+(flag.x<c.x?-27:27),y:c.y-15}:flag;
+}
 export function outOfBounds(game,me){
   const m=game.map,i=Math.floor(me.y/SIZE)*m.W+Math.floor(me.x/SIZE);
   if(!game.ws||me.mounted||game.ws.ride||m.biome[i]!==0)
@@ -355,7 +361,12 @@ export function createMeadow(T,g,me,host,hud){
         set.at(m.t[o.i]===CRATE?"crate":"barrel",o);shadow.add(o.x,o.y,19,18);
       }
     }
-    if(ws.flag&&range(me,ws.flag)<690){set.at("flag",ws.flag);labels.label(ws.flag.x,56,ws.flag.y,"我的旗帜",false,"#ffc8e0");}
+    if(ws.flag&&range(me,ws.flag)<690){
+      const pole=pennantAnchor(ws.flag,m.chests);
+      set.at("flag",pole);
+      if(pole!==ws.flag)fx.ring(ws.flag.x,ws.flag.y,25,"#ff9dcc",.79,1);
+      labels.label(pole.x,57,pole.y,"我的旗帜",false,"#ffc8e0");
+    }
     for(const gate of m.waypoints)if(range(me,gate)<680){
       set.at(ws.gates.has(gate.id)?"lit":"portal",gate);
       labels.label(gate.x,77,gate.y,gate.name,false,"#cbffff");

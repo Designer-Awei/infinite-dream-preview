@@ -9,7 +9,7 @@ globalThis.localStorage={getItem:()=>null,setItem:()=>{}};
 globalThis.Image=class {};
 const {Game}=await import("../web/js/game.js");
 const {BIOMES}=await import("../web/js/world.js");
-const {outOfBounds}=await import("../web/js/dream/meadow.js");
+const {outOfBounds,pennantAnchor}=await import("../web/js/dream/meadow.js");
 const {critterGeometry,supports}=await import("../web/js/dream/critters.js");
 const {magicProp}=await import("../web/js/dream/spells.js");
 const {prop}=await import("../web/js/dream/village.js");
@@ -17,6 +17,34 @@ const {resident}=await import("../web/js/dream/residents.js");
 const {worldMaterials}=await import("../web/js/dream/scenery.js");
 const {makeLand}=await import("../web/js/dream/meadow-land.js");
 const close=(a,b,tol=1e-7)=>assert(Math.abs(a-b)<tol,a+" != "+b);
+
+// Actual quantized RAF deltas from the M4: village, walking and battle.
+// Every refresh should advance one tick, even after a fractional carry.
+const traces=[
+  [16.6,16.7,16.7,16.7,16.6,16.7,16.7,16.6,16.7,16.7,16.6,16.7,16.7],
+  [16.7,16.7,16.6,16.8,16.6,16.7,16.6,16.6],
+  [16.6,16.7,16.7,16.7,16.5,16.8,16.6,16.7]
+];
+for(const residue of [0,.0001,.008,.0164,.0166]){
+  const timer=makeWorldClock();
+  timer.budget(residue,false);
+  for(const ms of traces.flat())assert.equal(timer.budget(ms*.001,false),1);
+}
+for(const hz of [10,20,30,59.94,60,60.1,90,120,144]){
+  const timer=makeWorldClock();
+  let last=0,ticks=0;
+  for(let i=1;i<=36000;i++){
+    const now=Math.round(i*10000/hz)/10000;
+    const count=timer.budget(now-last,false);
+    assert(count>=0&&count<=9);
+    if(hz===60)assert.equal(count,1);
+    ticks+=count;last=now;
+    assert(Math.abs(ticks*WORLD_STEP-now)<=WORLD_STEP+.00101,"accumulated time drift at "+hz);
+  }
+  assert.equal(timer.budget(3,true),0);
+  assert.equal(timer.budget(4,false),1);
+}
+console.log("PASS: M4 frame traces and 9 refresh rates x 36000 frames; no accumulated drift.");
 
 function exercise(hz){
   const fx={clearAll(){},spawn(){return {};},update(){}};
@@ -77,6 +105,9 @@ function exercise(hz){
   return game;
 }
 const game=[10,20,60,120].map(exercise).at(-1);
+const flag=Object.freeze({x:3952,y:5876});
+assert.deepEqual(pennantAnchor(flag,game.map.chests),{x:3979,y:5861});
+assert.equal(pennantAnchor(flag,[]),flag);
 function valid(name,geometry){
   const attrs=geometry.attributes;
   assert(attrs.position.count>0,name);
