@@ -621,7 +621,7 @@ export function showTutorial(go) {
     </div>
     <div class="kit o1" style="text-align:left;flex:1;max-height:none">
      <div style="color:#ffe36a">生存要点</div>
-     🛡 护盾受击后几秒自动回满，❤ 生命不会<br>🌿 躲进草丛可以隐身<br>✦ 不同元素先后命中同一敌人 = 元素反应<br>📦 清场后开箱选卡，构筑你的混搭流派
+     🛡 护盾受击后几秒自动回满，❤ 生命不会<br>🌿 躲进草丛可以隐身<br>✦ 不同元素先后命中同一敌人 = 元素反应<br>${load().playMode?.world ? "📦 击败精英选卡，宝箱给养成奖励<br>靠近居民按" + (touch ? "红色攻击键" : " J ") + "交谈" : "📦 清场后开箱选卡，构筑你的混搭流派"}
     </div></div><div class="row" style="margin-top:12px"></div></div>`;
   $(".row:last-child", md).appendChild(btn("出发！", "big", () => (md.remove(), go())));
   root.appendChild(md);

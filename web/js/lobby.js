@@ -29,6 +29,7 @@ import { petState } from './petsave.js';
 import { petPreview, setPetPreview } from './petpreview.js';
 import { EGGS, PET_ITEMS, eggCount } from './petdata.js';
 import { stashExchange, readySlots } from './petsave.js';
+import { mountPortrait } from "./dream/portrait-view.js";
 
 const q = (s, r) => r.querySelector(s);
 let entered = false; // full entrance animation only the first time per session
@@ -189,6 +190,9 @@ export function showLobby() {
     if (loadRun()) return offerResume(app, () => updatePlay(s));
     // 每日梦境 selected: its panel first (today's girl, terms, calendar), 开始挑战 there launches
     if (load().playMode?.daily) return showDaily(() => (s.classList.add("launch"), app.closeDoors().then(() => app.startDaily())), mapPreview);
+    // First visit: the tutorial must receive pointer input before the loading doors close.
+    // beginLoading closes them once the player confirms the tutorial.
+    if (!load().tutorialSeen) return app.startSolo();
     // launch: the hero leaps off the island while two doors slide shut, then the run starts behind them
     s.classList.add("launch");
     app.closeDoors().then(() => app.startSolo());
@@ -266,6 +270,7 @@ export function showLobby() {
   }
   renderModes(s);
   renderRoster(s);
+  s._portrait = mountPortrait(s,{toast,sfx});
   renderHero(s, m.sel, false);
   setTimeout(() => s.isConnected && heroSummon(s, s.classList.contains("quick")), s.classList.contains("quick") ? 0 : 300);
   // tap the hero: one of three drawn reaction clips, picked at random but never the same twice in a row
@@ -381,6 +386,7 @@ function heroReact(s, loud = true) {
   lastReact = k;
   st.clip = ["wave", "joy", "cast"][k];
   st.t0 = performance.now();
+  s._portrait?.react(st.clip);
   if (st.clip === "cast") {
     setTimeout(() => stage.isConnected && (fx(stage, "lb-wave", 800), burst(stage, 14, "spark", 50, 50, 1.1), loud && sfx("skill")), 300);
   } else if (loud) sfx(st.clip === "wave" ? "card" : "pickup");
@@ -440,6 +446,7 @@ function renderHero(s, id, swap) {
     };
     img.src = `assets/hero_${id}.png`;
     hero.classList.toggle("dark", !open);
+    s._portrait?.select(id,c.short,open);
     heroAnim(s, id);
     const isl = q(".lb-island", s);
     isl.innerHTML = "";
@@ -447,6 +454,7 @@ function renderHero(s, id, swap) {
     q(".lb-name", s).innerHTML = `<span class="${(load().cores || {})[id] ? "core-name" : ""}">${c.short}</span><small>${c.title}</small>`;
   };
   if (swap) {
+    s._portrait?.beginSwap();
     // the current girl dissolves upward into motes and stays hidden until the new girl's art and animation
     // sheet are both loaded, so the old picture (or a half-loaded one) never shows; then she is summoned
     const stage = q(".lb-center", s), token = (hero.__swap = {});

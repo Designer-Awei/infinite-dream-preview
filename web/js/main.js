@@ -427,7 +427,7 @@ export const app = {
     if (met.length) extras.push(["📖 怪物图鉴", `新收录 ${met.length} 种`]);
     sfx("win");
     const rows = [["击败敌人", rs.kills], ["区域首领", ws.bossesNow], ["本次宝箱", ws.chestsNow], ["已开宝箱", `${ws.opened.size} / ${g.map.chests.length}`], ["造成伤害", Math.round(rs.dmg)], ["技能卡", Object.keys(this.me.cards).length]];
-    UI.showResult({ title: "离开梦境大陆", sub: `探索度 ${explored(ws.fog)}% · 下次从这里继续`, rows, extras, tokens: tokens + ws.gems, win: true, cid: this.me.cid }, () => this.startSolo(), () => this.toLobby());
+    UI.showResult({ title: "离开梦境大陆", sub: `探索度 ${explored(ws.fog)}% · 进度已保存，下次从家园出发`, rows, extras, tokens: tokens + ws.gems, win: true, cid: this.me.cid }, () => this.startSolo(), () => this.toLobby());
   },
   endPvp() {
     if (this.ended) return;
