@@ -85,9 +85,11 @@ function arm(a,id,s,d,j){
     a.flow([P(-5,-4,2,6),P(0,0,0,8.4,7),P(7,5,-2,10,8),P(14,7,-4,10.2,7),P(19,8,-6,8,6),P(21,9,-7,4,4)],palms,palm,{sides:17,detail:2.7,ink:.94});
     for(let i=0;i<4;i++){
       const y=1+i*4.2,l=[28,30,28,24][i];
-      a.flow([P(11,y,-3,3.3),P(18,y+1,-5,3.6),P(l-3,y+3,-8,3),P(l,y+5,-10,2.5),P(l+.15,y+5.3,-11,.12)],palms,palm,{ink:i>1?.43:.65,sides:10,detail:2.4});
+      const digit=a.joint("digit"+i+":"+d,palm,P(12,y,-3,1));
+      const finger=(p,t,x,z,c,j)=>bind(palm,digit,smooth(0,1.1,j));
+      a.flow([P(11,y,-3,3.3),P(18,y+1,-5,3.6),P(l-4,y+3,-8,3),P(l-1,y+4.5,-9,2.72),P(l+.4,y+5.2,-9.5,1.96),P(l+1,y+5.5,-9.7,.15)],palms,finger,{ink:(p,u)=>(i>1?.48:.61)*(1-smooth(.52,.76,u)),sides:11,detail:2.7});
     }
-    a.flow([P(3,6,-1,4),P(6,12,-3,4.4),P(7,18,-5,3.7),P(9,21,-6,2.6),P(10,21,-7,.3)],palms,thumb,{ink:.78,sides:11,detail:2.4});
+    a.flow([P(3,6,-1,4),P(6,12,-3,4.4),P(7,17,-5,3.7),P(9,20,-6,2.9),P(10,21.5,-6.6,2),P(10.4,22.1,-6.8,.2)],palms,thumb,{ink:(p,u)=>.72*(1-smooth(.61,.84,u)),sides:11,detail:2.5});
   }
 }
 function skirt(a,id,s){
@@ -97,15 +99,15 @@ function skirt(a,id,s){
   const pleats=fish?14:short?9:12;
   const base=short?lace:s.cloth;
   const dress=(u,t,layer=0)=>{
-    const g=(fish?.021:.045)*Math.pow(u,1.25)*Math.cos(t*pleats)+.006*Math.cos(2*t*pleats+.6);
+    const g=(fish?.038:.045)*Math.pow(u,1.25)*Math.cos(t*pleats)+.006*Math.cos(2*t*pleats+.6);
     // Bell curve instead of a cone: flare strongly at the waist, round off
     // the last few centimetres at the binding, raise the OUTSIDE edges.
     const f=Math.sin(Math.min(1,u)*1.645)-.063*smooth(.87,1.04,u),f2=smooth(.05,1,u);
-    const r=mix(32,width,f)*(1+g)+layer;
+    const r=mix(32,width,f)*(1+g)+layer-(fish?7*Math.sin(Math.min(1,u)*Math.PI):0);
     const rz=mix(30,depth,f)*(1+g*.92)+layer;
     // The hem lifts at the rear. Keep the back path clear for the whale's peduncle.
-    const ca=Math.cos(t),drop=8*ca-14*ca*ca-3;
-    const y=waist+5+u*(hh-9)+f2*(1.35*Math.cos(t*pleats)+drop);
+    const ca=Math.cos(t),drop=fish?-6-7*(1-ca)-14*(1-ca*ca):8*ca-14*ca*ca-3;
+    const y=waist+5+u*(hh-9)+f2*((fish?2.45:1.35)*Math.cos(t*pleats)+drop);
     return [r*Math.sin(t),y,rz*Math.cos(t)-3*f2];
   };
   const attach=(u)=>u<.35?bind("spine","skirt",smooth(0,.35,u)):bind("skirt","hem",smooth(.52,1,u));
@@ -142,8 +144,8 @@ function skirt(a,id,s){
   if(fish) {
     const apron=(u,v,r=0)=>{
       const x=v*2-1, edge=Math.pow(Math.abs(x),3.7);
-      const tY=.015+u*(.64-.19*edge);
-      const t=x*(.80-.225*u+.12*Math.sin(u*Math.PI));
+      const tY=.015+u*(.625-.098*edge);
+      const t=x*(.94-.201*u+.105*Math.sin(u*Math.PI));
       const p=dress(tY,t,4.2+r);
       p[1]+=2.8*u*Math.cos(t);
       return {p,tY};
@@ -172,9 +174,16 @@ function skirt(a,id,s){
       a.flow([emblem(2,.54),emblem(rad*.77,1.48),emblem(rad,.84)],"#454675","skirt",{ink:0,sides:6,detail:1.8});
     }
     a.gem(...point,1.1,1.1,1.1,"#c4bade","skirt",{ink:0,sides:8,rows:5});
-    bow(a,0,waist+3,-41,1.61,lace,shade,"ribbons",-1);
+    bow(a,0,waist+1,-48,1.54,lace,shade,"ribbons",-1);
     for(const d of [-1,1]){
-      a.flow([[0,waist,-44,5,3],[d*11,waist+18,-59,11,3],[d*24,waist+38,-78,12,3],[d*28,waist+62,-91,12,3],[d*31,waist+70,-92,.2,.1]],milk,"ribbons",{ink:.72,sides:11});
+      // The two tails of the bow follow the bell surface down to the seam.
+      // The hem and ribbons must share weights to keep the gap when running.
+      a.grid(18,14,u=>v=>{
+        const r=u*(.91+.032*Math.abs(v-.5));
+        const t=d*(Math.PI-(.042+.18*Math.sin(u*2.1)+v*(.28+.06*u)));
+        const p=dress(r,t,6.4+1.8*Math.sin(v*10+u*.8));
+        a.vertex(p,tint(lace,shade,.14+.1*Math.sin(v*9.4+u*.9)+.12*u),attach(r),.58,.32,.79);
+      },false,d>0);
     }
   }
   if(dragon){

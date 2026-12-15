@@ -201,7 +201,7 @@ function clothShader(T,ink){
   return new T.ShaderMaterial({
     side:ink?T.BackSide:T.DoubleSide,
     defines:ink?{DREAM_INK:1}:{},
-    uniforms:{fade:{value:1},edge:{value:1.28},atmosphere:{value:new T.Vector3(1,1,1)}},
+    uniforms:{fade:{value:1},edge:{value:1.28},rimInk:{value:0},atmosphere:{value:new T.Vector3(1,1,1)}},
     vertexShader:[
      "#include <common>",
      "#include <skinning_pars_vertex>",
@@ -222,7 +222,7 @@ function clothShader(T,ink){
     ].join("\n"),
     fragmentShader:[
       "varying vec3 dye; varying vec3 data; varying vec3 nrm;",
-      "uniform vec3 atmosphere; uniform float fade;",
+      "uniform vec3 atmosphere; uniform float fade; uniform float rimInk;",
       "void main(){",
       "#ifdef DREAM_INK",
       "if(data.x<.02) discard;",
@@ -236,6 +236,9 @@ function clothShader(T,ink){
       "vec3 col=dye*(1.-data.z*(.06*dim+vec3(.16,.16,.085)*shade));",
       "float glint=pow(max(0.,dot(n,normalize(vec3(-.25,.47,.99)))),16.);",
       "col+=data.y*glint*vec3(.13,.135,.14)+data.z*(.022*max(0.,light)+.045*rim*max(0.,n.y+.2))*vec3(.78,.91,1.);",
+      // At sub-pixel outline widths a single edge tone reads better than
+      // scattered black pixels. Close views still use the full ink hull.
+      "col*=1.-rimInk*min(data.x,1.)*(1.-smoothstep(.01,.36,abs(n.z)));",
       "#endif",
       "gl_FragColor=vec4(clamp(col*atmosphere,0.,1.),fade);",
       "}"

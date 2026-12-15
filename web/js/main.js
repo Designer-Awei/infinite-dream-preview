@@ -4,7 +4,7 @@ import { loadAll, A } from "./assets.js";
 import { loadFx, FxLayer } from "./fx.js";
 import { Renderer } from "./render.js";
 import { Game } from "./game.js";
-import { input, initInput, consume } from "./input.js";
+import { input, initInput, consume, releaseInput } from "./input.js";
 import { initAudio, playMusic, sfx, setSound, setMusic } from "./audio.js";
 import { trackExperienceTime, sessionExperience } from "./progression.js";
 import { load, save, checkUnlocks, makeKit, mineState, grantCharacterXP } from "./save.js";
@@ -24,6 +24,7 @@ import { grantPetXP, grantEggs, petState, findPet, addPool } from "./petsave.js"
 import { dailyOf, applyBlessing, finishDaily } from "./daily.js";
 import { showEvent } from "./routeui.js";
 import { worldSaveNow, explored } from "./world.js";
+import { worldStage } from "./dream/world-stage.js";
 
 const canvas = document.getElementById("view");
 const uiRoot = document.getElementById("ui");
@@ -154,7 +155,9 @@ export const app = {
   },
   /** start a run (solo, host or client). cfg: {mode, pvp, seed, players:[{id,cid,name}], myId} */
   begin(cfg) {
-    consume("mount");
+    this.worldView?.dispose();
+    this.worldView=null;
+    releaseInput();
     UI.closeCards();
     const g = new Game({ mode: cfg.mode, pvp: cfg.pvp, seed: cfg.seed, fx, opt: cfg.opt || {} });
     this.cfg = cfg;
@@ -178,6 +181,7 @@ export const app = {
     g.onUi = (k, pid) => this.onGameUi(k, pid);
     if (cfg.mode !== "client") cfg.resume ? restoreRun(this, cfg.resume) : g.startRun();
     UI.showHud(g, this.me);
+    if(g.world)this.worldView=worldStage(this,canvas,UI.toast);
     playMusic(cfg.pvp ? "boss" : "battle");
     renderer.follow(g, this.me, 0, true);
     // equipped SSR talents of every player (host / solo simulates them)
@@ -415,6 +419,8 @@ export const app = {
     m.stats.reactions += rs.reactions;
     save();
     const extras = [["本次晶石", `+${tokens + ws.gems}<i class="cur gem"></i>`]];
+    const unlocked = checkUnlocks();
+    if (unlocked.length) extras.push(["🔓 新角色解锁", unlocked.map(id => CHARS[id].short).join("、")]);
     // what the chests and bosses handed out (already saved on the spot)
     for (const [k, v] of Object.entries(ws.loot || {})) if (k !== "晶石") extras.push([k, `+${v}`]);
     if (gold) extras.push(["金币兑换", `${this.me.coins} 金币 → ${gold}<i class="cur gem"></i>`]);
@@ -444,6 +450,7 @@ export const app = {
   },
   // ---------------------------------------------------------- 梦境矿场
   startDive({ shovel }) {
+    releaseInput();
     const m = load(), ms = mineState();
     if (!ms.shovels[shovel]) return;
     ms.shovels[shovel]--;
@@ -537,6 +544,9 @@ export const app = {
     MUI.showMineResult(res, again, () => MUI.showMineHub());
   },
   toLobby() {
+    this.worldView?.dispose();
+    this.worldView=null;
+    releaseInput();
     this.petTrial = null;
     this.game = null;
     this.me = null;
@@ -544,6 +554,8 @@ export const app = {
     showLobby();
   },
   pause() {
+    if(this.paused||(!this.dive&&(this.ended||this.cardOpen&&!this.net)))return;
+    releaseInput();
     if (this.dive && !this.pauseMd) {
       this.paused = true;
       this.pauseMd = UI.showPause(null, {
@@ -645,7 +657,13 @@ function frame(now) {
   const me = app.me;
   if (consume("pause")) app.pauseMd ? null : app.pause();
   const frozen = app.paused || (app.cardOpen && !app.net);
-  if (me && !frozen) {
+  const clock=app.worldView?.clock;
+  const steps=clock?.budget(wallDt,frozen||app.ended||document.hidden);
+  if(frozen&&!app.wasFrozen)releaseInput();
+  app.wasFrozen=frozen;
+  // Consume one-shots once on the next real tick, never once per substep
+  // and never on a refresh-only frame of a 90/120 Hz display.
+  if (me && !frozen && (!clock||steps>0)) {
     const inp = me.input;
     inp.mx = input.mx;
     inp.my = input.my;
@@ -657,6 +675,7 @@ function frame(now) {
     if (consume("ult")) (inp.ult = true), (inp.castAim = { ...inp.castAim, ult: input.castAim.ult });
     if (consume("dash")) inp.dash = true;
     if (consume("mount")) inp.mount = true;
+    app.worldView?.remap(inp);
   }
   // frozen (an event dialog, card pick or the pause menu is up): drop the held attack, or the HUD keeps the
   // attack button "firing" behind the dialog with the value it had when the dialog opened
@@ -664,28 +683,33 @@ function frame(now) {
   const active = me && (Math.abs(me.input.mx) > .1 || Math.abs(me.input.my) > .1 || me.input.atk || me.input.skill || me.input.ult || me.input.dash || me.castT > 0);
   if ((app.petCheckT = (app.petCheckT || 0) + wallDt) >= 1) (app.petCheckT = 0), app.petLiveXP();
   trackExperienceTime(app.progressSession, wallDt, active, !document.hidden && !frozen && !app.cardOpen && !app.ended && !g.pvp && !me?.dead && !me?.downed && ["fight", "clear", "portal"].includes(g.phase) && g.room?.kind !== "shop");
-  if (g.hitStop > 0) {
-    g.hitStop -= dt;
-    dt = 0.0001;
-  }
-  if (g.slowmo > 0) {
-    g.slowmo -= dt;
-    dt *= 0.3;
-  }
-  if (!frozen) {
-    if (g.mode === "client") app.net && app.net.clientTick(dt);
-    else g.update(dt);
-    if (g.mode === "host") app.net && app.net.hostTick(dt);
-    fx.update(dt);
+  if(clock){
+    dt=clock.advance(g,fx,steps,()=>app.paused||app.ended||app.cardOpen||app.game!==g);
+  }else{
+    if (g.hitStop > 0) {
+      g.hitStop -= dt;
+      dt = 0.0001;
+    }
+    if (g.slowmo > 0) {
+      g.slowmo -= dt;
+      dt *= 0.3;
+    }
+    if (!frozen) {
+      if (g.mode === "client") app.net && app.net.clientTick(dt);
+      else g.update(dt);
+      if (g.mode === "host") app.net && app.net.hostTick(dt);
+      fx.update(dt);
+    }
   }
   renderer.follow(g, me, dt);
-  renderer.draw(g, me, frozen ? 0 : dt);
+  const in3d=app.worldView?.draw(frozen||app.ended?0:dt,now);
+  if(!in3d)renderer.draw(g, me, frozen ? 0 : dt);
   // adaptive quality: slow devices drop to 1x canvas resolution
   app.ft = (app.ft ?? 16) * 0.97 + (now - (app.lastNow ?? now)) * 0.03;
   app.lastNow = now;
   // (not while a run is warming up: the first seconds after the doors open are always heavier — sprites decode, tiles
   // paint — and dropping the resolution then cleared the canvas for a frame: the black flash on entering 梦境大陆)
-  app.slowT = app.ft > 24 && !app.fixedQ && now > (app.qualityHold || 0) ? (app.slowT || 0) + dt : 0;
+  app.slowT = !in3d && app.ft > 24 && !app.fixedQ && now > (app.qualityHold || 0) ? (app.slowT || 0) + dt : 0;
   if (RS > 1 && app.slowT > 3) {
     setRS(1);
     resize();
@@ -767,7 +791,7 @@ async function boot() {
     throw e;
   }
   bar.style.width = "100%";
-  initInput(uiRoot);
+  initInput(uiRoot,()=>!!(app.dive||(app.game&&!app.ended))&&!app.paused&&(!app.cardOpen||!!app.net));
   UI.initUI(uiRoot, app);
   const unlock = () => {
     initAudio();

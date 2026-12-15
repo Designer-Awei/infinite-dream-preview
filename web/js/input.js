@@ -10,6 +10,21 @@ export const input = {
   enabled: true,
 };
 const keys = new Set();
+const cancelButtons=[];
+
+// Release touch captures and one-shot keyboard actions at scene boundaries.
+// A key pressed on the tutorial or while trading must not cast on resume.
+export function releaseInput(){
+  keys.clear();
+  for(const key in input.pressed)input.pressed[key]=false;
+  input.castAim.skill=input.castAim.ult=input.aim=input.skillAim=input.ultAim=null;
+  input.atk=btnState.atk=joy.active=false;
+  input.mx=input.my=0;joy.id=null;
+  if(knobEl)knobEl.style.transform="";
+  joyEl?.classList.remove("on");
+  for(const cancel of cancelButtons)cancel();
+  document.querySelectorAll(".hud .pcs.down").forEach(n=>n.classList.remove("down"));
+}
 
 export function consume(name) {
   const v = input.pressed[name];
@@ -31,9 +46,19 @@ function updKeys() {
   if (!btnState.atk) input.atk = keys.has("KeyJ");
 }
 
-export function initInput(root) {
+export function initInput(root, accepts=()=>true) {
   addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    if(!accepts()){
+      // ESC must only act on the topmost sheet, never start a second pause.
+      if(e.code==="Escape"&&!e.repeat){
+        const md=Array.from(root.querySelectorAll(":scope > .modal")).at(-1);
+        if(md?.matches(".wmap-modal,.world-help.guide")||md?.querySelector(".wshop-p"))
+          Array.from(md.querySelectorAll(".x-btn")).at(-1)?.click();
+      }
+      return;
+    }
+    if(e.repeat&&!keys.has(e.code))return;
     if (!keys.has(e.code)) {
       const w = { KeyJ: ".s-atk", KeyK: ".s-skill", KeyL: ".s-ult", Space: ".s-dash", ShiftLeft: ".s-dash" }[e.code];
       if (w) {
@@ -62,10 +87,7 @@ export function initInput(root) {
     if (w) document.querySelector(w)?.classList.remove("down");
     updKeys();
   });
-  addEventListener("blur", () => {
-    keys.clear();
-    updKeys();
-  });
+  addEventListener("blur", releaseInput);
   buildTouch(root);
   if (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 1) markTouch();
   addEventListener("touchstart", markTouch, { passive: true });
@@ -132,6 +154,7 @@ function buildTouch(root) {
   for (const b of pad.querySelectorAll(".tbtn")) {
     const name = b.dataset.b;
     let id = null, ox = 0, oy = 0, aimed = false, ang = null;
+    cancelButtons.push(()=>{id=null;aimed=false;ang=null;b.classList.remove("down");});
     b.addEventListener("touchstart", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -166,8 +189,13 @@ function buildTouch(root) {
         id = null;
         b.classList.remove("down");
         if (name === "atk") (btnState.atk = false), (input.atk = false), (input.aim = null);
-        if (name === "skill") (input.pressed.skill = true), (input.castAim.skill = aimed ? ang : null), (input.skillAim = null);
-        if (name === "ult") (input.pressed.ult = true), (input.castAim.ult = aimed ? ang : null), (input.ultAim = null);
+        if(name==="skill"||name==="ult"){
+          input[name+"Aim"]=null;
+          if(e.type==="touchend"){
+            input.pressed[name]=true;
+            input.castAim[name]=aimed ? ang : null;
+          }
+        }
       }
     };
     b.addEventListener("touchend", end);

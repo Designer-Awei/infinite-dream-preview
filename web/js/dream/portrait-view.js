@@ -13,6 +13,24 @@ export function threeEngine(){
 }
 const TAU=2*Math.PI, clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 const sleepFrame=()=>new Promise(done=>requestAnimationFrame(done));
+// Retarget from the pose actually shown, not the beginning of the old clip:
+// a second click midway through a blend must also be continuous.
+function snapshot(actor,now){
+  return {now,bones:actor.skeleton.bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()])};
+}
+function blendPose(actor,from,now){
+  if(!from)return null;
+  const u=clamp((now-from.now)/220,0,1);
+  if(u===1)return null;
+  const previous=1-u*u*(3-2*u);
+  actor.skeleton.bones.forEach((b,i)=>{
+    const [position,rotation,size]=from.bones[i];
+    b.position.lerp(position,previous);
+    b.quaternion.slerp(rotation,previous);
+    b.scale.lerp(size,previous);
+  });
+  return from;
+}
 const icon='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 7 9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v10"/></svg>';
 export function mountPortrait(lobby,{toast,sfx}){
   const h=lobby.querySelector(".lb-hero"), parent=lobby.querySelector(".lb-center");
@@ -24,7 +42,7 @@ export function mountPortrait(lobby,{toast,sfx}){
   let wanted=display3D, state, serial=0, frame=0, panel, renderer, camera, scene, canvas, actor;
   let yaw=0,tilt=0,velocity=0,scale=1,auto=false,clip="idle",t0=0;
   let sizeDirty=true,pointer=null,dragging=false,ignoreUntil=0,swapping=false;
-  let modePick="idle",current=0,elapsed=0,observer,graphicsLost=false,movement=0;
+  let modePick="idle",current=0,elapsed=0,observer,graphicsLost=false,movement=0,from=null;
   const controller=new AbortController(),signal=controller.signal;
   const controllerResize=()=>{sizeDirty=true;};
   const canExpand=()=>!swapping&&!!state?.unlocked&&actor?.id===state.id&&lobby.dataset.cid===state.id;
@@ -64,9 +82,15 @@ export function mountPortrait(lobby,{toast,sfx}){
     if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
     pointer=null;dragging=false;
   }
+  function play(action){
+    const now=performance.now();
+    if(action===clip&&now-t0<1450)return;
+    from=actor?snapshot(actor,now):null;
+    clip=action;t0=now+80;
+  }
   function reset(){
     yaw=tilt=velocity=0;scale=1;auto=false;pointer=null;dragging=false;
-    clip=modePick="idle";
+    modePick="idle";play("idle");
     panel?.querySelector('[data-view="turn"]').classList.remove("selected");
     panel?.querySelectorAll("[data-motion]").forEach(b=>b.classList.toggle("selected",b.dataset.motion==="idle"));
   }
@@ -80,7 +104,7 @@ export function mountPortrait(lobby,{toast,sfx}){
   function release(){
     serial++;cancelAnimationFrame(frame);
     closePanel();observer?.disconnect();observer=null;
-    if(actor){actor.dispose();actor=null;}
+    if(actor){actor.dispose();actor=null;from=null;}
     if(renderer){
       renderer.dispose(); if(!graphicsLost)renderer.forceContextLoss();
       canvas.remove();canvas=renderer=scene=camera=null;
@@ -159,6 +183,7 @@ export function mountPortrait(lobby,{toast,sfx}){
     }
     movement+=clamp((modePick==="run"?1:0)-movement,-dt*5.3,dt*5.3);
     actor.pose(elapsed,{movement,clip,age:Math.max(0,age)});
+    from=blendPose(actor,from,now);
     actor.root.rotation.set(tilt,yaw,0,"XYZ");
     actor.root.position.y=220*(1-Math.cos(tilt));
     renderer.render(scene,camera);
@@ -176,6 +201,7 @@ export function mountPortrait(lobby,{toast,sfx}){
       ensure(T);
       const next=createCharacter(T,state.id,{detail:1});
       actor?.dispose();actor=next;scene.add(actor.root);
+      clip="idle";t0=performance.now();movement=0;from=null;
       reset();refresh();controllerResize();
       current=performance.now();cancelAnimationFrame(frame);draw(current);
     }catch(err){
@@ -194,13 +220,13 @@ export function mountPortrait(lobby,{toast,sfx}){
     if(state?.id===id&&state?.unlocked===unlocked){refresh();return;}
     serial++;
     state={id,name,unlocked};
-    if(actor){actor.dispose();actor=null;cancelAnimationFrame(frame);}
+    if(actor){actor.dispose();actor=null;from=null;cancelAnimationFrame(frame);}
     refresh();
     if(wanted)activate();
   }
   function react(action){
     if(!actor||panel)return;
-    clip=action;t0=performance.now();
+    play(action);
   }
   function showPanel(){
     if(panel||!canExpand())return;
@@ -231,7 +257,7 @@ export function mountPortrait(lobby,{toast,sfx}){
         reset();controllerResize();
       }
       if(motion){
-        modePick=motion;clip=motion==="run"?"idle":motion;t0=performance.now();
+        modePick=motion;play(motion==="run"?"idle":motion);
         panel.querySelectorAll("[data-motion]").forEach(b=>b.classList.toggle("selected",b===btn));
       }
     });

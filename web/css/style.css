@@ -1804,6 +1804,19 @@ body.mining .hud .keys.gone { opacity: 0; pointer-events: none; }
 .lb-hero > img { position: absolute; bottom: 0; left: 0; right: 0; margin: 0 auto; height: 100%; width: auto; }
 
 /* Preview: optional, self-contained skinned portraits. No global canvas rules. */
+.dream-world-canvas,.dream-world-labels { position:absolute; inset:0; width:100%; height:100%; }
+.dream-world-canvas { touch-action:none; cursor:grab; }
+.dream-world-canvas:active { cursor:grabbing; }
+.dream-world-labels { pointer-events:none; }
+.hud .dream-world-tools { display:flex; align-items:center; gap:5px; }
+.hud .dream-world-tools button { border:2px solid #301f36; box-shadow:0 2px 0 #28182d; background:#2e456f; color:#f9f6ea; font:inherit; font-size:14px; line-height:1; font-weight:700; min-width:38px; min-height:35px; border-radius:10px; padding:5px 8px; pointer-events:auto; }
+.hud .dream-world-tools button.lit { background:#ffd679; color:#282443; }
+.hud .dream-world-tools button:first-child { border-radius:50%; background:#263958cf; }
+.hud .dream-world-tools button[hidden] { display:none; }
+@media(max-height:440px),(max-width:800px){
+ .hud .dream-world-tools { gap:3px; }
+ .hud .dream-world-tools button { padding:3px 5px; font-size:12px; min-width:28px; min-height:28px; border-radius:8px; }
+}
 .dream-display-controls { position:absolute; z-index:4; display:flex; align-items:center; gap:5px; left:33.5%; top:calc(max(8px, env(safe-area-inset-top)) + var(--tbH) + 10px); pointer-events:auto }
 .dream-display-controls button,.dream-peek button { color:#eeeefa; cursor:pointer; font:inherit; font-weight:bold; line-height:1.2; background:#1b1c4cd9; border:1px solid #c3d9ff66; box-shadow:0 2px 3px #1719404d; border-radius:12px; }
 .dream-display-controls button { min-height:28px; display:flex; align-items:center; justify-content:center; padding:3px; font-size:clamp(10px,1.05vw,15px); }

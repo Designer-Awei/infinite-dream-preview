@@ -103,6 +103,9 @@ export function showLobby() {
   playMusic("lobby");
   const root = uiRoot();
   const m = load();
+  // Earlier continent settlements recorded stats but did not issue characters.
+  // Check only existing goals; repeated visits never grant a duplicate.
+  checkUnlocks();
   if (!m.chars.includes(m.sel)) m.sel = m.chars[0];
   const s = el("div", "screen lobby lb" + (entered ? " quick" : ""));
   entered = true;

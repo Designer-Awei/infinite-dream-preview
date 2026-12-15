@@ -89,6 +89,11 @@ export function face(a,id,s){
     detail([pt(-21,-2,.18),pt(-15,-10,1.85),pt(-6,-14.8,2.85),pt(6,-15.3,3.93),pt(18,-12.4,4.25),pt(27,-12.9,2.05),pt(34,-15.2,.15)],ink,eye,2.97);
     detail([pt(16,-12,3.5),pt(21,-8,2.9),pt(21,0,1.72),pt(18,6,.16)],ink,eye,2.8);
     detail([pt(20,-11,2.25),pt(28,-16,.9),pt(29,-19,.04)],ink,eye,2.96);
+    // A closed lash is a curved stroke, not a rescaled pupil. Its bind position
+    // is inside the cheek, so static views still see the open eye.
+    const lid=a.joint("lid"+d,"head",[ex,ey,depth(ex,ey)-5]);
+    detail([pt(-18,4.6,.12),pt(-12,.4,1.17),pt(-6,-1.6,2),pt(2,-2.7,2.46),pt(10,-1.6,2.68),pt(16,1.1,1.9),pt(22,2.15,.18)],ink,lid,-5.2);
+    detail([pt(12,-.3,.28),pt(18,-.45,1.38),pt(22,-2,.05)],ink,lid,-5.2);
     detail([pt(-16,-16,.06),pt(-6,-21,1.1),pt(9,-22,.12)],"#e8917b","head",.95);
     detail([pt(-13,-27,.14),pt(-5,-31,1.45),pt(7,-32,id==="doubao"?2.6:1.24),pt(19,-29,.12)],id==="doubao"?"#553632":"#dd886e","head",.98);
     for (let i=0;i<3;i++){

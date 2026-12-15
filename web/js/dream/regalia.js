@@ -49,12 +49,18 @@ function circlet(a){
     },ear,{ink:1.2,gloss:.26,sides:18,detail:5.1});
   }
 }
-const tailSpine=[[4,309,-41,25,21],[11,338,-69,27,26],[37,370,-93,31,28],[69,392,-119,30,26],[104,400,-154,31,23],[141,391,-186,24,20],[167,366,-203,17,15],[179,343,-216,11,11],[179,329,-220,8.5,8]];
+// The peduncle leaves the pelvis under the skirt rather than passing through
+// the tied sash. First descend between the boots, clear the moving hem, then
+// sweep behind the long rear curls before turning out towards the flukes.
+const tailSpine=[[0,311,-20,11,10],[0,350,-36,12,12],[0,382,-54,14,13],[0,396,-92,16,14],
+  [6,398,-148,20,17],[53,396,-193,27,23],[119,391,-211,31,26],[165,363,-218,18,16],[179,329,-220,8.5,8]];
+const dragonSpine=[[0,302,-20,12,11],[0,337,-45,13,12],[0,373,-60,14,13],[0,389,-96,17,15],
+  [4,392,-151,22,18],[36,381,-199,27,24],[103,360,-229,29,26],[151,339,-233,17,16],[155,314,-234,11,10]];
 export function caudal(a,id){
   if(id!=="deepseek"&&id!=="gpt")return;
   a.mark("tail");
   const pale=id==="gpt";
-  const path=tailSpine.map(([x,y,z,u,v],i)=>[x*(pale?.90:1),y-(pale?15:0),z,u*(pale?1.15:1),v*(pale?1.15:1)]);
+  const path=pale?dragonSpine:tailSpine;
   const chainNames=[];
   for(const p of path){
     const joint=a.joint("tail"+chainNames.length,chainNames.at(-1)||"hips",p.slice(0,3));
@@ -87,11 +93,11 @@ export function caudal(a,id){
   });
   const tip=chainNames[n];
   if(pale) {
-    a.flow([[158,333,-234,8,7],[148,314,-238,11,11],[125,299,-242,12,11],[97,297,-245,.2,.1]],"#f7eafa",tip,{ink:1});
+    a.flow([[154,321,-234,10,9],[150,309,-234,11,11],[136,299,-232,12,11],[119,303,-223,8,8],[112,314,-216,.2,.1]],"#f7eafa",tip,{ink:1});
   } else {
     for(const d of [-1,1]){
       const fin=d>0?[[179,336,-219,7,7],[188,329,-231,15,12],[198,315,-244,20,14],[209,296,-256,18,10],[215,281,-268,10,7],[218,271,-279,.1,.1]]:
-        [[179,335,-225,8,8],[168,330,-216,17,11],[155,322,-205,18,13],[144,313,-194,13,10],[136,307,-188,.17,.17]];
+        [[179,335,-225,8,8],[168,330,-222,17,11],[155,322,-214,18,13],[144,313,-209,13,10],[136,307,-205,.17,.17]];
       a.flow(fin,(p,u,v,z)=>tint("#2f53b8","#203997",.23+.35*u+.26*v),tip,{guide:[-.67,0,.75],ink:1.24,sides:19,detail:4,gloss:.31});
     }
   }
