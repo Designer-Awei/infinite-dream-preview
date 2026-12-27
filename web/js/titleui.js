@@ -64,35 +64,79 @@ export function showTitles(tab = "adv", onClose = null) {
   return md;
 }
 
-/** the in-run look, larger: grass floor, the selected girl breathing at a whole-number scale of her own pixels (sharp),
- *  the solo head (life bar + shield line) and the plate above it — everything in the game's proportions */
+// Same open-eye idle sequence and original 256px lobby sheets as the lobby.
+// The larger title panel is presentation UI, not a magnified combat sprite.
+const TITLE_IDLE_EYES = { deepseek: [[0, 1, 2], 3], grok: [[7, 0, 1, 2], 3], claude: [[7, 0, 1, 2], 3], gpt: [[7, 0, 1, 2], 3], doubao: [[7, 0, 1], 2], glm: [[7, 0, 1, 2], 3] };
+const TITLE_CELL = 256, titleArt = new Map();
+function titleIdleSeq(id) {
+  const [o, b] = TITLE_IDLE_EYES[id] || [[0, 1, 2], 3], back = o.slice(1, -1).reverse(), cyc = [...o, ...back];
+  return [...cyc, ...cyc, ...cyc, ...o, b, o[o.length - 1], ...back];
+}
+function titlePortrait(id) {
+  if (titleArt.has(id)) return titleArt.get(id);
+  const art = { sheet: null, poster: null, top: 6, foot: 250, seq: titleIdleSeq(id) };
+  titleArt.set(id, art);
+  const loadImage = (url, done) => { const im = new Image(); im.onload = () => done(im); im.onerror = () => {}; im.src = url; };
+  // Full-size source art while the animated original is loading, or if it is absent.
+  loadImage("assets/hero_" + id + ".png", im => { art.poster = im; });
+  loadImage("assets/lobby/" + id + ".png", im => {
+    if (im.naturalWidth < TITLE_CELL * 8 || im.naturalHeight < TITLE_CELL) return;
+    // Measure the complete idle row once: a shared foot anchor avoids vertical jitter,
+    // and the cell's center remains fixed through the hair and eye animation.
+    try {
+      const c = document.createElement("canvas"); c.width = TITLE_CELL * 8; c.height = TITLE_CELL;
+      const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, c.width, c.height, 0, 0, c.width, c.height);
+      const rgba = g.getImageData(0, 0, c.width, c.height).data;
+      let top = TITLE_CELL, foot = 0;
+      for (let y = 0; y < TITLE_CELL; y++) for (let x = 0; x < c.width; x++) {
+        if (rgba[(y * c.width + x) * 4 + 3] > 10) { top = Math.min(top, y); foot = Math.max(foot, y + 1); }
+      }
+      if (foot > top) { art.top = top; art.foot = foot; } else return;
+    } catch { if (id === "gpt") { art.top = 9; art.foot = 246; } }
+    art.sheet = im;
+  });
+  return art;
+}
+
+/** Keep the in-run title, life bar and grass proportions; draw the original HD
+ * idle cell directly to the display-density backing store, never via a 96px battle frame. */
 function preview(cv, getId) {
   const cap = cv.parentElement.querySelector(".tc-cap"), g = cv.getContext("2d"), m = load(), set = A.girls[m.sel], t0 = performance.now();
   if (!set) return;
-  const k = set.k || 1, src = set.foot - (set.top || 0), clip = (set.clips || {}).idle_s;
+  const art = titlePortrait(m.sel), figH = (set.foot - (set.top || 0)) / (set.k || 1);
   const draw = (now) => {
     if (!cv.isConnected) return;
-    const t = Math.max(0, now - t0) / 1000; // a frame's stamp can be older than t0: never a negative clip index
+    const t = Math.max(0, now - t0) / 1000;
     const dpr = devicePixelRatio || 1, cw = Math.max(1, Math.round(cv.clientWidth * dpr)), chh = Math.max(1, Math.round(cv.clientHeight * dpr));
     if (cv.width !== cw || cv.height !== chh) (cv.width = cw), (cv.height = chh);
-    // device px per sprite px: a whole number, so every sprite pixel is a clean block (the girl about half the height)
-    const sp = Math.max(1, Math.min(Math.round((chh * 0.5) / src), Math.floor((chh * 0.62) / src))), S = sp * k, LW = cw / S, LH = chh / S;
+    const capPx = (cap.offsetHeight + 12) * dpr, need = figH + 26;
+    // Preserve the original half-panel figure size without quantizing it to a
+    // low-resolution battle sprite's integer magnification.
+    const S = Math.max(.001, Math.min(chh * .5 / figH, cw * .80 / figH, Math.max(1, chh - capPx) / need));
+    const LW = cw / S, LH = chh / S, capH = capPx / S;
     g.setTransform(S, 0, 0, S, 0, 0);
     g.imageSmoothingEnabled = false;
     for (let y = 0; y < LH; y += 16) for (let x = -((LW / 2) % 32); x < LW; x += 16) {
       g.fillStyle = Math.round(x / 16 + y / 16) % 2 ? "#7cc44c" : "#86cc54";
       g.fillRect(x, y, 16, 16);
     }
-    const figH = src / k, capH = ((cap.offsetHeight + 12) * dpr) / S, need = figH + 26;
     const px = LW / 2, py = Math.max(need, (LH - capH - need) / 2 + need);
     g.fillStyle = "rgba(10,30,10,0.35)";
     g.beginPath();
     g.ellipse(px, py, 14, 5, 0, 0, Math.PI * 2);
     g.fill();
-    // the girl in device pixels at sp per sprite pixel, snapped to the device grid
-    const img = clip ? clip[Math.floor(t * 5) % clip.length] : set.views.front;
+    // Draw source art at device pixel density: preserve true source detail and
+    // pixel-art edges even at large DPR, with a stable floor/foot anchor.
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(img, Math.round(px * S - (img.width * sp) / 2), Math.round(py * S - set.foot * sp + sp), img.width * sp, img.height * sp);
+    const figPx = figH * S, floor = py * S;
+    if (art.sheet) {
+      const frame = art.seq[Math.floor(t * 6) % art.seq.length], scale = figPx / (art.foot - art.top), size = Math.max(1, Math.round(TITLE_CELL * scale));
+      g.drawImage(art.sheet, frame * TITLE_CELL, 0, TITLE_CELL, TITLE_CELL,
+        Math.round((cw - size) / 2), Math.round(floor - art.foot * size / TITLE_CELL), size, size);
+    } else if (art.poster) {
+      const w = Math.max(1, Math.round(figPx * art.poster.naturalWidth / art.poster.naturalHeight)), h = Math.max(1, Math.round(figPx));
+      g.drawImage(art.poster, Math.round((cw - w) / 2), Math.round(floor - h), w, h);
+    }
     g.setTransform(S, 0, 0, S, 0, 0);
     const y = py - figH - 8, bw = 34, bx = px - bw / 2;
     g.fillStyle = "#14101c";
