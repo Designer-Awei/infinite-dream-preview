@@ -13,7 +13,7 @@ function moveToward(game,q,goal,stop,dt){
  let vx=dx/d,vy=dy/d;
  if(!walkableLine(game.map,q,goal)){
   const key=Math.floor(goal.x/T)+':'+Math.floor(goal.y/T);q.navCd=(q.navCd||0)-dt;
-  if(!q.nav||q.navKey!==key||q.navCd<=0){q.nav=flowField(game.map,[goal]);q.navKey=key;q.navCd=.35;}
+  if(!q.nav||q.navKey!==key||q.navCd<=0){q.nav=flowField(game.map,[goal],q.nav);q.navKey=key;q.navCd=.35;}
   const v=flowDir(game.map,q.nav,q.x,q.y);if(!v){q.moving=false;return;}[vx,vy]=v;
  }
  const ox=q.x,oy=q.y,step=Math.min(PET_MOTION.speed*dt,Math.max(0,d-stop));moveCircle(game.map,q,vx*step,vy*step);

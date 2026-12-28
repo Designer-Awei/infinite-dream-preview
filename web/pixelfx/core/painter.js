@@ -194,6 +194,21 @@ export class Painter {
   /** Filled disc. c and a may be functions of (d: 0 center to 1 rim, angle). */
   circle(cx, cy, r, c, a = 1) {
     if (r < 0.6) return this.dot(cx, cy, call(c, 0, 0), call(a, 0, 0));
+    // Solid bullets and particles have no polar shader. Rasterize in screen
+    // space (rotation and mirroring preserve a disc), still using put for fade.
+    if (typeof c!=="function" && typeof a!=="function") {
+      const x=this.toX(cx,cy), y=this.toY(cx,cy), rr=r*r;
+      const x0=Math.max(this.ox,Math.ceil(x-r-.5)), x1=Math.min(this.ox+this.w-1,Math.floor(x+r-.5));
+      const y0=Math.max(this.oy,Math.ceil(y-r-.5)), y1=Math.min(this.oy+this.h-1,Math.floor(y+r-.5));
+      for(let j=y0;j<=y1;j++){
+        const dy=j+.5-y, dy2=dy*dy;
+        for(let i=x0;i<=x1;i++){
+          const dx=i+.5-x;
+          if(dx*dx+dy2<=rr) this.put(i,j,c,a);
+        }
+      }
+      return;
+    }
     this.shade(cx - r, cy - r, cx + r, cy + r, (x, y, o) => {
       const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
       if (d2 > r * r) return;

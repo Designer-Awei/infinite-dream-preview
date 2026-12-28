@@ -33,12 +33,18 @@ try {
       const probe=document.createElement("canvas");
       probe.width=40; probe.height=46;
       const brush=probe.getContext("2d"), sprite=M.bushSprite(0,2,15);
-      const opacity=distance=>{
+      const opacity=(dx,dy=0)=>{
         brush.clearRect(0,0,40,46);
-        drawGrass(brush,sprite,0,0,{x:20+distance,y:32},0);
+        drawGrass(brush,sprite,0,0,{x:20+dx,y:28+dy},0);
         return brush.getImageData(20,23,1,1).data[3];
       };
-      if (!(opacity(0)<40 && opacity(45)>60 && opacity(45)<180 && opacity(90)===255)) throw Error("radial reveal");
+      const faded=opacity(0);
+      if (!(faded>35 && faded<60 && opacity(74)===faded && opacity(75)===255 &&
+        opacity(64,32)===faded && opacity(64,64)===255 && opacity(-32,-64)===faded &&
+        brush.globalAlpha===1)) throw Error("whole-cell radius");
+      opacity(70);
+      const pixels=brush.getImageData(0,0,40,46).data;
+      for(const x of [8,32]) if(pixels[(23*40+x)*4+3]!==faded) throw Error("partial cutout");
       // Adjacent pools, islands, diagonal contacts, straight and concave shores.
       const {paintDetails}=await import("./js/terrain.js");
       // Suppress open-ground scatter, then test coverage including lily pads.
@@ -98,6 +104,42 @@ try {
     await sleep(350);
     assert.ok(await p.evaluate("document.querySelector('.s-dash .ico').naturalWidth>0"));
     await p.shot(world ? "world" : "room");
+    if(world){
+      const scenes=await p.evaluate(`(() => {
+        const {game,me}=__app,m=game.map,r=__dbg.renderer,W=m.W;
+        const spots=[null,null,null],best=[-1,-1,-1];
+        for(let y=7;y<m.H-7;y++)for(let x=11;x<W-11;x++){
+          const i=y*W+x;
+          if(m.biome[i]!==0 || m.t[i]!==3 || !m.reach[i])continue;
+          let grass=0,river=0,path=0,near=0,cross=0;
+          for(let v=-5;v<=5;v++)for(let u=-9;u<=9;u++){
+            const j=i+v*W+u;
+            if(m.t[j]===3){grass++;if(Math.abs(u)<=3&&Math.abs(v)<=3) near++}
+            if(m.land[j] && m.t[j]===2) river++;
+            if(m.road[j]===1) path++;
+            if(m.t[j]===3)for(const d of [1,m.W]){
+              let k=j+d;
+              while(m.road[k]===1)k+=d;
+              if(k!==j+d && m.t[k]===3)cross++;
+            }
+          }
+          const scores=[near*5+grass,Math.min(river,24)*4+grass+near,cross*100+Math.min(path,35)*3+grass+near];
+          for(let j=0;j<3;j++)if(scores[j]>best[j]){spots[j]=i;best[j]=scores[j]}
+        }
+        const old=[me.x,me.y,me.target];
+        me.target=null;
+        const images=spots.map(i=>{
+          me.x=(i%W+.5)*32;me.y=(Math.floor(i/W)+.5)*32;
+          r.follow(game,me,0,true);r.draw(game,me,0);
+          return r.c.toDataURL();
+        });
+        [me.x,me.y,me.target]=old;
+        r.follow(game,me,0,true);
+        return images;
+      })()`);
+      for(const [i,key] of ["dense","river","path"].entries())
+        await writeFile(path.join(browser.out,key+".png"),Buffer.from(scenes[i].split(",")[1],"base64"));
+    }
     const burned = await p.evaluate(`(() => {
       const {game,me}=__app, m=game.map;
       const i=Math.floor(me.y/32)*m.W+Math.floor(me.x/32);
@@ -143,6 +185,16 @@ try {
         const far=snap();
         me.x-=124;me.y+=60;
         const near=snap();
+        // Probe a whole hero sprite on its own layer. Health and name are drawn separately.
+        const probe=document.createElement("canvas");probe.width=probe.height=144;
+        const ctx=probe.getContext("2d");
+        ctx.translate(72-me.x,96-me.y);
+        me.invuln=me.hurtT=0;
+        r.drawHero(ctx,me,me,game);
+        let peak=0;
+        const rgba=ctx.getImageData(0,0,144,86).data; // Above the foot shadow.
+        for(let k=3;k<rgba.length;k+=4)peak=Math.max(peak,rgba[k]);
+        if(peak<110 || peak>135) throw Error("hero opacity "+peak);
         for(let j=8;j<=10;j++)for(let k=14;k<=16;k++)game.burnBush(j*m.W+k,{mounted:true,pet:{id:"dragon",stage:3}});
         r.fx.clearAll();
         me.x+=124;me.y-=60;

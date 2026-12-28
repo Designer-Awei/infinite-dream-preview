@@ -3,7 +3,7 @@ import { T, BAL, AFFIXES, CURSES, CURSE_MAX, CHARS, CHAR_ORDER, ELEM, ELEM_KEYS,
 import { applyTitle } from "./titles.js";
 import { makeRoute, nodeRoom, EVENTS, CHALLENGES, NODE, PORTAL_PAL, NPCS, SLOT_SYMS, slotPayout, CHEST_FATES, CHEST_BOONS, MIMIC_DEW } from "./route.js";
 import { clamp, dist, dist2, angTo, R, rng, nid, TAU } from "./util.js";
-import { generateRoom, renderGround, F as FLOOR, tileAt, mudAt, moveCircle, los, flowField, flowDir, WALL, WATER, BUSH, CRATE, BARREL, BLOCKS_SHOT, DRAGON_WALL_HP } from "./map.js";
+import { generateRoom, trimRoomGrass, renderGround, F as FLOOR, tileAt, mudAt, moveCircle, los, flowField, flowDir, WALL, WATER, BUSH, CRATE, BARREL, BLOCKS_SHOT, DRAGON_WALL_HP } from "./map.js";
 import { sfx } from "./audio.js";
 import { castSkill, castUlt, fireAttack, onBulletHit } from "./skills.js";
 import { updateEnemy, spawnBossAdds } from "./enemies.js";
@@ -201,6 +201,7 @@ export class Game {
       m.mud[i] = 0;
       delete m.crates[i];
     }
+    trimRoomGrass(m);
     m.spikes = m.spikes.filter((q) => m.t[q.y * m.W + q.x] === FLOOR);
   }
   /** host: apply every player's equipped SSR talents at the start of a run / match */
@@ -1371,7 +1372,8 @@ export class Game {
     // flow field toward players
     this.flowT -= dt;
     if (this.flowT <= 0) {
-      this.flow = flowField(this.map, this.alivePlayers().length ? this.alivePlayers() : this.players);
+      const alive=this.alivePlayers();
+      this.flow = flowField(this.map, alive.length ? alive : this.players, this.flow);
       this.flowT = 0.3;
     }
     for (const p of this.players) this.updatePlayer(p, dt);
@@ -1400,7 +1402,9 @@ export class Game {
       for (let j = i + 1; j < this.enemies.length; j++) {
         const b = this.enemies[j];
         if (b.dead) continue;
-        const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r, d2 = dx * dx + dy * dy;
+        const dx=b.x-a.x, rr=a.r+b.r;
+        if(dx>=rr || dx<=-rr) continue;
+        const dy=b.y-a.y, d2=dx*dx+dy*dy;
         if (d2 < rr * rr && d2 > 0.01) {
           const d = Math.sqrt(d2), k = ((rr - d) / d) * 0.5;
           a.x -= dx * k * 0.5; a.y -= dy * k * 0.5;

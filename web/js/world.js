@@ -109,6 +109,68 @@ const PLATES = [
   { b: 5, x: 214, y: 150, r: 44 }, // 幽影森林 (reserved)
   { b: 6, x: 116, y: 22, r: 24 }, // 云巅浮庭 (reserved)
 ];
+// One pass per visit. Evaluate the habitat across chunk boundaries, then stamp
+// only whole footprints. Roads and inland water can split the same wide meadow.
+function plantWorldGrass(m) {
+  const {t,W,H,seed,road,mud,land,biome}=m;
+  const free=new Uint8Array(t.length), bank=new Float32Array(t.length);
+  for(let i=0;i<t.length;i++){
+    if(t[i]===BUSH) t[i]=F;
+    free[i]=t[i]===F && !road[i] && !mud[i];
+    // Favour inland banks, and to a lesser extent the verges of dirt roads.
+    if((land[i] && t[i]===WATER) || road[i]===1){
+      const x=i%W, y=i/W|0;
+      for(let v=Math.max(0,y-3);v<=Math.min(H-1,y+3);v++)
+        for(let u=Math.max(0,x-3);u<=Math.min(W-1,x+3);u++)
+          if((u-x)**2+(v-y)**2<=10) bank[v*W+u]=Math.max(bank[v*W+u],road[i] ? .17 : .26);
+    }
+  }
+  function reserve(o,rx=0,ry=rx){
+    const x=Math.floor(o.x/T),y=Math.floor(o.y/T);
+    for(let v=Math.max(0,y-ry);v<=Math.min(H-1,y+ry);v++)
+      free.fill(0,v*W+Math.max(0,x-rx),v*W+Math.min(W,x+rx+1));
+  }
+  const [x0,y0,x1,y1]=m.home.rect;
+  for(let y=y0;y<=y1;y++) free.fill(0,y*W+x0,y*W+x1+1);
+  reserve(m.spawn,7,6);
+  reserve(m.home.quest,2);
+  for(const o of m.bosses) reserve(o,8,6);
+  for(const o of m.waypoints) reserve(o,3);
+  for(const o of m.ferries){reserve(o.a,2);reserve(o.b,2)}
+  for(const o of m.pockets) reserve(o,6);
+  for(const o of m.chests) reserve(o);
+  for(const o of m.nodes) reserve(o);
+  for(const s of m.spawners) for(const o of s.list) reserve(o);
+
+  // Broad, continuous humidity field. Nearby anchors overlap, so a notch can
+  // never leave a one-tile fringe. Drier regions have larger clearings.
+  for(let y=1;y<H-2;y++)for(let x=1;x<W-2;x++){
+    const i=y*W+x;
+    if(!free[i]||!free[i+1]||!free[i+W]||!free[i+W+1]) continue;
+    const dry=biome[i]===2 || biome[i]===4;
+    const wet=fbm((x+.5)/16,(y+.5)/16,seed+2);
+    const boost=Math.max(bank[i],bank[i+1],bank[i+W],bank[i+W+1]);
+    if(wet+boost < (dry ? .47 : biome[i]===5 ? .31 : .38)) continue;
+    t[i]=t[i+1]=t[i+W]=t[i+W+1]=BUSH;
+  }
+  // Jittered seeds with a two-tile exclusion gap. Try a few alternate sites in
+  // each district so isolated smaller clusters can appear in open country too.
+  for(let y=2;y<H-5;y+=12)for(let x=2;x<W-6;x+=12){
+    if(hash(x,y,seed+81)>.56) continue;
+    const w=2+Math.floor(hash(x,y,seed+82)*3),h=2+Math.floor(hash(x,y,seed+83)*2);
+    site: for(let k=0;k<5;k++){
+      const a=x+Math.floor(hash(x,y,seed+84+k)*10),b=y+Math.floor(hash(x,y,seed+90+k)*10);
+      if(a+w+2>W||b+h+2>H) continue;
+      for(let v=b-2;v<b+h+2;v++)for(let u=a-2;u<a+w+2;u++){
+        const i=v*W+u;
+        if(t[i]===BUSH || (u>=a && u<a+w && v>=b && v<b+h && !free[i])) continue site;
+      }
+      for(let v=b;v<b+h;v++) t.fill(BUSH,v*W+a,v*W+a+w);
+      break;
+    }
+  }
+}
+
 export function buildWorld(seed) {
   const W = WORLD_W, H = WORLD_H, N = W * H;
   const m = { W, H, kind: "world", world: true, seed, theme: 0, hazard: "mud", t: new Uint8Array(N), mud: new Uint8Array(N), biome: new Uint8Array(N), road: new Uint8Array(N), bdir: new Uint8Array(N),
@@ -161,7 +223,8 @@ export function buildWorld(seed) {
   // the coast as generated (before lakes and rivers): the world map draws these plates raised over the sea, with cliffs
   m.land = Uint8Array.from(m.t, (v) => (v === WATER ? 0 : 1));
   m.labels = [...PLATES.map((P) => ({ b: P.b, x: P.x, y: P.y })), { b: 3, x: isles[0][0], y: isles[0][1] }];
-  // terrain on the land: ponds, rock, bushes, a few crates, the regions' floor hazard
+  // Keep the initial cover mask until all save-linked landmarks and spawns have
+  // been picked. Changing that pass would shift chest IDs, mines and secret doors.
   for (let i = 0; i < N; i++) {
     if (m.t[i] !== F) continue;
     const x = i % W, y = (i / W) | 0, b = m.biome[i];
@@ -514,6 +577,7 @@ export function buildWorld(seed) {
       if (open(x, y)) { m.chests.push({ id: y * W + x, x: x * T + T / 2, y: y * T + T / 2 + 4, gold: true }); break; }
     }
   }
+  plantWorldGrass(m);
   return m;
 }
 
@@ -749,14 +813,14 @@ function revealAround(g) {
 export function worldAwake(g, e, dt) {
   if (!e.home) return true;
   let d = 1e9;
-  for (const p of g.alivePlayers()) d = Math.min(d, Math.hypot(p.x - e.x, p.y - e.y));
+  for (const p of g.players) if (!p.dead && !p.downed) d = Math.min(d, Math.hypot(p.x - e.x, p.y - e.y));
   if (!e.aggro && !e.returning && d < (e.worldBoss ? 280 : e.elite ? 240 : 200)) e.aggro = 1;
   // 仇恨范围 (not drawn): a resident chases only so far from its home; out of it (or with every player out of it) for
   // 2 s it gives up, walks straight home and heals — no chasing across the map or out to sea
   if (e.aggro) {
     const L = e.worldBoss ? 560 : e.elite ? 440 : 380, eh = Math.hypot(e.x - e.home.x, e.y - e.home.y);
     let ph = 1e9;
-    for (const p of g.alivePlayers()) ph = Math.min(ph, Math.hypot(p.x - e.home.x, p.y - e.home.y));
+    for (const p of g.players) if (!p.dead && !p.downed) ph = Math.min(ph, Math.hypot(p.x - e.home.x, p.y - e.home.y));
     e.outT = eh > L || ph > L + 120 || d > (e.worldBoss ? 780 : 560) ? (e.outT || 0) + dt : 0;
     if (e.outT > 2) (e.aggro = 0), (e.outT = 0), (e.returning = true), (e.announced = false);
   }
@@ -1036,7 +1100,10 @@ export function worldUpdate(g, dt) {
       const d = e.dry || e.home;
       if (d) (e.x = d.x), (e.y = d.y);
       if (e.lx !== undefined) (e.lx = e.ox = e.x), (e.ly = e.oy = e.y);
-    } else e.dry = { x: e.x, y: e.y };
+    } else {
+      const dry=e.dry || (e.dry={});
+      dry.x=e.x; dry.y=e.y;
+    }
   }
   updateDrops(g, ws, me, dt);
   // 采集点: walk into one to gather it (back tomorrow)
@@ -1346,7 +1413,7 @@ export function worldSprites(game, me) {
   const m = game.map, ws = game.ws, out = [];
   if (!ws || !me) return out;
   const near = (o) => onView(game, o.x, o.y), today = dayKey();
-  for (const d of ws.drops || []) out.push({ y: d.y + 2, draw: (g, t) => dropSprite(g, d, t) });
+  for (const d of ws.drops || []) if (near(d)) out.push({ y: d.y + 2, draw: (g, t) => dropSprite(g, d, t) });
   for (const q of m.pockets) {
     if (!near(q)) continue;
     for (const j of q.door) {

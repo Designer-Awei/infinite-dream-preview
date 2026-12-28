@@ -2,7 +2,7 @@
 import { T } from "./data.js";
 import { rng } from "./util.js";
 
-const W = T+8, H = T+14, R = 68;
+const W = T+8, H = T+14, R = 74;
 function canvas(w,h) {
   const c=document.createElement("canvas");
   c.width=w*2; c.height=h*2;
@@ -58,37 +58,38 @@ export function growGrass(th,variant,mask) {
   return c;
 }
 
-// Use one reusable cutout instead of dimming entire tiles. The same radial falloff
-// is sampled in world space by all nearby sprites, preserving the depth sort.
-let stamp, scratch;
-function buildMask() {
-  stamp=canvas(R*2,R*2);
-  const g=stamp.getContext("2d"), d=R*2;
-  const grad=g.createRadialGradient(d,d,0,d,d,d);
-  grad.addColorStop(0,"rgba(0,0,0,.94)");
-  grad.addColorStop(.47,"rgba(0,0,0,.86)");
-  grad.addColorStop(.76,"rgba(0,0,0,.52)");
-  grad.addColorStop(1,"rgba(0,0,0,0)");
-  g.fillStyle=grad; g.fillRect(0,0,d*2,d*2);
-  scratch=canvas(W,H).getContext("2d");
-}
-export function drawGrass(g,sprite,x,y,viewer,time) {
-  const dx=viewer ? viewer.x-x : Infinity, dy=viewer ? viewer.y-y-9 : Infinity;
-  if(dx<=-R || dx>=W+R || dy<=-R || dy>=H+R) {
+// Radius selects tile centres, never individual pixels. Keep the visual
+// overhang (4 left, 12 up) out of the distance calculation.
+export function drawGrass(g,sprite,x,y,viewer) {
+  const dx=viewer ? viewer.x-x-4-T/2 : Infinity;
+  const dy=viewer ? viewer.y-y-12-T/2 : Infinity;
+  if(dx*dx+dy*dy>R*R) {
     g.drawImage(sprite,x,y,W,H);
     return;
   }
-  if(!stamp) buildMask();
-  scratch.globalCompositeOperation="copy";
-  const d=Math.hypot(dx-W/2,dy-H/2);
-  // Let the tips part underfoot while the root stays fixed.
-  const sway=Math.max(0,1-d/58)*((W/2-dx)*.12 + (viewer.moving ? Math.sin(time*18+x+y)*1.6 : 0));
-  scratch.setTransform(1,0,-sway/H,1,sway*2,0);
-  scratch.drawImage(sprite,0,0);
-  scratch.resetTransform();
-  scratch.globalCompositeOperation="destination-out";
-  scratch.drawImage(stamp,Math.round((dx-R)*2),Math.round((dy-R)*2));
-  g.drawImage(scratch.canvas,x,y,W,H);
+  const alpha=g.globalAlpha;
+  g.globalAlpha=alpha*.19;
+  g.drawImage(sprite,x,y,W,H);
+  g.globalAlpha=alpha;
+}
+
+// Consecutive cells at the same depth can share a single draw. A strip that
+// intersects the reveal area falls back to the original sprites, in order.
+export function drawGrassRow(g,row,viewer) {
+  const {x,y,cells}=row;
+  const n=cells.length;
+  const dy=viewer ? Math.abs(viewer.y-y-T/2) : Infinity;
+  if(n>=4 && (dy>R || viewer.x<x+T/2-R || viewer.x>x+n*T-T/2+R)){
+    const w=n*T+8;
+    if(!row.image){
+      row.image=canvas(w,H);
+      const ctx=row.image.getContext("2d");
+      for(let j=0;j<n;j++)ctx.drawImage(cells[j],j*T*2,0);
+    }
+    g.drawImage(row.image,x-4,y-12,w,H);
+    return;
+  }
+  for(let j=0;j<n;j++)drawGrass(g,cells[j],x+j*T-4,y-12,viewer);
 }
 
 // Touch only local foliage. Remote movement must never give away a hidden opponent.

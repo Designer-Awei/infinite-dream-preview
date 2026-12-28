@@ -88,7 +88,9 @@ export function generateRoom(kind, seed, themeIdx = 0, gopt = {}) {
         } else if (k === "block") for (let j = 0; j < 2; j++) for (let q = 0; q < 2; q++) mirror(x + j, y + q, WALL);
         else if (k === "bush") {
           const w = r.int(2, 4), h = r.int(2, 3);
-          for (let j = 0; j < w; j++) for (let q = 0; q < h; q++) if (r() > 0.15) mirror(x + j, y + q, BUSH);
+          // Keep the previous RNG sequence and obstacle priority, fill missing floor cells.
+          for (let j = 0; j < w; j++) for (let q = 0; q < h; q++)
+            if (r() > 0.15 || m.t[(y+q)*W+x+j]===F) mirror(x + j, y + q, BUSH);
         } else if (k === "water") {
           const w = r.int(2, 3), h = r.int(1, 2);
           for (let j = 0; j < w; j++) for (let q = 0; q < h; q++) mirror(x + j, y + q, WATER);
@@ -113,7 +115,8 @@ export function generateRoom(kind, seed, themeIdx = 0, gopt = {}) {
       for (const [x, y] of [[3, 2], [W - 5, 2], [3, H - 4], [W - 5, H - 4]]) for (let j = 0; j < 2; j++) for (let q = 0; q < 2; q++) set(x + j, y + q, BUSH);
       for (const [x, y] of [[W / 2 - 1, 2], [W / 2, H - 3]]) set(x | 0, y | 0, CRATE);
     } else if (kind === "shop") {
-      for (let x = 3; x < W - 3; x += 4) set(x, 1 + 1, BUSH), set(x, H - 3, BUSH);
+      for (let x = 3; x < W / 2; x += 4)
+        for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) mirror(x+j,2+k,BUSH);
       for (const [x, y] of [[2, 2], [W - 3, 2], [2, H - 3], [W - 3, H - 3]]) set(x, y, WALL);
     }
     // clear spawn & center
@@ -141,6 +144,7 @@ export function generateRoom(kind, seed, themeIdx = 0, gopt = {}) {
     if (reached < open && attempt < 29) continue;
     for (let i = 0; i < W * H; i++) if (!SOLID(m.t[i]) && !seen[i]) m.t[i] = WALL;
     for (let i = 0; i < W * H; i++) if (m.t[i] === CRATE || m.t[i] === BARREL) m.crates[i] = { hp: m.t[i] === CRATE ? CRATE_HP : 12 };
+    trimRoomGrass(m);
     // decals (flowers, pebbles, tufts)
     for (let i = 0; i < W * H * 0.18; i++) {
       const x = r.int(1, W - 2), y = r.int(1, H - 2);
@@ -160,6 +164,14 @@ export function generateRoom(kind, seed, themeIdx = 0, gopt = {}) {
     for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) if (isCalmTile(m, x, y)) m.itemSpots.push({ x: x * T + T / 2, y: y * T + T / 2 });
     return m;
   }
+}
+
+// Clear fragments left by intersecting props or a portal strip. A cell that
+// belongs to a square can never be removed by this pass. Never run after burns.
+export function trimRoomGrass({t,W}) {
+  const square=i=>t[i]===BUSH && t[i+1]===BUSH && t[i+W]===BUSH && t[i+W+1]===BUSH;
+  for(let i=0;i<t.length;i++) if(t[i]===BUSH &&
+      !square(i) && !square(i-1) && !square(i-W) && !square(i-W-1)) t[i]=F;
 }
 
 function flood(m, sx, sy) {
@@ -242,25 +254,25 @@ export function los(m, ax, ay, bx, by) {
 }
 
 /** BFS distance field from target positions (array of {x,y}) over walkable tiles. */
-export function flowField(m, targets) {
-  const { W, H } = m, D = new Int16Array(W * H).fill(-1), q = [], max = m.flowMax || 0; // flowMax: 梦境大陆 stops the search that many tiles out
-  for (const p of targets) {
-    const i = Math.floor(p.y / T) * W + Math.floor(p.x / T);
-    if (i >= 0 && i < W * H && D[i] < 0) {
-      D[i] = 0;
-      q.push(i);
-    }
+export function flowField(m, targets, previous) {
+  const { W, H, t } = m, size=W*H, max=m.flowMax || 0;
+  // Each actor owns its distances. Synchronous searches can share the map's
+  // scratch queue, including pet searches interleaved with the enemy field.
+  const D=previous?.length===size ? previous : new Int16Array(size);
+  const q=m.flowQueue || (m.flowQueue=new Int32Array(size));
+  D.fill(-1);
+  let head=0,tail=0;
+  for(const p of targets){
+    const i=Math.floor(p.y/T)*W+Math.floor(p.x/T);
+    if(i>=0 && i<size && D[i]<0){ D[i]=0; q[tail++]=i; }
   }
-  let h = 0;
-  while (h < q.length) {
-    const i = q[h++], x = i % W, y = (i / W) | 0;
-    if (max && D[i] >= max) continue;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx, ny = y + dy, j = ny * W + nx;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H || D[j] >= 0 || SOLID(m.t[j])) continue;
-      D[j] = D[i] + 1;
-      q.push(j);
-    }
+  while(head<tail){
+    const i=q[head++], x=i%W, d=D[i]+1;
+    if(max && d>max) continue;
+    if(x+1<W && D[i+1]<0 && !SOLID(t[i+1])) { D[i+1]=d; q[tail++]=i+1; }
+    if(x>0 && D[i-1]<0 && !SOLID(t[i-1])) { D[i-1]=d; q[tail++]=i-1; }
+    if(i+W<size && D[i+W]<0 && !SOLID(t[i+W])) { D[i+W]=d; q[tail++]=i+W; }
+    if(i>=W && D[i-W]<0 && !SOLID(t[i-W])) { D[i-W]=d; q[tail++]=i-W; }
   }
   return D;
 }
