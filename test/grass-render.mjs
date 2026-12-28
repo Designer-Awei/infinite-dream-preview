@@ -29,22 +29,48 @@ try {
   if (!built) {
     const sheet = await p.evaluate(`(async () => {
       const M = await import("./js/map.js"), {HOME_TH} = await import("./js/world.js");
-      const {drawGrass}=await import("./js/foliage.js");
+      const {drawGrassRow,GrassMotion}=await import("./js/foliage.js");
       const probe=document.createElement("canvas");
       probe.width=40; probe.height=46;
       const brush=probe.getContext("2d"), sprite=M.bushSprite(0,2,15);
+      const row={x:0,y:0,index:0,cells:[sprite]};
       const opacity=(dx,dy=0)=>{
+        const motion=new GrassMotion({W:1,H:1,t:[M.BUSH]});
+        motion.advance({x:16+dx,y:16+dy},0,false);
         brush.clearRect(0,0,40,46);
-        drawGrass(brush,sprite,0,0,{x:20+dx,y:28+dy},0);
+        brush.save(); brush.translate(4,12);
+        drawGrassRow(brush,row,motion);
+        if(brush.globalAlpha!==1) throw Error("leaked alpha");
+        brush.restore();
         return brush.getImageData(20,23,1,1).data[3];
       };
-      const faded=opacity(0);
-      if (!(faded>35 && faded<60 && opacity(74)===faded && opacity(75)===255 &&
-        opacity(64,32)===faded && opacity(64,64)===255 && opacity(-32,-64)===faded &&
-        brush.globalAlpha===1)) throw Error("whole-cell radius");
-      opacity(70);
+      for(const [d,alpha] of [[0,.18],[32,.18],[48,.25],[64,.4],[80,.7],[96,1],[128,1]]){
+        if(Math.abs(opacity(d)-alpha*255)>1 || opacity(-d)!==opacity(0,d)) throw Error("distance opacity "+d);
+      }
+      if(opacity(48,64)!==opacity(80)) throw Error("non-radial cell weight");
+      const faded=opacity(70);
       const pixels=brush.getImageData(0,0,40,46).data;
       for(const x of [8,32]) if(pixels[(23*40+x)*4+3]!==faded) throw Error("partial cutout");
+      // Cache a strip, approach, step just outside the radius, then recover.
+      const wide={x:0,y:0,index:0,cells:Array(4).fill(sprite)};
+      const m={W:4,H:1,t:Array(4).fill(M.BUSH)}, motion=new GrassMotion(m), viewer={x:-81,y:16};
+      motion.advance(viewer,0,false);
+      const stripOpacity=()=>{
+        brush.clearRect(0,0,40,46);
+        brush.save();brush.translate(4,12);drawGrassRow(brush,wide,motion);brush.restore();
+        return brush.getImageData(20,23,1,1).data[3];
+      };
+      if(stripOpacity()!==255 || !wide.image) throw Error("missing strip cache");
+      viewer.x=0;
+      motion.advance(viewer,.05,true);
+      const approaching=stripOpacity();
+      if(approaching>=255 || approaching<=50) throw Error("abrupt entry");
+      viewer.x=-81;
+      motion.advance(viewer,.05,true);
+      const leaving=stripOpacity();
+      if(leaving<=approaching || leaving===255) throw Error("strip cut recovery short");
+      for(let k=0;k<7;k++) motion.advance(viewer,.05,false);
+      if(stripOpacity()!==255 || motion.cells.size) throw Error("strip did not settle");
       // Adjacent pools, islands, diagonal contacts, straight and concave shores.
       const {paintDetails}=await import("./js/terrain.js");
       // Suppress open-ground scatter, then test coverage including lily pads.
@@ -188,13 +214,35 @@ try {
         // Probe a whole hero sprite on its own layer. Health and name are drawn separately.
         const probe=document.createElement("canvas");probe.width=probe.height=144;
         const ctx=probe.getContext("2d");
-        ctx.translate(72-me.x,96-me.y);
         me.invuln=me.hurtT=0;
-        r.drawHero(ctx,me,me,game);
-        let peak=0;
-        const rgba=ctx.getImageData(0,0,144,86).data; // Above the foot shadow.
-        for(let k=3;k<rgba.length;k+=4)peak=Math.max(peak,rgba[k]);
-        if(peak<110 || peak>135) throw Error("hero opacity "+peak);
+        function peakAlpha(actor){
+          ctx.resetTransform();ctx.clearRect(0,0,144,144);
+          ctx.translate(72-actor.x,96-actor.y);
+          r.drawHero(ctx,actor,me,game);
+          let peak=0;
+          const rgba=ctx.getImageData(0,0,144,86).data; // Above the foot shadow.
+          for(let k=3;k<rgba.length;k+=4)peak=Math.max(peak,rgba[k]);
+          return peak;
+        }
+        const hidden=peakAlpha(me);
+        if(hidden<110 || hidden>135) throw Error("hero opacity "+hidden);
+        if(peakAlpha({...me,pvpEnemy:true})!==0) throw Error("hidden opponent visible");
+        // Step across the right edge. The hero and the cache must both keep
+        // their intermediate state across a paused redraw and a reversal.
+        const origin=me.x;
+        me.x=18*32+1;
+        r.draw(game,me,.04);
+        const mid=peakAlpha(me);
+        if(!(mid>hidden && mid<255)) throw Error("abrupt hero exit "+mid);
+        r.draw(game,me,0);
+        if(peakAlpha(me)!==mid) throw Error("pause changed hero opacity");
+        me.x-=2;
+        r.draw(game,me,.02);
+        const back=peakAlpha(me);
+        if(!(back>hidden && back<mid)) throw Error("abrupt reversal "+back);
+        me.x=origin;
+        r.draw(game,me,.04);
+        if(peakAlpha(me)!==hidden) throw Error("hero did not settle");
         for(let j=8;j<=10;j++)for(let k=14;k<=16;k++)game.burnBush(j*m.W+k,{mounted:true,pet:{id:"dragon",stage:3}});
         r.fx.clearAll();
         me.x+=124;me.y-=60;

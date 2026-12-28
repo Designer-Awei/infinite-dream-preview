@@ -1,8 +1,9 @@
 // Painted at 2x for the battle camera. No per-frame path generation.
 import { T } from "./data.js";
+import { BUSH } from "./terrain.js";
 import { rng } from "./util.js";
 
-const W = T+8, H = T+14, R = 74;
+const W = T+8, H = T+14, R = 3*T;
 function canvas(w,h) {
   const c=document.createElement("canvas");
   c.width=w*2; c.height=h*2;
@@ -58,28 +59,139 @@ export function growGrass(th,variant,mask) {
   return c;
 }
 
-// Radius selects tile centres, never individual pixels. Keep the visual
-// overhang (4 left, 12 up) out of the distance calculation.
-export function drawGrass(g,sprite,x,y,viewer) {
-  const dx=viewer ? viewer.x-x-4-T/2 : Infinity;
-  const dy=viewer ? viewer.y-y-12-T/2 : Infinity;
-  if(dx*dx+dy*dy>R*R) {
-    g.drawImage(sprite,x,y,W,H);
-    return;
+// A tile has one target opacity across its entire sprite, including overhangs.
+// Interpolate between half-tile knots; the radius never clips individual pixels.
+export function grassOpacity(d) {
+  if(d<=T) return .18;
+  if(d<1.5*T) return .18+.07*(d/T-1)*2;
+  if(d<2*T) return .25+.15*(d/T-1.5)*2;
+  if(d<3*T) return .4+.6*(d/T-2);
+  return 1;
+}
+
+// Decay the remaining distance, with a small offset so recovery finishes in
+// finite time. A full .82 change takes the given duration, regardless of FPS.
+const decay = Math.log(1+.82/.04);
+function approach(value,target,enter,leave) {
+  const delta=target-value;
+  const step=(Math.abs(delta)+.04)*(delta<0 ? enter : leave);
+  return delta<0 ? Math.max(target,value-step) : Math.min(target,value+step);
+}
+
+// Kept outside the strip cache so a neighbouring burn or camera pan doesn't
+// restart the fade. Only cells near the player or still recovering have state.
+export class GrassMotion {
+  constructor(map) {
+    this.map=map;
+    this.cells=new Map();
+    this.rows=new Uint32Array(map.H); // one bit per 8-tile strip, world width 256
+    this.heroes=new WeakMap();
+    this.leaves=[];
+    this.travel=0;
+    this.sequence=0;
   }
+  advance(viewer,dt,walking) {
+    const {W:width,H:height,t}=this.map;
+    const dx=viewer ? viewer.x-this.x : 0, dy=viewer ? viewer.y-this.y : 0;
+    const jump=this.viewer!==viewer || dx*dx+dy*dy>R*R;
+    if(jump){
+      this.cells.clear();
+      this.heroes=new WeakMap();
+      this.leaves.length=0;
+      this.travel=0;
+    }
+    this.viewer=viewer;
+    this.x=viewer?.x;
+    this.y=viewer?.y;
+    const enter=1-Math.exp(-decay*dt/.18), leave=1-Math.exp(-decay*dt/.33);
+    const bend=1-Math.exp(-dt*24);
+    if(viewer){
+      const cx=Math.floor(viewer.x/T), cy=Math.floor(viewer.y/T);
+      for(let y=Math.max(0,cy-3);y<=Math.min(height-1,cy+3);y++)
+        for(let x=Math.max(0,cx-3);x<=Math.min(width-1,cx+3);x++){
+          const i=y*width+x;
+          if(t[i]!==BUSH) continue;
+          const u=(x+.5)*T-viewer.x,v=(y+.5)*T-viewer.y;
+          const d2=u*u+v*v;
+          if(d2>=R*R) continue;
+          const d=Math.sqrt(d2),target=grassOpacity(d);
+          let cell=this.cells.get(i);
+          if(!cell){
+            cell={x,y,alpha:jump ? target : 1,lean:0,press:0};
+            this.cells.set(i,cell);
+          }
+          cell.target=target;
+          // The crown yields away from the feet. The base remains planted.
+          const contact=walking ? Math.max(0,1-d/(1.35*T)) : 0;
+          cell.push=u*.32*contact;
+          cell.down=4*contact;
+        }
+    }
+    this.rows.fill(0);
+    for(const [i,c] of this.cells){
+      if(t[i]!==BUSH){this.cells.delete(i);continue}
+      c.alpha=approach(c.alpha,c.target,enter,leave);
+      c.lean+=(c.push-c.lean)*bend;
+      c.press+=(c.down-c.press)*bend;
+      if(c.alpha===1 && c.target===1){this.cells.delete(i);continue}
+      this.rows[c.y]|=1<<(c.x>>3);
+      // Unless touched again next frame, return to rest.
+      c.target=1; c.push=c.down=0;
+    }
+    for(let j=this.leaves.length-1;j>=0;j--){
+      if((this.leaves[j].age+=dt)>=.35) this.leaves.splice(j,1);
+    }
+    if(!jump && walking && dt>0) this.travel+=Math.hypot(dx,dy);
+    else if(!walking) this.travel=0;
+  }
+  heroOpacity(p,hidden,dt) {
+    const target=hidden ? 1 : 0;
+    const old=this.heroes.get(p) ?? target;
+    const u=hidden ? Math.min(1,old+dt/.12) : Math.max(0,old-dt/.12);
+    this.heroes.set(p,u);
+    return 1-.52*u*u*(3-2*u);
+  }
+  // Detached leaves finish their short arcs even when the player steps out.
+  rustle(g,palette) {
+    if(!palette) this.travel=0;
+    if(this.travel>=10){
+      this.travel%=10;
+      const n=this.sequence++, dir=n%2 ? 1 : -1;
+      this.leaves.push({x:this.x+dir*6,y:this.y-6,dir,age:0,color:palette[3+n%2]});
+    }
+    if(!this.leaves.length) return;
+    g.save();
+    for(const leaf of this.leaves){
+      const u=leaf.age/.35, arc=Math.sin(u*Math.PI);
+      g.globalAlpha=arc*.9;
+      g.fillStyle=leaf.color;
+      g.beginPath();
+      g.ellipse(leaf.x+leaf.dir*u*22,leaf.y-arc*19+u*7,3.5,1.5,u*5+leaf.dir,0,Math.PI*2);
+      g.fill();
+    }
+    g.restore();
+  }
+}
+
+function drawGrass(g,sprite,x,y,cell) {
+  if(!cell){g.drawImage(sprite,x,y,W,H);return}
   const alpha=g.globalAlpha;
-  g.globalAlpha=alpha*.19;
-  g.drawImage(sprite,x,y,W,H);
+  g.globalAlpha=alpha*cell.alpha;
+  if(cell.press>.08 || Math.abs(cell.lean)>.08){
+    g.save();
+    g.translate(x,y+H);
+    g.transform(1,0,-cell.lean/H,1-cell.press/H,0,0);
+    g.drawImage(sprite,0,-H,W,H);
+    g.restore();
+  } else g.drawImage(sprite,x,y,W,H);
   g.globalAlpha=alpha;
 }
 
-// Consecutive cells at the same depth can share a single draw. A strip that
-// intersects the reveal area falls back to the original sprites, in order.
-export function drawGrassRow(g,row,viewer) {
-  const {x,y,cells}=row;
-  const n=cells.length;
-  const dy=viewer ? Math.abs(viewer.y-y-T/2) : Infinity;
-  if(n>=4 && (dy>R || viewer.x<x+T/2-R || viewer.x>x+n*T-T/2+R)){
+// Recovering strips keep drawing individual cells until their last fade ends.
+export function drawGrassRow(g,row,motion) {
+  const {x,y,cells,index}=row, n=cells.length;
+  const active=motion.rows[y/T] & (1<<(x/T>>3));
+  if(n>=4 && !active){
     const w=n*T+8;
     if(!row.image){
       row.image=canvas(w,H);
@@ -89,21 +201,5 @@ export function drawGrassRow(g,row,viewer) {
     g.drawImage(row.image,x-4,y-12,w,H);
     return;
   }
-  for(let j=0;j<n;j++)drawGrass(g,cells[j],x+j*T-4,y-12,viewer);
-}
-
-// Touch only local foliage. Remote movement must never give away a hidden opponent.
-export function rustle(g,viewer,time,palette) {
-  if (!viewer.moving || viewer.dead || viewer.downed) return;
-  g.save();
-  for (let j=0;j<4;j++) {
-    const u=(time*1.65+j*.25)%1, dir=j%2 ? 1 : -1;
-    const x=viewer.x+dir*(9+u*16), y=viewer.y-5-23*Math.sin(u*3.14)+u*9;
-    g.globalAlpha=Math.sin(u*3.14)*.9;
-    g.fillStyle=palette[3+j%2];
-    g.beginPath();
-    g.ellipse(x,y,3.5,1.5,u*6+dir,0,Math.PI*2);
-    g.fill();
-  }
-  g.restore();
+  for(let j=0;j<n;j++)drawGrass(g,cells[j],x+j*T-4,y-12,active && motion.cells.get(index+j));
 }

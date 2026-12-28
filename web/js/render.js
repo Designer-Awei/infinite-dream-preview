@@ -1,4 +1,4 @@
-import { drawGrassRow, rustle } from "./foliage.js";
+import { drawGrassRow, GrassMotion } from "./foliage.js";
 // Draws the world: ground, y-sorted blocks/bushes/characters, pixelfx layers, bullets, overlays.
 import { T, VIEW_W, VIEW_H, CHARS, ELEM, ITEMS, ENEMIES, RS, AFFIXES } from "./data.js";
 import { A, silhouette } from "./assets.js";
@@ -73,6 +73,9 @@ export class Renderer {
     const m = game.map;
     // Bounded to the current view. Rebuild exposed edges after local or network burns.
     this.grassTick++;
+    if(this.grassMap!==m) this.grassMotion=new GrassMotion(m);
+    const walking=me && me.moving && !me.dead && !me.downed && !flyingMount(me);
+    this.grassMotion.advance(me,dt,walking);
     if (this.grassMap!==m || m.groundDirty) {
       this.grassMap=m;
       this.grassRows=new Map();
@@ -230,7 +233,7 @@ export class Renderer {
           const cells=[];
           for(let j=a;j<m.W && j<(a|7)+1 && m.t[start+j]===BUSH;j++)
             cells.push(bushSprite(tileTheme(m,start+j),(j*7+y*13)%5,bushMask(m,j,y)));
-          row={x:a*T,y:y*T,cells};
+          row={x:a*T,y:y*T,cells,index:key};
           this.grassRows.set(key,row);
         }
         row.frame=this.grassTick;
@@ -262,7 +265,7 @@ export class Renderer {
           g.drawImage(wallSprite(wallTheme(m, d.ty * m.W + d.x), wallMask(m, d.x, d.ty),damage),X,Y);
           break;
         }
-        case 1: drawGrassRow(g,d.o,me); break;
+        case 1: drawGrassRow(g,d.o,this.grassMotion); break;
         case 2: {
           const c = m.crates[d.ty * m.W + d.x];
           const s = crateSprite(d.t === CRATE ? "crate" : "barrel");
@@ -277,7 +280,7 @@ export class Renderer {
         }
         case 3:
           if(d.o===me && !flyingMount(me) && tileAt(m,me.x,me.y)===BUSH) this.drawRing(g,me,me);
-          this.drawHero(g, d.o, me, game);
+          this.drawHero(g, d.o, me, game, dt);
           break;
         case 4: this.drawEnemy(g, d.o, game); break;
         case 5: this.drawPickup(g, d.o); break;
@@ -290,10 +293,8 @@ export class Renderer {
         case 12: d.o.draw(g, this.t); break;
       }
     }
-    if (me && tileAt(m,me.x,me.y)===BUSH) {
-      const i=Math.floor(me.y/T)*m.W+Math.floor(me.x/T);
-      rustle(g,me,this.t,THEMES[tileTheme(m,i)].grass);
-    }
+    const foot=walking ? Math.floor(me.y/T)*m.W+Math.floor(me.x/T) : -1;
+    this.grassMotion.rustle(g,m.t[foot]===BUSH ? THEMES[tileTheme(m,foot)].grass : null);
     drawPetFields(g,game,this.t,'front');
     // lobbed bullets get a shadow on the ground (drawn already) - lines
     g.setTransform(RS, 0, 0, RS, 0, 0);
@@ -301,7 +302,7 @@ export class Renderer {
     g.translate(-cx, -cy);
     this.drawLines(g, game);
     // Flying riders are the last world sprites, above walls, units and combat FX.
-    for(const p of game.players)if(flyingMount(p)&&!p.dead&&!p.downed)this.drawHero(g,p,me,game);
+    for(const p of game.players)if(flyingMount(p)&&!p.dead&&!p.downed)this.drawHero(g,p,me,game,dt);
     g.setTransform(RS,0,0,RS,0,0);
     this.fx.drawAirShields(g);
     g.translate(-cx,-cy);
@@ -463,12 +464,12 @@ export class Renderer {
     if (p === me) return "#5dff7a";
     return p.pvpEnemy ? "#ff4a5a" : "#4ab8ff";
   }
-  drawHero(g, p, me, game) {
+  drawHero(g, p, me, game, dt=0) {
     const set = A.girls[p.cid];
     if (!set) return;
     const inBush = tileAt(game.map, p.x, p.y) === BUSH;
     if (inBush && p !== me && p.pvpEnemy) return;
-    const opacity=inBush && !flyingMount(p) ? .48 : 1;
+    const opacity=this.grassMotion.heroOpacity(p,inBush && !flyingMount(p),dt);
     if (p.mounted && p.pet && !p.downed) {
       g.save();
       g.globalAlpha=opacity;
