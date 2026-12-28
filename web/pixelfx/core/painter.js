@@ -101,6 +101,22 @@ export class Painter {
   /** A translucent disc: puffs of smoke, vapour, dust. c and a may be functions of (d: 0 center..1 rim, angle). */
   disc(cx, cy, r, c, a) {
     if (r < 0.5) return this.blend(cx, cy, call(c, 0, 0), call(a, 0, 0));
+    // Smoke and dust use flat translucent discs. Avoid a transformed
+    // shader callback, polar angle and distance per pixel in a burst.
+    if (typeof c !== "function" && typeof a !== "function") {
+      if (!c || a * this.fade <= 0.004) return;
+      const x = this.toX(cx, cy), y = this.toY(cx, cy), rr = r * r;
+      const x0 = Math.max(this.ox, Math.ceil(x-r-.5)), x1 = Math.min(this.ox+this.w-1, Math.floor(x+r-.5));
+      const y0 = Math.max(this.oy, Math.ceil(y-r-.5)), y1 = Math.min(this.oy+this.h-1, Math.floor(y+r-.5));
+      for (let j=y0; j<=y1; j++) {
+        const dy = j+.5-y, dy2 = dy*dy;
+        for (let i=x0; i<=x1; i++) {
+          const dx = i+.5-x;
+          if (dx*dx+dy2 <= rr) this.blendPx(i, j, c, a);
+        }
+      }
+      return;
+    }
     this.each(cx - r, cy - r, cx + r, cy + r, (x, y, sx, sy) => {
       const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
       if (d2 > r * r) return;
@@ -231,6 +247,19 @@ export class Painter {
   /** Ring from radius r - w to r. c and a may be functions of (v: 0 inner to 1 outer, angle). */
   ring(cx, cy, r, w, c, a = 1) {
     const r0 = Math.max(0, r - w);
+    if (typeof c !== "function" && typeof a !== "function") {
+      const x = this.toX(cx, cy), y = this.toY(cx, cy), outer = r*r, inner = r0*r0;
+      const y0 = Math.max(this.oy, Math.ceil(y-r-.5)), y1 = Math.min(this.oy+this.h-1, Math.floor(y+r-.5));
+      for (let j=y0; j<=y1; j++) {
+        const dy = j+.5-y, dy2 = dy*dy, span = Math.sqrt(outer-dy2);
+        const hole = dy2 < inner ? Math.sqrt(inner-dy2) : 0;
+        const left = Math.max(this.ox, Math.ceil(x-span-.5)), right = Math.min(this.ox+this.w-1, Math.floor(x+span-.5));
+        const end = Math.min(right, Math.floor(x-hole-.5));
+        for (let i=left; i<=end; i++) this.put(i,j,c,a);
+        for (let i=Math.max(left,end+1,Math.ceil(x+hole-.5)); i<=right; i++) this.put(i,j,c,a);
+      }
+      return;
+    }
     this.shade(cx - r, cy - r, cx + r, cy + r, (x, y, o) => {
       const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
       if (d2 > r * r || d2 < r0 * r0) return;

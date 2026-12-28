@@ -5,7 +5,7 @@ import { A, silhouette } from "./assets.js";
 import { WALL, WATER, BUSH, CRATE, BARREL, wallSprite, wallMask, crateSprite, bushSprite, bushMask, drawSpikes, tileAt, THEMES, LIFT, renderGround, DRAGON_WALL_HP } from "./map.js";
 import { clamp, TAU, dist } from "./util.js";
 import { input } from "./input.js";
-import { hex } from "../pixelfx/core/index.js";
+import { hex, createFrame, painterFor } from "../pixelfx/core/index.js";
 import { icon } from "./icons.js";
 import { drawPet, drawMountedPet, warmMount, mountedHeadHeight, mountedAttackOrigin, mountedAimOrigin, drawPetFields, drawPetAfterimages, petLine } from "./pets.js";
 import { DRAGON_FIREBALL, FOX_RIDE_RANGE } from './petdata.js';
@@ -24,6 +24,31 @@ const H = (c) => {
   return v;
 };
 
+// Bake the same pixel art once per enemy shot type. A barrage no longer
+// turns a handful of small impacts into two full-screen CPU uploads.
+const shots = new Map();
+function shotSprite(r, color) {
+  const key = color * 64 + r;
+  let sprite = shots.get(key);
+  if (sprite) return sprite;
+  const mid = Math.ceil(r + 5), size = mid * 2;
+  const frame = createFrame(size, size), p = painterFor(frame);
+  p.circle(mid, mid, r + 1, H("#2a0a14"));
+  p.circle(mid, mid, r, color);
+  p.circle(mid - 1, mid - 1, Math.max(1, r - 3), H("#ffffff"));
+  p.glow(mid, mid, r + 5, color, 0.35);
+  const bake = pixels => {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer), size, size), 0, 0);
+    return c;
+  };
+  sprite = { mid, body: bake(frame.color), light: bake(frame.light) };
+  if (shots.size >= 64) shots.delete(shots.keys().next().value);
+  shots.set(key, sprite);
+  return sprite;
+}
+
 const FONT = "Cubic, 'PingFang SC', 'Microsoft YaHei', sans-serif";
 export class Renderer {
   constructor(canvas, fx) {
@@ -33,6 +58,7 @@ export class Renderer {
     this.fx = fx;
     this.cam = { x: 0, y: 0 };
     this.icons = {};
+    this.shots = [];
     this.eliteLabels = new Map();
     this.hpBars = new Map();
     this.grassTick = 0;
@@ -299,6 +325,16 @@ export class Renderer {
     // lobbed bullets get a shadow on the ground (drawn already) - lines
     g.setTransform(RS, 0, 0, RS, 0, 0);
     this.fx.drawFront(g);
+    if (this.shotCount) {
+      // Keep enemy fire legible over friendly particles, below beams and riders.
+      const q = this.shots;
+      for (let i=0; i<this.shotCount; i+=3) g.drawImage(q[i].body, q[i+1], q[i+2]);
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha = this.fx.lightF;
+      for (let i=0; i<this.shotCount; i+=3) g.drawImage(q[i].light, q[i+1], q[i+2]);
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = "source-over";
+    }
     g.translate(-cx, -cy);
     this.drawLines(g, game);
     // Flying riders are the last world sprites, above walls, units and combat FX.
@@ -1451,20 +1487,21 @@ export class Renderer {
 
   // ---------------------------------------------------------- bullets & lines
   drawBullets(game, cx, cy) {
-    if (!game.bullets.length) return;
-    const P = this.fx.painter("front");
+    this.shotCount = 0;
+    let P;
     for (const b of game.bullets) {
       const x = b.x - 0, y = b.y - (b.z || 0);
       if (b.side === "e") {
         const r = b.r + (b.big ? 1 : 0);
         if(x+r+5<cx || x-r-5>cx+VIEW_W || y+r+5<cy || y-r-5>cy+VIEW_H) continue;
         const hex = b.kind === "fire" ? "#ff8a2a" : b.kind === "ghost" ? "#9ab8ff" : b.kind === "volt" ? "#78d0ff" : b.kind === "dream" ? "#c890ff" : "#ff3a6a";
-        P.circle(x, y, r + 1, H("#2a0a14"), 1);
-        P.circle(x, y, r, H(hex), 1);
-        P.circle(x - 1, y - 1, Math.max(1, r - 3), H("#ffffff"), 1);
-        P.glow(x, y, r + 5, H(hex), 0.35);
+        const sprite = shotSprite(r, H(hex));
+        this.shots[this.shotCount++] = sprite;
+        this.shots[this.shotCount++] = Math.round(x - cx) - sprite.mid;
+        this.shots[this.shotCount++] = Math.round(y - cy) - sprite.mid;
         continue;
       }
+      P ??= this.fx.painter("front");
       let el = ELEM[b.elem] || ELEM.water;
       const ang = Math.atan2(b.vy, b.vx), tk = b.kind && b.kind.startsWith("pet_") ? petTint(game.player(b.owner), this.t) : null; // 异色 pet shots
       if (tk && game.player(b.owner)?.pet?.skin) el = b.kind === "pet_dragon" ? { ...el, color: tk("#ff7433"), glow: tk("#ffb448") } : { ...el, color: tk(el.color), glow: tk(el.glow) }; // (a 异色 dragon's trail follows its fireball, not the purple 焰)

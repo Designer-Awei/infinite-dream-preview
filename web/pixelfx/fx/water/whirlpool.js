@@ -18,44 +18,82 @@ export const meta = {
 
 const D = meta.duration, SY = 0.6, K = 2.4, EYE = 0.16;
 
-// the flow at radius rho (0 eye, 1 rim), angle th: thin streaks of foam laid along a log spiral that turns once a
-// loop (a turning log spiral reads as water drawn inward), dashed and brightest where two sets of streaks cross
-function foam(rho, th, ph) {
-  const s = Math.log(Math.max(rho, 0.02)), a = th + K * s + ph * TAU, b = th + K * 1.35 * s + ph * TAU * 2;
-  const one = Math.pow(0.5 + 0.5 * Math.cos(7 * a + 0.9 * Math.sin(3 * a + s * 4)), 26);
-  const two = Math.pow(0.5 + 0.5 * Math.cos(11 * b + 1.3), 34) * 0.7;
-  // finer streaks crowd in near the eye, where the water runs fastest
-  const three = Math.pow(0.5 + 0.5 * Math.cos(17 * (th + K * 0.8 * s + ph * TAU * 3)), 30) * 0.8 * Math.max(0, 1 - (rho - EYE) * 2.2);
-  const dash = 0.55 + 0.45 * Math.sin(s * 22 - ph * TAU * 4 + a * 2);
+// The three foam waves repeat every turn. Tabulate their narrow peaks
+// instead of evaluating three high powers at every pixel of every frame.
+const N = 16384, SCALE = N / TAU, MASK = N - 1;
+const sine = new Float32Array(N), wave1 = new Float32Array(N), wave2 = new Float32Array(N), wave3 = new Float32Array(N);
+for (let i = 0; i < N; i++) {
+  const v = 0.5 + 0.5 * Math.cos(i / SCALE);
+  sine[i] = Math.sin(i / SCALE);
+  wave1[i] = v ** 26;
+  wave2[i] = v ** 34 * 0.7;
+  wave3[i] = v ** 30 * 0.8;
+}
+function foam(s, th, rho, phase) {
+  const a = th + K * s + phase, b = th + K * 1.35 * s + phase * 2;
+  const one = wave1[Math.round((7 * a + 0.9 * sine[Math.round((3 * a + s * 4) * SCALE) & MASK]) * SCALE) & MASK];
+  const two = wave2[Math.round((11 * b + 1.3) * SCALE) & MASK];
+  const three = wave3[Math.round(17 * (th + K * 0.8 * s + phase * 3) * SCALE) & MASK] * Math.max(0, 1 - (rho - EYE) * 2.2);
+  const dash = 0.55 + 0.45 * sine[Math.round((s * 22 - phase * 4 + a * 2) * SCALE) & MASK];
   return (one + two + three) * dash;
+}
+
+// Keep polar coordinates, water opacity and foam envelope for a stationary
+// cast. Index by world pixel so scrolling into view fills only missing cells.
+const fields = new WeakMap();
+function fieldFor(p, o, R) {
+  if (p.sn !== 0 || p.cs !== 1 || p.fx !== 1 || R > 100) return null;
+  let f = fields.get(o);
+  if (!f || f.x !== p.tx || f.y !== p.ty || f.r !== R) {
+    const w = Math.ceil(R * 2) + 3, h = Math.ceil(R * SY * 2) + 3;
+    f = { x:p.tx, y:p.ty, r:R, w, offset:(Math.ceil(R * SY) + 1)*w + Math.ceil(R) + 1, data:new Float32Array(w * h * 6) };
+    fields.set(o, f);
+  }
+  return f;
 }
 
 export function draw(p, t, o) {
   const R = Math.max(1, o.radius ?? 60), C = fit(o.palette, 8), ph = t / D, ry = R * SY;
+  const field = fieldFor(p, o, R), data = field?.data, phase = ph * TAU;
   p.shade(-R, -ry, R, ry, (x, y, out) => {
-    const dx = x / R, dy = y / ry, rho = Math.hypot(dx, dy);
-    if (rho > 1) return;
-    const th = Math.atan2(dy, dx);
-    // the eye: a hole down into the dark, its far wall lit, a ring of foam racing round its lip
+    const i = field ? (Math.floor(y) * field.w + Math.floor(x) + field.offset) * 6 : 0;
+    let rho = data?.[i], th, s, alpha, sheen, weight;
+    if (!rho) {
+      const dx = x / R, dy = y / ry;
+      rho = Math.sqrt(dx * dx + dy * dy);
+      if (data) data[i] = rho;
+      if (rho > 1) return;
+      th = Math.atan2(dy, dx);
+      s = Math.log(Math.max(rho, 0.02));
+      const k = (rho - EYE) / (1 - EYE);
+      alpha = (0.75 - 0.25 * k) * (1 - smooth(0.8, 1, k));
+      sheen = k > 0.3 && k < 0.8 ? 0.18 * Math.sin(Math.PI * (k - 0.3) / 0.5) : 0;
+      weight = (1 - smooth(0.62, 1, k)) * Math.min(1, (k - 0.08) * 4) * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, k * 1.25)));
+      if (data) {
+        data[i+1] = th; data[i+2] = s; data[i+3] = alpha;
+        data[i+4] = sheen; data[i+5] = weight;
+      }
+    } else {
+      if (rho > 1) return;
+      th = data[i+1]; s = data[i+2]; alpha = data[i+3];
+      sheen = data[i+4]; weight = data[i+5];
+    }
     if (rho < EYE) {
-      const far = -dy / rho;
-      // the far wall of the funnel, lit, falling off into the dark below the lip on the near side
-      const wall = (rho / EYE - 0.35) / 0.65;
+      const far = -y / ry / rho, wall = (rho / EYE - 0.35) / 0.65;
       if (far > 0) out.c = wall > 0.8 ? (far > 0.6 ? C[5] : C[4]) : wall > 0.45 ? C[3] : wall > 0.15 ? C[2] : C[0];
       else out.c = wall > 0.85 && far > -0.5 ? C[2] : C[0];
       return;
     }
-    const k = (rho - EYE) / (1 - EYE), fade = 1 - smooth(0.62, 1, k);
-    // dark see-through water, darker toward the eye, a faint sheen mid-way
-    p.blend(x, y, k < 0.25 ? C[0] : C[1], (0.75 - 0.25 * k) * (1 - smooth(0.8, 1, k)));
-    if (k > 0.3 && k < 0.8) p.blend(x, y, C[2], 0.18 * Math.sin(Math.PI * (k - 0.3) / 0.5));
-    // the foam ring round the eye
+    const k = (rho - EYE) / (1 - EYE);
+    p.blend(x, y, k < 0.25 ? C[0] : C[1], alpha);
+    if (sheen) p.blend(x, y, C[2], sheen);
     if (k < 0.035) {
-      const g = 0.5 + 0.5 * Math.cos(th * 9 - ph * TAU * 6);
+      const g = 0.5 + 0.5 * Math.cos(th * 9 - phase * 6);
       out.c = g > 0.7 ? WHITE : g > 0.3 ? C[6] : C[4];
       return;
     }
-    const I = foam(rho, th, ph) * fade * Math.min(1, (k - 0.08) * 4) * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, k * 1.25)));
+    if (weight <= 0.04) return;
+    const I = foam(s, th, rho, phase) * weight;
     if (I > 0.12) {
       out.c = I > 0.75 ? WHITE : I > 0.45 ? C[6] : I > 0.25 ? C[5] : C[4];
       if (I > 0.25) (out.l = C[5]), (out.k = 0.08 + 0.14 * Math.min(1, I));
@@ -73,7 +111,7 @@ export function draw(p, t, o) {
   cycle(t, D, 8, o.seed + 3, (g) => g.range(0.25, 0.45), (age, life, r) => {
     const rho = r.range(0.35, 0.8), th = r.range(0, TAU) - age * 2.5, k = Math.sin((Math.PI * age) / life);
     const x = Math.cos(th) * rho * R, y = Math.sin(th) * rho * ry;
-    if (foam(rho, th, ph) < 0.35) return;
+    if (foam(Math.log(rho), th, rho, phase) < 0.35) return;
     p.px(x, y, WHITE);
     if (k > 0.55) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.px(x + dx, y + dy, C[6]);
     p.glow(x, y, 5, C[5], 0.4 * k);

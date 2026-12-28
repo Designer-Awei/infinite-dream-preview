@@ -86,10 +86,12 @@ export function floorRing(p, cx, cy, r, sy, c, a = 1, keep = null) {
   if (r < 0.5) return;
   const fc = typeof c === "function", fa = typeof a === "function", ry = r * sy;
   p.shade(cx - r - 1, cy - ry - 1, cx + r + 1, cy + ry + 1, (x, y, o) => {
-    const nx = (x - cx) / r, ny = (y - cy) / Math.max(0.3, ry), d = Math.hypot(nx, ny);
+    const h = Math.max(0.3, ry), nx = (x - cx) / r, ny = (y - cy) / h;
+    const d = Math.sqrt(nx * nx + ny * ny);
     if (d < 1e-6) return;
-    const g = Math.hypot(nx / r, ny / Math.max(0.3, ry)) / d;
-    if (Math.abs(d - 1) / g > 0.5) return;
+    // Square the half-pixel test. Most samples lie well outside the outline.
+    const gx = nx / r, gy = ny / h, delta = 2 * (d - 1) * d;
+    if (delta * delta > gx * gx + gy * gy) return;
     const ang = Math.atan2(ny, nx);
     if (keep && !keep(ang)) return;
     o.c = fc ? c(ang) : c;

@@ -44,7 +44,7 @@ function scorch(p, F, t, rx0, cool, fade) {
 function rock(p, b, st) {
   const r = 0.6 + b.s * 0.75, fade = Math.min(1, b.life / 0.5), lx = Math.cos(b.a) * r * 0.4, ly = Math.sin(b.a) * r * 0.4;
   p.shade(b.x - r - 1, b.y - r - 1, b.x + r + 1, b.y + r + 1, (x, y, out) => {
-    const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx * 1.15, dy);
+    const dx = x - b.x, dy = y - b.y, d = Math.sqrt(dx * dx * 1.15 * 1.15 + dy * dy);
     if (d > r + 0.9) return;
     const lit = dx * lx + dy * ly;
     out.c = d > r ? OUTLINE : lit < -0.4 ? st.light : lit > 0.6 ? st.shade : st.body;

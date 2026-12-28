@@ -36,16 +36,20 @@ function resize() {
     setViewW(vw);
     canvas.width = vw * RS;
     canvas.height = VIEW_H * RS;
-    const lite = fx && fx.lite;
-    fx = new FxLayer(vw, VIEW_H);
-    if (lite) fx.setLite(true);
-    if (renderer) {
-      const old = renderer;
-      renderer = new Renderer(canvas, fx);
-      renderer.cam = old.cam;
+    // A render-scale change leaves world pixels unchanged. Keep active warnings,
+    // particle state and warm sprite caches instead of rebuilding them mid-fight.
+    if (!fx || fx.w !== vw) {
+      const lite = fx && fx.lite;
+      fx = new FxLayer(vw, VIEW_H);
+      if (lite) fx.setLite(true);
+      if (renderer) {
+        const old = renderer;
+        renderer = new Renderer(canvas, fx);
+        renderer.cam = old.cam;
+      }
+      if (app.game) app.game.fx = fx;
+      if (app.dive) app.dive.fx = fx;
     }
-    if (app.game) app.game.fx = fx;
-    if (app.dive) app.dive.fx = fx;
   }
   const s = Math.min(W / vw, H / VIEW_H);
   // prefer integer scaling when it costs little space
@@ -154,6 +158,7 @@ export const app = {
   },
   /** start a run (solo, host or client). cfg: {mode, pvp, seed, players:[{id,cid,name}], myId} */
   begin(cfg) {
+    restoreBossQuality();
     consume("mount");
     UI.closeCards();
     const g = new Game({ mode: cfg.mode, pvp: cfg.pvp, seed: cfg.seed, fx, opt: cfg.opt || {} });
@@ -537,6 +542,7 @@ export const app = {
     MUI.showMineResult(res, again, () => MUI.showMineHub());
   },
   toLobby() {
+    restoreBossQuality();
     this.petTrial = null;
     this.game = null;
     this.me = null;
@@ -628,9 +634,24 @@ function fade() {
 }
 
 // ------------------------------------------------------------ loop
+// Only undo a reduction made for this fight. Devices that were already
+// at 1x or in reduced-effects mode keep those settings.
+let bossQuality = null;
+function restoreBossQuality() {
+  if (!bossQuality) return;
+  setRS(bossQuality.scale);
+  fx.setLite(bossQuality.lite);
+  bossQuality = null;
+  app.slowT = 0;
+  resize();
+}
+
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
+  // A 120 Hz touch display can otherwise do twice the combat and raster work.
+  // Leave 60/90 Hz alone. Keep "last" until we consume the entire elapsed time.
+  if (app.game?.world && !app.dive && input.touch && !app.fixedQ && now - last < 9.5) return;
   const wallDt = Math.min(.25, Math.max(0, (now - last) / 1000));
   let dt = Math.min(0.05, wallDt);
   last = now;
@@ -678,24 +699,30 @@ function frame(now) {
     if (g.mode === "host") app.net && app.net.hostTick(dt);
     fx.update(dt);
   }
-  renderer.follow(g, me, dt);
-  renderer.draw(g, me, frozen ? 0 : dt);
-  // adaptive quality: slow devices drop to 1x canvas resolution
+  // Adapt before drawing so a canvas resize never costs a second combat
+  // render. Keep the normal warm-up grace period during initial tile loads.
   app.ft = (app.ft ?? 16) * 0.97 + (now - (app.lastNow ?? now)) * 0.03;
   app.lastNow = now;
-  // (not while a run is warming up: the first seconds after the doors open are always heavier — sprites decode, tiles
-  // paint — and dropping the resolution then cleared the canvas for a frame: the black flash on entering 梦境大陆)
-  app.slowT = app.ft > 24 && !app.fixedQ && now > (app.qualityHold || 0) ? (app.slowT || 0) + dt : 0;
-  if (RS > 1 && app.slowT > 3) {
+  const fightingBoss = g.world && g.enemies.some(e => e.boss && e.aggro && !e.dead);
+  const adaptive = !frozen && !app.fixedQ && now > (app.qualityHold || 0);
+  app.slowT = adaptive && app.ft > 24 ? (app.slowT || 0) + (fightingBoss ? wallDt : dt) : 0;
+  const severe = fightingBoss && app.ft > 32;
+  if (RS > 1 && app.slowT > (severe ? 0.8 : 3)) {
+    if (fightingBoss) bossQuality = { scale: RS, lite: !!fx.lite, stable: 0 };
     setRS(1);
     resize();
-    renderer.follow(g, me, 0);
-    renderer.draw(g, me, 0); // (repaint at once: a resized canvas is blank until it is drawn again)
     app.slowT = 0;
-  } else if (RS <= 1 && !fx.lite && app.slowT > 2) {
-    fx.setLite(true); // still slow at 1x: lighter effects for the rest of the session
+  } else if (RS <= 1 && !fx.lite && app.slowT > (severe ? 1.2 : 2)) {
+    if (fightingBoss && !bossQuality) bossQuality = { scale: RS, lite: false, stable: 0 };
+    fx.setLite(true);
     app.slowT = 0;
   }
+  if (bossQuality) {
+    bossQuality.stable = adaptive && !fightingBoss && app.ft < 20 ? bossQuality.stable + wallDt : 0;
+    if (bossQuality.stable >= 5) restoreBossQuality();
+  }
+  renderer.follow(g, me, dt);
+  renderer.draw(g, me, frozen ? 0 : dt);
   app.hudT -= dt;
   if (app.hudT <= 0) {
     app.hudT = 0.06;
