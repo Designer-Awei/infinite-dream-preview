@@ -12,7 +12,7 @@ import { mountItemDemo, hasLiveDemo } from "./itemdemo.js";
 import { localVersion, nativeInfo } from "./updater.js";
 import { showSaveExport, showSaveImport } from "./saveui.js";
 export { showSaveExport, showSaveImport } from "./saveui.js";
-import { bushSprite, crateSprite, generateRoom, renderGround, wallSprite, wallMask, WALL, BUSH, CRATE, BARREL, LIFT } from "./map.js";
+import { lobbyShrub, bushSprite, bushMask, crateSprite, generateRoom, renderGround, wallSprite, wallMask, WALL, BUSH, CRATE, BARREL, LIFT } from "./map.js";
 import { T } from "./data.js";
 import { loadRun, offerResume } from "./runsave.js";
 import { checkTitles, titleState, titleHTML, TITLE_ORDER, TITLES, TITLE_RARITY, grantTitle } from "./titles.js";
@@ -88,9 +88,9 @@ function islandCanvas(elemColor) {
     if (i % 4 === 0) g.fillRect(x - 1, y + 1, 3, 1);
   }
   // props: bushes and a crate on the rim
-  g.drawImage(bushSprite(0, 1), 8, top - 30);
-  g.drawImage(bushSprite(0, 3), 26, top - 22);
-  g.drawImage(bushSprite(0, 2), W - 48, top - 28);
+  g.drawImage(lobbyShrub(0, 1), 8, top - 30);
+  g.drawImage(lobbyShrub(0, 3), 26, top - 22);
+  g.drawImage(lobbyShrub(0, 2), W - 48, top - 28);
   g.drawImage(crateSprite("crate"), W - 70, top - 16);
   return c;
 }
@@ -770,7 +770,7 @@ function mapPreview(id) {
       for (let x = 0; x < map.W; x++) {
         const t = map.t[y * map.W + x];
         if (t === WALL) f.drawImage(wallSprite(map.theme, wallMask(map, x, y)), x * T, y * T - LIFT);
-        else if (t === BUSH) f.drawImage(bushSprite(map.theme, (x * 7 + y * 13) % 5), x * T - 4, y * T - 12);
+        else if (t === BUSH) f.drawImage(bushSprite(map.theme, (x * 7 + y * 13) % 5, bushMask(map, x, y)), x * T - 4, y * T - 12);
         else if (t === CRATE || t === BARREL) f.drawImage(crateSprite(t === CRATE ? "crate" : "barrel", 0), x * T, y * T - 8);
       }
     // a window around the middle of the arena, scaled to fill the slot

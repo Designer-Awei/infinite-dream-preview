@@ -405,10 +405,12 @@ export function wallSprite(theme, mask, damage=0) {
   cache.set(key, c);
   return c;
 }
-export function wallMask(m, x, y) {
-  const W = m.W, at = (a, b) => a >= 0 && b >= 0 && a < W && b < m.H && m.t[b * W + a] === WALL;
+function neighborMask(m, x, y, tile) {
+  const W = m.W, at = (a, b) => a >= 0 && b >= 0 && a < W && b < m.H && m.t[b * W + a] === tile;
   return (at(x - 1, y) ? 1 : 0) | (at(x + 1, y) ? 2 : 0) | (at(x, y - 1) ? 4 : 0) | (at(x, y + 1) ? 8 : 0);
 }
+export const wallMask = (m, x, y) => neighborMask(m, x, y, WALL);
+export const bushMask = (m, x, y) => neighborMask(m, x, y, BUSH);
 
 export function crateSprite(kind) {
   const key = "c" + kind;
@@ -435,8 +437,8 @@ export function crateSprite(kind) {
   return c;
 }
 
-/** Bush tile: rounded leafy clump that rises above its tile. */
-export function bushSprite(theme, variant) {
+/** Keep the original small shrubs on the lobby pedestal. */
+export function lobbyShrub(theme, variant) {
   const key = "b" + theme + "_" + variant;
   if (cache.has(key)) return cache.get(key);
   const th = THEMES[theme], c = cv(T + 8, T + 14), g = c.getContext("2d"), r = rng(variant * 977 + 13);
@@ -454,6 +456,51 @@ export function bushSprite(theme, variant) {
   for (const [x, y, rr] of blobs) disc(x - 1, y - 2, rr - 2, th.bush);
   for (const [x, y, rr] of blobs) disc(x - 2, y - 4, Math.max(2, rr - 6), th.bushHi);
   for (let i = 0; i < 6; i++) px(g, r.int(4, T + 2), r.int(4, T), 2, 1, shade(th.bushHi, 0.25));
+  cache.set(key, c);
+  return c;
+}
+
+/** Tall grass: the crown overlaps the row behind it, only exposed edges have dark roots. */
+export function bushSprite(theme, variant, mask = 0) {
+  const key = "b" + theme + "_" + variant + "_" + mask;
+  if (cache.has(key)) return cache.get(key);
+  const th = THEMES[theme], c = cv(T + 8, T + 14), g = c.getContext("2d"), r = rng(variant * 977 + 13);
+  const left = mask & 1, right = mask & 2, back = mask & 4, front = mask & 8;
+  const green = th.bush === THEMES[0].bush;
+  const root = green ? "#155739" : shade(th.bushLo, -0.28);
+  const low = green ? "#218348" : th.bushLo, mid = green ? "#40af42" : th.bush;
+  const high = green ? "#79d641" : th.bushHi, tip = green ? "#b5ed59" : shade(high, 0.32);
+  // Sprite origin is (-4,-12). Keep the continuous bed inside the collision footprint.
+  const x0 = left ? 4 : 5, x1 = right ? 36 : 35;
+  if (!front) {
+    px(g, x0, 38, x1-x0, 8, "#12202150");
+    px(g, x0, 32, x1-x0, 11, root);
+    px(g, x0, 28, x1-x0, 12, low);
+  }
+  const top = back ? 12 : 15;
+  px(g, x0, top, x1-x0, (front ? 44 : 33) - top, mid);
+  // Wide blades lean away from each tuft. Draw in two-pixel steps to avoid antialiasing.
+  function blade(x, y, h, lean, body, light, edge) {
+    for (let pass = 0; pass < 2; pass++) for (let j = 0; j < h; j++) {
+      const w = j === 0 ? 2 : j < 3 ? 4 : j < 5 ? 6 : 8;
+      const a = x + Math.round(lean * (1 - j/h) ** 1.5) * 2 - w/2;
+      const b = y + (j-h)*2;
+      if (!pass) { px(g, a-1, b-1, w+2, 3, edge); continue; }
+      px(g, a, b, w, 2, j < 2 ? light : body);
+      if (j >= 2 && j < h-2) px(g, a, b, 2, 2, light);
+    }
+  }
+  for (let row = 0; row < 3; row++) {
+    const foot = row === 2 && !front;
+    for (let i = 0; i < 5; i++) {
+      const x = 8 + i*6 + r.int(-1, 1), y = 21 + row*9 + r.int(-2, 2);
+      const lean = i === 0 ? -2 : i === 4 ? 2 : r.int(-4, 4);
+      const bright = !foot && r.chance(row ? 0.35 : 0.65);
+      if (foot) px(g, x-3, y, 6, i % 2 ? 3 : 1, low);
+      blade(x, y, r.int(4, 9), lean, foot ? low : bright ? high : mid,
+        foot ? (i%2 ? high : mid) : bright ? tip : high, foot || (!back && !row) ? root : (bright ? mid : low));
+    }
+  }
   cache.set(key, c);
   return c;
 }

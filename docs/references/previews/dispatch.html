@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>梦境大陆 · 派遣测算</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101922;color:#f3f3eb;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1020px;margin:auto;padding:42px 24px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}h1{font-size:30px;margin:0}h2{font-size:19px;margin:0 0 12px}small,p,label,footer{color:#b7c7d0;font-size:14px}header small{color:#9af3c3}
+button,select{border-radius:8px;background:#213544;color:inherit;font:inherit;border:1px solid #415669;padding:7px 12px;cursor:pointer}button:hover{border-color:#9af3c3}nav{display:flex;flex-wrap:wrap;gap:9px;margin:22px 0}
+section{background:#182630;border:1px solid #30414e;padding:22px;border-radius:16px;margin-bottom:16px}.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:16px}
+select{display:block;width:100%;margin-top:6px;color:#fff}input{width:100%;accent-color:#89edba}output{color:#90edbf;font-weight:bold}#time{display:flex;align-items:center;gap:18px;margin-top:20px}#time label{flex-shrink:0;width:130px}
+.chart{display:grid;grid-template-columns:108px auto 68px;gap:12px;align-items:center;margin:14px 0}.chart i{display:block;height:18px;border-radius:5px;background:var(--color);width:var(--size)}.chart div{background:#101b23;border-radius:5px}.chart b{text-align:right;color:var(--color);font-variant-numeric:tabular-nums}
+#table{overflow:auto}table{font-size:15px;width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:9px;border-bottom:1px solid #344753}th{color:#b7c7d0;font-weight:400}th:first-child,td:first-child{text-align:left;padding-left:0}td:nth-child(2){color:#89edba}footer{margin-top:20px}p{margin:10px 0 0}
+@media(max-width:540px){main{padding:20px 12px}section{padding:15px}h1{font-size:24px}.chart{grid-template-columns:88px auto 48px;gap:8px;font-size:14px}button{font-size:14px}}
+</style>
+<main>
+<header><h1>梦境大陆 · 派遣测算</h1><small>预览仓 10ea133　/　离线推演</small></header>
+<p>看看一次收获能换多少颗蛋。每栏按同种宠物计算，页面不会访问游戏存档。</p>
+<nav><button data-v="2,1,0,0,8,5">初始家园</button><button data-v="3,2,2,1,16,5">成长稀有</button><button data-v="5,3,4,3,48,24">终极传说</button><button data-v="5,3,5,3,48,48">流彩满仓</button></nav>
+<section>
+<div class="settings">
+<label>已派遣栏位<select id="slots"></select></label>
+<label>阶段<select id="stage"></select></label>
+<label>品质<select id="quality"></select></label>
+<label>采集小屋<select id="hut"></select></label>
+<label>储存上限<select id="cap"></select></label>
+</div>
+<div id="time"><label>离线 <output id="hours"></output> 小时</label><input aria-label="离线小时" type="range" min="1" max="72" value="24" id="duration"></div>
+</section>
+<section aria-live="polite">
+<h2>一次收获 · 区域材料</h2>
+<div id="chart"></div>
+<p id="summary"></p>
+</section>
+<section>
+<h2>把这笔材料用在哪里？</h2>
+<div id="table"></div>
+<p>每行独立使用全部可用栏位，按整数栏位自动寻找最优分工。少于三栏无法同时采三种材料。未模拟中途换班、库存及其他掉落。</p>
+<p>UR 需 8 霜晶和 8 熔核，连同秒孵再加 10 熔核。外区 HUR 需遗晶、影菇、云羽各 8。星砂每 5 熔核换 10。各列沿用现行配方，只比较产量变化。</p>
+</section>
+<footer>连续离线从零点、空仓开始，每栏单独向下取整。温和试验按每栏每日前 8 份原速、后续 10% 计算。低速试验按 0.5 × 阶段 × (1 + 品质档 × 5%) × (1 + 小屋等级 × 10%) 计算。全图日采集与七首领合计 261，另有精英和事件。试验方案均未上线。</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const fields=["slots","stage","quality","hut","cap","duration"];
+function options(id,names,start=0){
+  names.forEach((name,i)=>el(id).add(new Option(name,typeof name==="number"?name:start+i)));
+}
+options("slots",[1,2,3,4,5]);
+options("stage",["幼年","成长","终极"],1);
+options("quality",["普通","优秀","稀有","史诗","传说","流彩"]);
+options("hut",["未建","Lv.1","Lv.2","Lv.3"]);
+options("cap",[8,16,24,48]);
+function render(){
+  const [n,stage,q,hut,cap,hours]=fields.map(id=>Number(el(id).value));
+  const k=[0,1,1.4,1.8][stage],t=Math.min(cap,hours);
+  const rate=3*k*(1+.15*q)*(1+.3*hut);
+  const soft=v=>Math.min(v,8)+Math.max(0,v-8)*.1;
+  const yields=[rate*t,soft(rate*Math.min(t,24))+soft(rate*Math.max(0,t-24)),.5*k*(1+.05*q)*(1+.1*hut)*t].map(x=>Math.floor(x+1e-9));
+  const totals=[...yields.map(x=>n*x),261],names=["现行","温和试验","低速试验","全图日基准"],colors=["#89edba","#ffc476","#8ac5ff","#a7a0ce"];
+  el("hours").textContent=hours;
+  el("chart").innerHTML=totals.map((v,i)=>'<div class="chart" style="--color:'+colors[i]+';--size:'+(100*v/Math.max(...totals))+'%"><span>'+names[i]+'</span><div><i></i></div><b>'+v+'</b></div>').join("");
+  el("summary").textContent="现行每小时合计 "+(rate*n).toFixed(2)+" 份，本次可收全图日基准的 "+(totals[0]/261).toFixed(2)+" 倍。"+(hours>cap?"超出储存上限的 "+(hours-cap)+" 小时不计产出。":"");
+  const split=(x,c)=>Math.max(...Array.from({length:n+1},(_,i)=>Math.min(Math.floor(i*x/8),Math.floor((n-i)*x/c))));
+  const rows=[["UR 蛋",x=>split(x,8)],["UR 蛋并立即孵化",x=>split(x,18)],["外区 HUR 蛋",x=>Math.floor(Math.floor(n/3)*x/8)],["全部换星砂",x=>Math.floor(n*x/5)*10],["全部换梦核的星砂等值¹",x=>Math.floor(n*x/180)]];
+  el("table").innerHTML="<table><tr><th>用途</th><th>现行</th><th>温和试验</th><th>低速试验</th></tr>"+rows.map(([title,fn])=>"<tr><td>"+title+"</td>"+yields.map(x=>"<td>"+fn(x)+"</td>").join("")+"</tr>").join("")+"</table><p>¹ 每个梦核需 360 星砂。共六位角色，每人只能拥有一个。</p>";
+}
+document.querySelectorAll("button").forEach(b=>b.onclick=()=>{b.dataset.v.split(",").forEach((v,i)=>el(fields[i]).value=v);render()});
+document.querySelector("main").oninput=render;
+document.querySelectorAll("button")[2].click();
+</script>
+</html>

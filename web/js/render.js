@@ -1,7 +1,7 @@
 // Draws the world: ground, y-sorted blocks/bushes/characters, pixelfx layers, bullets, overlays.
 import { T, VIEW_W, VIEW_H, CHARS, ELEM, ITEMS, ENEMIES, RS, AFFIXES } from "./data.js";
 import { A, silhouette } from "./assets.js";
-import { WALL, WATER, BUSH, CRATE, BARREL, wallSprite, wallMask, crateSprite, bushSprite, drawSpikes, tileAt, THEMES, LIFT, renderGround, DRAGON_WALL_HP } from "./map.js";
+import { WALL, WATER, BUSH, CRATE, BARREL, wallSprite, wallMask, crateSprite, bushSprite, bushMask, drawSpikes, tileAt, THEMES, LIFT, renderGround, DRAGON_WALL_HP } from "./map.js";
 import { clamp, TAU, dist } from "./util.js";
 import { input } from "./input.js";
 import { hex } from "../pixelfx/core/index.js";
@@ -209,7 +209,7 @@ export class Renderer {
           let near = false;
           for (const p of game.players) if (Math.abs(p.x - X - 16) < 34 && Math.abs(p.y - Y - 16) < 34 && (p === me || p.local)) near = true;
           g.globalAlpha = near ? 0.55 : 1;
-          g.drawImage(bushSprite(tileTheme(m, d.ty * m.W + d.x), (d.x * 7 + d.ty * 13) % 5), X - 4, Y - 12);
+          g.drawImage(bushSprite(tileTheme(m, d.ty * m.W + d.x), (d.x * 7 + d.ty * 13) % 5, bushMask(m, d.x, d.ty)), X - 4, Y - 12);
           g.globalAlpha = 1;
           break;
         }
