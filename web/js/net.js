@@ -574,7 +574,7 @@ function applySnapshot(app, s) {
       case "ln": g.lines.push({ x0: ev.a[0], y0: ev.a[1], x1: ev.a[2], y1: ev.a[3], color: ev.c, w: ev.w, life: ev.l, max: ev.l, kind: ev.k, anchorOwner:ev.o??null, grow: ev.g||0, seed: Math.random() * 1000 }); break;
       case "tile":
         if(ev.wall){if(g.map.t[ev.i]===1){g.map.t[ev.i]=0;g.map.groundDirty=true;}}
-        else if(ev.bush){if(g.map.t[ev.i]===3){g.map.t[ev.i]=0;g.map.groundDirty=true;}}
+        else if(ev.bush){if(g.map.t[ev.i]===3){g.map.t[ev.i]=0;(g.map.burnedBushes ||= []).push(ev.i);g.map.groundDirty=true;}}
         else if(g.map.crates[ev.i]) (g.map.crates[ev.i].dead = true), (g.map.t[ev.i] = 0);
         break;
       case "cards": if (ev.pid === me.id) { g.cardOffers[ev.pid] = ev.ids; g.onUi("cards", ev.pid); } break;

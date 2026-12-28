@@ -770,7 +770,7 @@ function mapPreview(id) {
       for (let x = 0; x < map.W; x++) {
         const t = map.t[y * map.W + x];
         if (t === WALL) f.drawImage(wallSprite(map.theme, wallMask(map, x, y)), x * T, y * T - LIFT);
-        else if (t === BUSH) f.drawImage(bushSprite(map.theme, (x * 7 + y * 13) % 5, bushMask(map, x, y)), x * T - 4, y * T - 12);
+        else if (t === BUSH) f.drawImage(bushSprite(map.theme, (x * 7 + y * 13) % 5, bushMask(map, x, y)), x * T - 4, y * T - 12, T + 8, T + 14);
         else if (t === CRATE || t === BARREL) f.drawImage(crateSprite(t === CRATE ? "crate" : "barrel", 0), x * T, y * T - 8);
       }
     // a window around the middle of the arena, scaled to fill the slot

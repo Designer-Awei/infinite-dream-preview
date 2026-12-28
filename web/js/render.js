@@ -1,3 +1,4 @@
+import { drawGrass, rustle } from "./foliage.js";
 // Draws the world: ground, y-sorted blocks/bushes/characters, pixelfx layers, bullets, overlays.
 import { T, VIEW_W, VIEW_H, CHARS, ELEM, ITEMS, ENEMIES, RS, AFFIXES } from "./data.js";
 import { A, silhouette } from "./assets.js";
@@ -81,13 +82,38 @@ export class Renderer {
     const tx0 = Math.max(0, Math.floor(cx / T) - 1), tx1 = Math.min(m.W - 1, Math.floor((cx + VIEW_W) / T) + 1);
     const ty0 = Math.max(0, Math.floor(cy / T) - 1), ty1 = Math.min(m.H - 1, Math.floor((cy + VIEW_H + LIFT) / T) + 1);
     const th = THEMES[m.theme];
-    // water shimmer
-    for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) if (m.t[y * m.W + x] === WATER) {
-      const X = x * T, Y = y * T, ph = this.t * 2 + x * 1.3 + y * 0.7;
-      g.fillStyle = m.biome ? THEMES[tileTheme(m, y * m.W + x)].waterHi : th.waterHi;
-      g.fillRect(X + 4 + Math.round(Math.sin(ph) * 3), Y + 10, 8, 1);
-      g.fillRect(X + 16 + Math.round(Math.cos(ph * 1.1) * 3), Y + 20, 9, 1);
+    // Sparse, phase-shifted ripples and bubbles leave large stretches of quiet water.
+    g.save();
+    g.lineWidth = 1.2;
+    g.lineCap = "round";
+    for (let y=ty0; y<=ty1; y++) for (let x=tx0; x<=tx1; x++) {
+      if (m.t[y*m.W+x]!==WATER) continue;
+      const hash = Math.imul((x*7789 ^ y*7919) + 123, 0x9e3779b1) >>> 0;
+      if (hash%5 > 1) continue;
+      const phase = (this.t*.42 + hash%397/91) % 2;
+      if (phase > 1) continue;
+      const X=x*T+10+hash%13, Y=y*T+10+(hash>>8&11);
+      g.globalAlpha=.72*Math.sin(phase*TAU/2);
+      g.strokeStyle=m.world ? THEMES[0].waterHi : th.waterHi;
+      g.beginPath();
+      const a=2+phase*7;
+      g.ellipse(X,Y,a,a*.42,0,.12,2.96);
+      g.stroke();
+      g.fillStyle=g.strokeStyle;
+      g.beginPath();
+      g.arc(X+2,Y-5*phase,1.6-phase,0,TAU);
+      g.fill();
     }
+    g.restore();
+    // Destructible props cast short live shadows, so the ground clears with the prop.
+    g.fillStyle = "#15243e44";
+    g.beginPath();
+    for (let y=ty0; y<=ty1; y++) for (let x=tx0; x<=tx1; x++) {
+      const t=m.t[y*m.W+x];
+      if(t===CRATE) g.roundRect(x*T+4,y*T+10,T-2,T-4,4);
+      if(t===BARREL) { g.moveTo(x*T+33,y*T+27); g.ellipse(x*T+19,y*T+27,14,8,0,0,TAU); }
+    }
+    g.fill();
     // live hazard floor: lava glows and bubbles, ice glints
     if (m.hazard === "lava" || m.hazard === "ice" || m.biome) {
       for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) if (m.mud[y * m.W + x]) {
@@ -205,12 +231,8 @@ export class Renderer {
         }
         case 1: {
           const X = d.x * T, Y = d.ty * T;
-          // players hiding inside: the bush goes see-through near them
-          let near = false;
-          for (const p of game.players) if (Math.abs(p.x - X - 16) < 34 && Math.abs(p.y - Y - 16) < 34 && (p === me || p.local)) near = true;
-          g.globalAlpha = near ? 0.55 : 1;
-          g.drawImage(bushSprite(tileTheme(m, d.ty * m.W + d.x), (d.x * 7 + d.ty * 13) % 5, bushMask(m, d.x, d.ty)), X - 4, Y - 12);
-          g.globalAlpha = 1;
+          const sprite = bushSprite(tileTheme(m, d.ty * m.W + d.x), (d.x * 7 + d.ty * 13) % 5, bushMask(m, d.x, d.ty));
+          drawGrass(g, sprite, X - 4, Y - 12, me, this.t);
           break;
         }
         case 2: {
@@ -236,6 +258,10 @@ export class Renderer {
         case 11: this.drawNpc(g, d.o); break;
         case 12: d.o.draw(g, this.t); break;
       }
+    }
+    if (me && tileAt(m,me.x,me.y)===BUSH) {
+      const i=Math.floor(me.y/T)*m.W+Math.floor(me.x/T);
+      rustle(g,me,this.t,THEMES[tileTheme(m,i)].grass);
     }
     drawPetFields(g,game,this.t,'front');
     // lobbed bullets get a shadow on the ground (drawn already) - lines
@@ -468,7 +494,7 @@ export class Renderer {
       return;
     }
     const blink = p.invuln > 0 && !p.boat && p.hurtT < 0.5 && p.invuln < 0.9 && Math.floor(this.t * 20) % 2 === 0 && p.dashT <= 0; // (no blinking on the ferry)
-    g.globalAlpha = inBush ? 0.55 : blink ? 0.45 : 1;
+    g.globalAlpha = blink ? 0.45 : inBush ? 0.84 : 1;
     // procedural animation: bob, sway of hair/skirt rows, stepping legs (rows sliced from the hi-res sprite)
     const t = p.animT, mv = p.moving;
     const bob = half(mv ? -Math.abs(Math.sin(t * 9)) * 2 : Math.sin(t * 2.2) * 0.6);

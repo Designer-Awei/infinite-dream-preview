@@ -1,3 +1,4 @@
+import { paintLand, paintDetails } from "./terrain.js";
 // 梦境大陆 (大地图探索): one fixed 256×256-tile world, the same for every player, built from the seed in ~30 ms.
 // It is an ordinary room map object (t / mud / crates …, plus biome + road layers), so movement, collision, enemy AI,
 // bullets, pets and fx run on it unchanged. What is new lives here: the world generator, 16×16-tile ground tiles drawn
@@ -40,10 +41,13 @@ export const BIOMES = [
 // the reserved regions' palettes (code-drawn ground, rock and bushes need only colours)
 const NEW_THEMES = [
   { name: "遗迹沙海", g1: "#e8c878", g2: "#e0bf6c", gHi: "#f8e0a0", gLo: "#c8a050", dirt: "#c89858", dirtLo: "#a87840", top: "#d8b070", topHi: "#f0d090", front: "#a87840", frontLo: "#805a30", ink: "#2a1a10",
+    grass: ["#493620", "#826223", "#b98b2f", "#edbe48", "#ffdc72"],
     bush: "#6a9a3a", bushHi: "#8ac050", bushLo: "#4a7a2a", water: "#3aa8c8", waterHi: "#8ae0f0", waterLo: "#2a7a9a", rim: "#f0e0b0", mud: "#c89050", mudHi: "#e0b070", flowers: ["#ff8a5a", "#ffe066", "#ffffff"] },
   { name: "幽影森林", g1: "#3a7a5a", g2: "#357352", gHi: "#4e9a70", gLo: "#2a5a42", dirt: "#6a5a3a", dirtLo: "#4a3e28", top: "#5a6a5a", topHi: "#7a8a78", front: "#3a4a3a", frontLo: "#2a362a", ink: "#0e1a12",
+    grass: ["#10243b", "#10475a", "#147985", "#22a9b0", "#68ccc1"],
     bush: "#1e5a3a", bushHi: "#2e7a4e", bushLo: "#123a26", water: "#2a6a7a", waterHi: "#6ab0b8", waterLo: "#1a4a5a", rim: "#8ab89a", mud: "#2a4a3a", mudHi: "#4a6a4a", flowers: ["#c8a0ff", "#8ae0c0", "#ffffff"] },
   { name: "云巅浮庭", g1: "#e8e4f4", g2: "#e0dcee", gHi: "#ffffff", gLo: "#c8c0dc", dirt: "#d0c8e0", dirtLo: "#b0a8c8", top: "#f0ecfa", topHi: "#ffffff", front: "#a8a0c8", frontLo: "#8880a8", ink: "#1e1a30",
+    grass: ["#503e84", "#765dab", "#ae84d6", "#deb5fc", "#fbe4ff"],
     bush: "#c8b8f0", bushHi: "#e8dcff", bushLo: "#9a88c8", water: "#8ab8f0", waterHi: "#d0e8ff", waterLo: "#6a90d0", rim: "#ffffff", mud: "#b8d0f0", mudHi: "#e8f4ff", flowers: ["#ffd0f0", "#c8e8ff", "#fff6c0"] },
 ];
 for (const [k, th] of NEW_THEMES.entries()) (BIOMES[4 + k].theme = THEMES.length), THEMES.push(th);
@@ -537,18 +541,8 @@ function renderTile(m, cx, cy) {
   let c = spare.pop();
   if (!c) (c = document.createElement("canvas")), (c.width = c.height = CPX);
   const g = c.getContext("2d"), W = m.W, x0 = cx * CHUNK, y0 = cy * CHUNK, S = m.seed, px = batcher();
-  const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= m.H ? WALL : m.t[y * W + x]);
   const thOf = (i) => THEMES[tileTheme(m, i)], bOf = (i) => (inHome(m, i) ? 99 : m.biome[i]);
-  for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
-    const gx = x0 + x, gy = y0 + y, i = gy * W + gx, th = thOf(i), X = x * T, Y = y * T, h = hash(gx, gy, S + 61);
-    px(X, Y, T, T, (gx + gy) % 2 ? th.g1 : th.g2);
-    for (let k = 0; k < 4; k++) {
-      const hx = X + 2 + ((h * (k * 7 + 3) * 997) % 26 | 0), hy = Y + 3 + ((h * (k * 5 + 11) * 619) % 25 | 0);
-      px(hx, hy, 1, 2, th.gHi);
-      px(hx + 1, hy + 1, 1, 1, th.gLo);
-    }
-  }
-  px.flush(g);
+  paintLand(g,m,thOf,x0,y0,CHUNK,CHUNK);
   // where two regions meet, each side is dithered with the other's ground in 2×2 blocks, thinning out over 16 px
   // (edges and corners, from the global pixel position so it lines up across tiles): no hard seam between regions
   const land = (x, y) => x >= 0 && y >= 0 && x < W && y < m.H && m.t[y * W + x] !== WATER && m.road[y * W + x] < 2;
@@ -596,88 +590,8 @@ function renderTile(m, cx, cy) {
     }
   }
   px.flush(g);
-  for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
-    const gx = x0 + x, gy = y0 + y, i = gy * W + gx;
-    if (m.road[i] !== 1) continue;
-    const th = thOf(i), X = x * T, Y = y * T, h = hash(gx, gy, S + 63);
-    px(X, Y, T, T, th.dirt);
-    for (let k = 0; k < 3; k++) px(X + 3 + ((h * (k * 7 + 5) * 911) % 24 | 0), Y + 3 + ((h * (k * 3 + 7) * 733) % 24 | 0), 3, 2, th.dirtLo);
-    // soft edge where the road meets grass
-    if (gy > 0 && !m.road[i - W]) px(X, Y, T, 2, th.dirtLo);
-    if (gx > 0 && !m.road[i - 1]) px(X, Y, 2, T, th.dirtLo);
-  }
-  px.flush(g);
-  // mud / ice / lava patches with rounded edges (neighbours one tile outside too: their corners spill in), one path per colour
-  const blobs = new Map();
-  for (let y = -1; y <= CHUNK; y++) for (let x = -1; x <= CHUNK; x++) {
-    const gx = x0 + x, gy = y0 + y;
-    if (gx < 0 || gy < 0 || gx >= W || gy >= m.H || !m.mud[gy * W + gx]) continue;
-    const col = thOf(gy * W + gx).mud;
-    if (!blobs.has(col)) blobs.set(col, []);
-    blobs.get(col).push(x * T - 2, y * T - 2);
-  }
-  for (const [col, a] of blobs) {
-    g.fillStyle = col;
-    g.beginPath();
-    for (let k = 0; k < a.length; k += 2) g.roundRect(a[k], a[k + 1], T + 4, T + 4, 9);
-    g.fill();
-  }
-  for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
-    const gx = x0 + x, gy = y0 + y, i = gy * W + gx;
-    if (!m.mud[i]) continue;
-    const th = thOf(i), X = x * T, Y = y * T, h = hash(gx, gy, S + 65);
-    for (let k = 0; k < 4; k++) px(X + 3 + ((h * (k * 7 + 3) * 877) % 23 | 0), Y + 3 + ((h * (k * 5 + 1) * 541) % 24 | 0), 2 + (k % 3), 2, th.mudHi);
-    px(X + 6 + ((h * 401) % 14 | 0), Y + 6 + ((h * 769) % 14 | 0), 3, 3, th.mudDot || "#5a3e26");
-  }
-  px.flush(g);
-  // block shadows, to the bottom-right (from one tile up / left as well)
-  for (let y = -1; y < CHUNK; y++) for (let x = -1; x < CHUNK; x++) {
-    const t = at(x0 + x, y0 + y);
-    if (t === WALL || t === CRATE || t === BARREL) px(x * T + 6, y * T + 6, T, T, "rgba(20,40,10,0.28)");
-  }
-  px.flush(g);
-  // water base with rims (its shimmer is drawn live)
-  for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
-    const gx = x0 + x, gy = y0 + y, i = gy * W + gx;
-    if (m.t[i] !== WATER) continue;
-    const th = thOf(i), X = x * T, Y = y * T;
-    px(X, Y, T, T, th.water);
-  }
-  px.flush(g);
-  for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
-    const gx = x0 + x, gy = y0 + y, i = gy * W + gx;
-    if (m.t[i] !== WATER) continue;
-    const th = thOf(i), X = x * T, Y = y * T;
-    if (at(gx, gy - 1) !== WATER) px(X, Y, T, 6, th.waterLo);
-    if (at(gx, gy + 1) !== WATER) px(X, Y + T - 3, T, 3, th.waterHi);
-  }
-  px.flush(g);
-  for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
-    const gx = x0 + x, gy = y0 + y, i = gy * W + gx;
-    if (m.t[i] !== WATER) continue;
-    const th = thOf(i), X = x * T, Y = y * T;
-    if (at(gx, gy - 1) !== WATER) px(X, Y, T, 2, th.rim);
-    if (at(gx - 1, gy) !== WATER) px(X, Y, 3, T, th.rim);
-    if (at(gx + 1, gy) !== WATER) px(X + T - 3, Y, 3, T, th.rim);
-  }
-  px.flush(g);
-  // decals: flowers, pebbles, tufts
-  for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
-    const gx = x0 + x, gy = y0 + y, i = gy * W + gx, h = hash(gx, gy, S + 69);
-    if (h > 0.09 || m.t[i] !== F || m.mud[i] || m.road[i]) continue;
-    const th = thOf(i), dx = x * T + 6 + ((h * 7919) % 18 | 0), dy = y * T + 8 + ((h * 6007) % 16 | 0), k = Math.floor(h / 0.0225);
-    if (k === 0) {
-      const fl = th.flowers || ["#ffffff", "#ffe066", "#ff8ac0"], col = fl[(h * 5003 | 0) % fl.length];
-      px(dx - 1, dy, 3, 1, col); px(dx, dy - 1, 1, 3, col); px(dx, dy, 1, 1, "#ffb030");
-    } else if (k === 1) {
-      px(dx, dy, 4, 3, "#c8c0b0"); px(dx, dy, 3, 1, "#f0ece0"); px(dx + 1, dy + 3, 3, 1, th.gLo);
-    } else if (k === 2) {
-      px(dx, dy, 1, 3, th.bushLo); px(dx + 2, dy - 1, 1, 4, th.bushLo); px(dx + 4, dy, 1, 3, th.bushLo); px(dx + 2, dy - 1, 1, 1, th.gHi);
-    } else {
-      px(dx, dy, 5, 2, th.dirt); px(dx + 1, dy + 2, 3, 1, th.dirtLo);
-    }
-  }
-  px.flush(g);
+  // One ocean palette keeps connected water continuous across biome borders.
+  paintDetails(g,m,thOf,x0,y0,CHUNK,CHUNK,THEMES[0]);
   return c;
 }
 function tileAtCache(m, cx, cy) {
@@ -744,8 +658,8 @@ export function refreshWorldTiles(m) {
   for (const [list, key] of [[m.brokenWalls || [], "_bw"], [m.burnedBushes || [], "_bb"]]) {
     for (let k = m[key] || 0; k < list.length; k++) {
       const i = list[k], x = i % m.W, y = Math.floor(i / m.W);
-      // its shadow falls one tile right / down: that tile may sit in the next chunk
-      for (const [a, b] of [[x, y], [x + 1, y + 1]]) {
+      // Include the neighbouring apron for silhouettes and shadows crossing a chunk corner.
+      for (let a=x-1; a<=x+1; a++) for (let b=y-1; b<=y+1; b++) {
         const key2 = Math.floor(a / CHUNK) + "," + Math.floor(b / CHUNK), c = tiles.get(key2);
         if (c) spare.push(c), tiles.delete(key2);
       }

@@ -29,12 +29,37 @@ try {
   if (!built) {
     const sheet = await p.evaluate(`(async () => {
       const M = await import("./js/map.js"), {HOME_TH} = await import("./js/world.js");
+      const {drawGrass}=await import("./js/foliage.js");
+      const probe=document.createElement("canvas");
+      probe.width=40; probe.height=46;
+      const brush=probe.getContext("2d"), sprite=M.bushSprite(0,2,15);
+      const opacity=distance=>{
+        brush.clearRect(0,0,40,46);
+        drawGrass(brush,sprite,0,0,{x:20+distance,y:32},0);
+        return brush.getImageData(20,23,1,1).data[3];
+      };
+      if (!(opacity(0)<40 && opacity(45)>60 && opacity(45)<180 && opacity(90)===255)) throw Error("radial reveal");
+      // Adjacent pools, islands, diagonal contacts, straight and concave shores.
+      const {paintDetails}=await import("./js/terrain.js");
+      // Suppress open-ground scatter, then test coverage including lily pads.
+      const grid={W:3,H:3,t:new Uint8Array(9),mud:new Uint8Array(9),road:new Uint8Array(9).fill(2)};
+      probe.width=probe.height=96;
+      for(let bits=0;bits<512;bits++){
+        for(let j=0;j<9;j++) grid.t[j]=bits>>j&1 ? M.WATER : M.F;
+        brush.clearRect(0,0,96,96);
+        paintDetails(brush,grid,()=>M.THEMES[0],0,0,3,3,M.THEMES[0]);
+        const pixels=brush.getImageData(0,0,96,96).data;
+        for(let j=0;j<9;j++) {
+          const at=((16+32*Math.floor(j/3))*96+16+32*(j%3))*4;
+          if((pixels[at+3]===255)!==Boolean(bits>>j&1)) throw Error("water mask "+bits+" tile "+j);
+        }
+      }
       const trial={W:3,H:3,t:new Uint8Array(9)};
       for (let mask=0;mask<16;mask++) {
         [3,5,1,7].forEach((i,k)=>trial.t[i]=mask & (1<<k) ? M.BUSH : M.F);
         if (M.bushMask(trial,1,1)!==mask) throw Error("incorrect adjacency");
         const sprite=M.bushSprite(0,1,mask);
-        if (sprite!==M.bushSprite(0,1,mask) || sprite.width!==40 || sprite.height!==46) throw Error("sprite cache or bounds");
+        if (sprite!==M.bushSprite(0,1,mask) || sprite.width!==80 || sprite.height!==92) throw Error("sprite cache or bounds");
       }
       trial.t.fill(M.BUSH);
       if (M.bushMask(trial,0,1)!==14 || M.bushMask(trial,2,1)!==13) throw Error("row wrap");
@@ -49,7 +74,7 @@ try {
         const cells=[[0,1],[1,1],[2,1],[2,2],[3,1],[3,2],[4,2],[6,1]];
         for (const [x,y] of cells) m.t[y*W+x]=M.BUSH;
         for (let y=1;y<=2;y++) for(let x=0;x<8;x++) if(m.t[y*W+x]===M.BUSH)
-          g.drawImage(M.bushSprite(biome,(x*7+y*13)%5,M.bushMask(m,x,y)),x*32-4,y*32-12);
+          g.drawImage(M.bushSprite(biome,(x*7+y*13)%5,M.bushMask(m,x,y)),x*32-4,y*32-12,40,46);
         g.restore();
       }
       return c.toDataURL();
@@ -84,7 +109,49 @@ try {
     })()`);
     assert.ok(burned);
     await sleep(150);
+    await p.evaluate("__app.me.x-=110;__app.me.y+=54;true");
+    await sleep(300);
+    await p.shot(world ? "world-burn" : "room-burn");
     console.log({world, count});
+    if (world && !built) {
+      const total=await p.evaluate(`(async()=>{
+        const W=await import('./js/world.js'), m=__app.game.map;
+        const c=document.createElement('canvas');c.width=c.height=512;
+        const g=c.getContext('2d');
+        for(let y=0;y<m.H;y+=W.CHUNK)for(let x=0;x<m.W;x+=W.CHUNK)
+          W.drawWorldGround(g,m,x*32,y*32);
+        return W.worldTileCount();
+      })()`);
+      assert.equal(total,24);
+    }
+    if (!world) {
+      // Hold the camera steady on a controlled stretch of shoreline for visual review.
+      const shots=await p.evaluate(`(() => {
+        const {game,me}=__app,m=game.map,r=__dbg.renderer;
+        const rect=(x,y,w,h,v)=>{for(let j=y;j<y+h;j++) for(let k=x;k<x+w;k++)m.t[j*m.W+k]=v};
+        m.t.fill(0);m.mud.fill(0);m.spikes=[];m.crates={};m.burnedBushes=[];
+        game.enemies=[];game.bullets=[];game.floaters=[];game.zones=[];game.pickups=[];
+        me.target=null;me.x=15.5*32;me.y=9.5*32;me.moving=false;
+        rect(6,5,5,2,2);rect(7,6,3,2,2);rect(19,10,4,3,2);rect(18,11,2,1,2);
+        rect(5,10,4,3,3);rect(9,11,1,2,3);rect(12,8,6,3,3);
+        rect(19,5,4,2,3);rect(21,6,2,2,3);rect(10,12,1,1,5);
+        rect(12,6,3,1,1);rect(12,7,1,1,1);rect(19,8,2,1,4);
+        rect(14,13,4,1,1);rect(17,12,1,1,1);rect(6,9,2,1,4);
+        r.follow(game,me,0,true);
+        const snap=()=>{m.groundDirty=true;r.draw(game,me,0);return r.c.toDataURL()};
+        me.x+=124;me.y-=60;
+        const far=snap();
+        me.x-=124;me.y+=60;
+        const near=snap();
+        for(let j=8;j<=10;j++)for(let k=14;k<=16;k++)game.burnBush(j*m.W+k,{mounted:true,pet:{id:"dragon",stage:3}});
+        r.fx.clearAll();
+        me.x+=124;me.y-=60;
+        return [far,near,snap()];
+      })()`);
+      for (const [i,name] of ["shore","inside","cleared"].entries()) {
+        await writeFile(path.join(browser.out,name+".png"),Buffer.from(shots[i].split(",")[1],"base64"));
+      }
+    }
   }
   assert.deepEqual(browser.errors, []);
 } finally { await browser.close(); server.close(); }

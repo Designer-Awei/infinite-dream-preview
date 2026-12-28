@@ -4,7 +4,9 @@ import { rng } from "./util.js";
 import { applyRoomRules, isCalmTile } from "./roomrules.js";
 import { applyWallDamage } from './wallwear.js';
 
-export const F = 0, WALL = 1, WATER = 2, BUSH = 3, CRATE = 4, BARREL = 5;
+import { F, WALL, WATER, BUSH, CRATE, BARREL, paintLand, paintDetails } from "./terrain.js";
+import { growGrass } from "./foliage.js";
+export { F, WALL, WATER, BUSH, CRATE, BARREL };
 export const CRATE_HP = 30, DRAGON_WALL_HP = CRATE_HP * 2;
 export const SOLID = (t) => t === WALL || t === WATER || t === CRATE || t === BARREL;
 export const BLOCKS_SHOT = (t) => t === WALL || t === CRATE || t === BARREL;
@@ -13,15 +15,17 @@ const LIFT = 14; // block height in px (3/4 view)
 export const THEMES = [
   { // 数据草原
     name: "数据草原",
-    g1: "#78c850", g2: "#6fbf48", gHi: "#8fd862", gLo: "#5aa83a", dirt: "#c8a26a", dirtLo: "#a8824e",
+    g1: "#92c968", g2: "#83bd60", gHi: "#bcd96c", gLo: "#6da656", dirt: "#c8a26a", dirtLo: "#a8824e",
     top: "#e8c08a", topHi: "#fde3b0", front: "#b07a48", frontLo: "#8a5a34", ink: "#2a1a14",
-    bush: "#3c9a3c", bushHi: "#5cc04e", bushLo: "#2a7a30", water: "#3fb4ea", waterHi: "#8fe0ff", waterLo: "#2a86c8", rim: "#e8d8a8",
-    mud: "#7a5a3a", mudHi: "#9a7650",
+    grass: ["#103f41", "#14644f", "#1e9967", "#56ca73", "#94de6e"],
+    bush: "#3c9a3c", bushHi: "#5cc04e", bushLo: "#2a7a30", water: "#299edb", waterHi: "#79e8f7", waterLo: "#236fba", rim: "#f1d690",
+    mud: "#9f6b46", mudHi: "#c5975e",
   },
   { // 显存冰原 (used by the boss room for contrast)
     name: "幻觉神殿",
     g1: "#8a7ac8", g2: "#8070bd", gHi: "#a090dc", gLo: "#6a5aa8", dirt: "#c4a6e0", dirtLo: "#9a80c0",
     top: "#d8d0f0", topHi: "#f4f0ff", front: "#8a7ab8", frontLo: "#62529a", ink: "#1e1430",
+    grass: ["#4e2357", "#753887", "#aa58ae", "#ea83ca", "#ffafce"],
     bush: "#c85aa8", bushHi: "#f08ad0", bushLo: "#9a3a84", water: "#40d0e0", waterHi: "#a0f4ff", waterLo: "#2a98b8", rim: "#e8d8a8",
     mud: "#5a4a7a", mudHi: "#7a6aa0",
   },
@@ -29,6 +33,7 @@ export const THEMES = [
     name: "显存冰原",
     g1: "#dbe8f4", g2: "#d2e1ef", gHi: "#f4faff", gLo: "#b4c8de", dirt: "#a8bcd4", dirtLo: "#8aa0bc",
     top: "#e6eef8", topHi: "#ffffff", front: "#8aa4c4", frontLo: "#6a84a8", ink: "#1a2238",
+    grass: ["#213a78", "#2864a3", "#4699d1", "#78d7ef", "#d4f5ff"],
     bush: "#5a8ab0", bushHi: "#8ab8dc", bushLo: "#3a648a", water: "#2a6ab8", waterHi: "#7ab8f0", waterLo: "#1a4a8a", rim: "#f4faff",
     mud: "#9ad8f4", mudHi: "#e4f8ff", mudDot: "#6ab4e0", flowers: ["#ffffff", "#bfe8ff", "#d8c8ff"],
   },
@@ -36,6 +41,7 @@ export const THEMES = [
     name: "算力熔炉",
     g1: "#5a4a48", g2: "#544442", gHi: "#76625c", gLo: "#3e302e", dirt: "#7a5a4a", dirtLo: "#5a3e32",
     top: "#8a7a74", topHi: "#b0a098", front: "#4a3a3a", frontLo: "#32262a", ink: "#140c0c",
+    grass: ["#431e33", "#813535", "#c15039", "#f28142", "#ffbf60"],
     bush: "#7a4a3a", bushHi: "#a86a4a", bushLo: "#4e2e24", water: "#5a1a08", waterHi: "#ff8a2a", waterLo: "#2a0a04", rim: "#3a2a28",
     mud: "#d8481c", mudHi: "#ffc23a", mudDot: "#8a1e0a", flowers: ["#ffb04a", "#ff6a2a", "#ffe08a"],
   },
@@ -290,62 +296,10 @@ function px(g, x, y, w, h, c) {
 
 /** Pre-render the floor layer of a room (ground, dirt paths, mud, water base, decals, spike plates). */
 export function renderGround(m) {
-  const th = THEMES[m.theme], c = cv(m.pxW, m.pxH), g = c.getContext("2d"), r = rng(m.seed ^ 0x5151);
-  const W = m.W, H = m.H;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const X = x * T, Y = y * T;
-    px(g, X, Y, T, T, (x + y) % 2 ? th.g1 : th.g2);
-    // soft grass texture: little highlight & shadow strokes
-    for (let k = 0; k < 4; k++) {
-      const gx = X + r.int(2, 28), gy = Y + r.int(3, 28);
-      px(g, gx, gy, 1, 2, th.gHi);
-      px(g, gx + 1, gy + 1, 1, 1, th.gLo);
-    }
-  }
-  // mud patches with rounded edges
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m.mud[y * W + x]) {
-    const X = x * T, Y = y * T;
-    g.fillStyle = th.mud;
-    g.beginPath();
-    g.roundRect(X - 2, Y - 2, T + 4, T + 4, 9);
-    g.fill();
-  }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m.mud[y * W + x]) {
-    const X = x * T, Y = y * T;
-    for (let k = 0; k < 5; k++) px(g, X + r.int(3, 26), Y + r.int(3, 27), r.int(2, 5), 2, th.mudHi);
-    px(g, X + r.int(6, 20), Y + r.int(6, 20), 3, 3, th.mudDot || "#5a3e26");
-  }
-  // shadows cast by blocks onto the floor (to the bottom-right)
-  g.fillStyle = "rgba(20,40,10,0.28)";
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const t = m.t[y * W + x];
-    if (t === WALL || t === CRATE || t === BARREL) g.fillRect(x * T + 6, y * T + 6, T, T);
-  }
-  // water base (animated highlights drawn live)
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m.t[y * W + x] === WATER) {
-    const X = x * T, Y = y * T;
-    px(g, X, Y, T, T, th.water);
-    const up = y > 0 && m.t[(y - 1) * W + x] === WATER, dn = m.t[(y + 1) * W + x] === WATER;
-    const lf = m.t[y * W + x - 1] === WATER, rt = m.t[y * W + x + 1] === WATER;
-    if (!up) px(g, X, Y, T, 6, th.waterLo), px(g, X, Y, T, 2, th.rim);
-    if (!dn) px(g, X, Y + T - 3, T, 3, th.waterHi);
-    if (!lf) px(g, X, Y, 3, T, th.rim);
-    if (!rt) px(g, X + T - 3, Y, 3, T, th.rim);
-  }
-  // decals
-  for (const d of m.decals) {
-    if (d.k === 0) { // flower
-      const col = r.pick(th.flowers || ["#ffffff", "#ffe066", "#ff8ac0"]);
-      px(g, d.x - 1, d.y, 3, 1, col); px(g, d.x, d.y - 1, 1, 3, col); px(g, d.x, d.y, 1, 1, "#ffb030");
-    } else if (d.k === 1) { // pebble
-      px(g, d.x, d.y, 4, 3, "#c8c0b0"); px(g, d.x, d.y, 3, 1, "#f0ece0"); px(g, d.x + 1, d.y + 3, 3, 1, th.gLo);
-    } else if (d.k === 2) { // tuft
-      px(g, d.x, d.y, 1, 3, th.bushLo); px(g, d.x + 2, d.y - 1, 1, 4, th.bushLo); px(g, d.x + 4, d.y, 1, 3, th.bushLo);
-      px(g, d.x + 2, d.y - 1, 1, 1, th.gHi);
-    } else { // little dirt spot
-      px(g, d.x, d.y, 5, 2, th.dirt); px(g, d.x + 1, d.y + 2, 3, 1, th.dirtLo);
-    }
-  }
+  const th = THEMES[m.theme], c = cv(m.pxW, m.pxH), g = c.getContext("2d");
+  const themeAt = () => th;
+  paintLand(g,m,themeAt,0,0,m.W,m.H);
+  paintDetails(g,m,themeAt,0,0,m.W,m.H,th);
   // spike plates
   for (const s of m.spikes) drawSpikePlate(g, s.x * T, s.y * T);
   return c;
@@ -379,28 +333,31 @@ export function wallSprite(theme, mask, damage=0) {
   if (cache.has(key)) return cache.get(key);
   const th = THEMES[theme], c = cv(T, T + LIFT), g = c.getContext("2d");
   const L = mask & 1, Rr = mask & 2, U = mask & 4, D = mask & 8; // neighbors that are walls
-  // top face
-  px(g, 0, 0, T, T, th.top);
-  // plank / stone texture on top
-  for (let y = 4; y < T; y += 8) px(g, 0, y, T, 1, th.topHi);
-  for (let y = 7; y < T; y += 8) px(g, 0, y, T, 1, shade(th.top, -0.08));
-  // front face only when nothing below
+  // A broad bevel and a recessed foot make the walkable side readable at phone scale.
+  const top = g.createLinearGradient(0, 0, 7, T);
+  top.addColorStop(0, shade(th.top, .09));
+  top.addColorStop(1, shade(th.top, -.065));
+  px(g, 0, 0, T, T + LIFT, th.frontLo);
   if (!D) {
-    px(g, 0, T, T, LIFT, th.front);
-    px(g, 0, T, T, 2, shade(th.front, 0.15));
-    for (let x = 3; x < T; x += 8) px(g, x, T + 3, 2, LIFT - 5, th.frontLo);
-    px(g, 0, T + LIFT - 2, T, 2, th.ink);
-  } else {
-    px(g, 0, T, T, LIFT, th.top);
-    for (let y = T + 4; y < T + LIFT; y += 8) px(g, 0, y, T, 1, th.topHi);
+    const side = g.createLinearGradient(0, T, 0, T+LIFT);
+    side.addColorStop(0, th.front);
+    side.addColorStop(.76, th.frontLo);
+    side.addColorStop(1, shade(th.frontLo, -.33));
+    px(g, 1, T, T-2, LIFT-1, side);
+    px(g, 2, T+1, 2, LIFT-4, "#ffffff25");
+    px(g, 6, T+4, 9, 3, "#ffffff18");
+    px(g, 21, T+7, 6, 2, "#20142921");
+    px(g, 0, T+LIFT-2, T, 2, "#1e173853");
   }
-  // outlines on open sides
-  g.fillStyle = th.ink;
-  if (!U) g.fillRect(0, 0, T, 2);
-  if (!L) g.fillRect(0, 0, 2, T + LIFT);
-  if (!Rr) g.fillRect(T - 2, 0, 2, T + LIFT);
-  // rim highlight
-  if (!U) px(g, L ? 0 : 2, 2, T - (L ? 0 : 2) - (Rr ? 0 : 2), 2, th.topHi);
+  const left=L ? 0 : 1, right=Rr ? 0 : 1, y=U ? 0 : 1;
+  g.fillStyle=th.topHi;
+  g.beginPath(); g.roundRect(left,y,T-left-right,T-y-1,4); g.fill();
+  g.fillStyle=top;
+  g.beginPath(); g.roundRect(left+1,y+2,T-left-right-2,T-y-3,3); g.fill();
+  px(g, 5, y+2, 7, 1, "#ffffff45");
+  px(g, 3, T-2, T-6, 2, "#381d3e22");
+  if (!L) px(g, 0, 4, 1, T+LIFT-6, "#18133049");
+  if (!Rr) px(g, T-1, 4, 1, T+LIFT-6, "#18133064");
   applyWallDamage(g,damage,T,T+LIFT);
   cache.set(key, c);
   return c;
@@ -417,21 +374,40 @@ export function crateSprite(kind) {
   if (cache.has(key)) return cache.get(key);
   const c = cv(T, T + 10), g = c.getContext("2d");
   if (kind === "crate") {
-    px(g, 2, 2, 28, 34, "#2a1a10");
-    px(g, 4, 4, 24, 14, "#e0a050"); // top
-    px(g, 4, 4, 24, 2, "#ffd090");
-    px(g, 4, 18, 24, 16, "#b8742e"); // front
-    px(g, 4, 18, 24, 2, "#d08a40");
-    px(g, 4, 25, 24, 2, "#8a5420");
-    px(g, 6, 20, 2, 12, "#8a5420"); px(g, 24, 20, 2, 12, "#8a5420");
-    px(g, 8, 8, 16, 2, "#b8742e"); px(g, 8, 12, 16, 2, "#b8742e");
+    px(g, 2, 2, 28, 35, "#643628");
+    px(g, 4, 4, 24, 14, "#ffca77");
+    px(g, 6, 6, 20, 9, "#c57b3c");
+    px(g, 6, 7, 20, 7, "#e69e51");
+    px(g, 6, 10, 20, 1, "#bc703a");
+    px(g, 4, 18, 24, 16, "#bd6532");
+    px(g, 7, 21, 18, 10, "#8c4426");
+    px(g, 8, 22, 16, 8, "#a9572e");
+    for (let k=0;k<8;k++) {
+      px(g,8+2*k,28-k,3,3,"#de8d44");
+      px(g,8+2*k,21+k,3,3,"#e0944e");
+    }
+    px(g,4,18,24,2,"#f4aa56");
+    px(g,4,32,24,2,"#de8943");
+    for (const x of [5,25]) for (const y of [18,32]) px(g,x,y,2,2,"#744331");
   } else {
-    // barrel: red with hazard band
-    px(g, 6, 2, 20, 34, "#2a1010");
-    px(g, 8, 4, 16, 8, "#ff6a4a"); px(g, 8, 4, 16, 2, "#ffb090"); px(g, 11, 6, 10, 4, "#c0402a");
-    px(g, 8, 12, 16, 22, "#d8402a"); px(g, 8, 12, 4, 22, "#ff6a4a");
-    px(g, 8, 18, 16, 6, "#ffd03a"); for (let i = 0; i < 4; i++) px(g, 9 + i * 4, 18, 2, 6, "#2a1a10");
-    px(g, 8, 32, 16, 2, "#901a10");
+    const body=g.createLinearGradient(4,0,28,0);
+    for (const [t,col] of [[0,"#812538"],[.28,"#ff684c"],[.55,"#e8413e"],[1,"#882339"]]) body.addColorStop(t,col);
+    const cap=(y,w,h,col)=>{
+      g.fillStyle=col; g.beginPath(); g.ellipse(16,y,w,h,0,0,Math.PI*2); g.fill();
+    };
+    cap(32,12,6,"#572338");
+    px(g,4,9,24,22,body);
+    cap(30,12,5,body);
+    for (const y of [17,28]) {
+      cap(y+2,12.5,4.5,"#55273e");
+      cap(y,12.5,4.5,"#38405b");
+      cap(y-1,12,3.5,body);
+    }
+    cap(9,12,6,"#98283d"); cap(8,12,5.5,"#ff9664"); cap(8,9,3.7,"#c73d3e");
+    cap(9,8,2.8,"#ed5142");
+    px(g,10,5,4,2,"#84283c");
+    px(g,11,22,10,5,"#ffd256");
+    for(let j=0;j<4;j++) for(let k=0;k<3;k++) px(g,11+j*3-k,22+k*2,1,2,"#63273a");
   }
   cache.set(key, c);
   return c;
@@ -460,49 +436,11 @@ export function lobbyShrub(theme, variant) {
   return c;
 }
 
-/** Tall grass: the crown overlaps the row behind it, only exposed edges have dark roots. */
+/** Sprite cache includes live edge exposure, so a burnt neighbour opens a new fringe. */
 export function bushSprite(theme, variant, mask = 0) {
-  const key = "b" + theme + "_" + variant + "_" + mask;
-  if (cache.has(key)) return cache.get(key);
-  const th = THEMES[theme], c = cv(T + 8, T + 14), g = c.getContext("2d"), r = rng(variant * 977 + 13);
-  const left = mask & 1, right = mask & 2, back = mask & 4, front = mask & 8;
-  const green = th.bush === THEMES[0].bush;
-  const root = green ? "#155739" : shade(th.bushLo, -0.28);
-  const low = green ? "#218348" : th.bushLo, mid = green ? "#40af42" : th.bush;
-  const high = green ? "#79d641" : th.bushHi, tip = green ? "#b5ed59" : shade(high, 0.32);
-  // Sprite origin is (-4,-12). Keep the continuous bed inside the collision footprint.
-  const x0 = left ? 4 : 5, x1 = right ? 36 : 35;
-  if (!front) {
-    px(g, x0, 38, x1-x0, 8, "#12202150");
-    px(g, x0, 32, x1-x0, 11, root);
-    px(g, x0, 28, x1-x0, 12, low);
-  }
-  const top = back ? 12 : 15;
-  px(g, x0, top, x1-x0, (front ? 44 : 33) - top, mid);
-  // Wide blades lean away from each tuft. Draw in two-pixel steps to avoid antialiasing.
-  function blade(x, y, h, lean, body, light, edge) {
-    for (let pass = 0; pass < 2; pass++) for (let j = 0; j < h; j++) {
-      const w = j === 0 ? 2 : j < 3 ? 4 : j < 5 ? 6 : 8;
-      const a = x + Math.round(lean * (1 - j/h) ** 1.5) * 2 - w/2;
-      const b = y + (j-h)*2;
-      if (!pass) { px(g, a-1, b-1, w+2, 3, edge); continue; }
-      px(g, a, b, w, 2, j < 2 ? light : body);
-      if (j >= 2 && j < h-2) px(g, a, b, 2, 2, light);
-    }
-  }
-  for (let row = 0; row < 3; row++) {
-    const foot = row === 2 && !front;
-    for (let i = 0; i < 5; i++) {
-      const x = 8 + i*6 + r.int(-1, 1), y = 21 + row*9 + r.int(-2, 2);
-      const lean = i === 0 ? -2 : i === 4 ? 2 : r.int(-4, 4);
-      const bright = !foot && r.chance(row ? 0.35 : 0.65);
-      if (foot) px(g, x-3, y, 6, i % 2 ? 3 : 1, low);
-      blade(x, y, r.int(4, 9), lean, foot ? low : bright ? high : mid,
-        foot ? (i%2 ? high : mid) : bright ? tip : high, foot || (!back && !row) ? root : (bright ? mid : low));
-    }
-  }
-  cache.set(key, c);
-  return c;
+  const key = "grass_" + theme + "_" + variant + "_" + mask;
+  if (!cache.has(key)) cache.set(key, growGrass(THEMES[theme], variant, mask));
+  return cache.get(key);
 }
 
 export function shade(hex, k) {
