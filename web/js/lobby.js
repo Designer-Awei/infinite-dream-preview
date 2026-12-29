@@ -420,6 +420,16 @@ function renderRoster(s) {
     d.setAttribute("aria-label", d.title);
     return d;
   });
+  // The teaser follows the last hero, outside CHAR_ORDER and save data.
+  const teaser = el("button", "rcard soon", '<div class="rq outline">?</div><div class="nm o1">双子星</div>');
+  teaser.title = "双子星 · 筹备中";
+  teaser.setAttribute("aria-label", teaser.title);
+  teaser.onclick = e => {
+    if (e.detail) return; // Pointer taps are dispatched once by attachRoster.
+    sfx("click");
+    toast("双子星 · 新角色筹备中，敬请期待");
+  };
+  cards.push(teaser);
   root.replaceChildren(...cards);
   s._selectCard = attachRoster(root, cards, CHAR_ORDER.indexOf(m.sel), index => {
     const id = CHAR_ORDER[index];

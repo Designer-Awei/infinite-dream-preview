@@ -3,6 +3,8 @@
 export function attachRoster(root, cards, initial, onSelect) {
   const count = cards.length;
   const wrap = n => n - count * Math.floor(n / count + .5);
+  const indexOfSlot = slot => ((slot % count) + count) % count;
+  const isTeaser = slot => cards[indexOfSlot(slot)].classList.contains("soon");
   let position = initial, selected = initial, frame, drag, wheelTimer;
   function paint() {
     cards.forEach((card, i) => {
@@ -19,7 +21,10 @@ export function attachRoster(root, cards, initial, onSelect) {
   }
   function snap(to) {
     stop();
-    const from = position, delta = Math.round(to) - from;
+    // Keep the teaser in the strip without ever centering it as a hero.
+    let dest = Math.round(to);
+    if (isTeaser(dest)) dest += Math.sign(wrap(dest - selected)) || 1;
+    const from = position, delta = dest - from;
     const start = performance.now(), duration = 150 + Math.min(Math.abs(delta), 3) * 62;
     const tick = now => {
       if (!root.isConnected) return;
@@ -27,7 +32,7 @@ export function attachRoster(root, cards, initial, onSelect) {
       position = from + delta * (1 - (1 - t) ** 3);
       if (t < 1) frame = requestAnimationFrame(tick);
       else {
-        position = ((Math.round(to) % count) + count) % count;
+        position = indexOfSlot(dest);
         if (position !== selected) {
           selected = position;
           onSelect(selected);
@@ -62,8 +67,12 @@ export function attachRoster(root, cards, initial, onSelect) {
     const d = drag;
     drag = null;
     if (e.type !== "pointerup") return go(selected);
-    if (!d.moved && d.card && Math.abs(e.clientY - d.y) < 8 && Math.abs(e.clientX - d.x) < 6)
-      return go(cards.indexOf(d.card));
+    if (!d.moved && d.card && Math.abs(e.clientY - d.y) < 8 && Math.abs(e.clientX - d.x) < 6) {
+      const index = cards.indexOf(d.card);
+      if (!isTeaser(index)) return go(index);
+      d.card.click();
+      return go(selected);
+    }
     const inertia = e.timeStamp - d.last > 90 ? 0 : Math.max(-2, Math.min(2, d.velocity * 120));
     snap(position + inertia);
   }
@@ -81,11 +90,13 @@ export function attachRoster(root, cards, initial, onSelect) {
     if (drag || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
     e.preventDefault();
     const step = e.key === "ArrowRight" ? 1 : -1;
-    go(selected + step);
-    cards[(selected + step + count) % count].focus({preventScroll:true});
+    const next = selected + (isTeaser(selected + step) ? 2 : 1) * step;
+    go(next);
+    cards[indexOfSlot(next)].focus({preventScroll:true});
   };
   cards.forEach((card,i) => {
     // Pointer capture handles physical taps. Keep keyboard and assistive clicks.
+    if (isTeaser(i)) return;
     card.onclick = e => { if (!e.detail && !drag) go(i); };
   });
   paint();

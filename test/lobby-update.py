@@ -33,19 +33,23 @@ def inspect_cards(active):
         content=page.inner_text('.cd-panel')
         assert '解锁条件' not in content and '被动' not in content and page.locator('.cd-sk').count()==3
         assert ('已激活' in content)==active
+        if cid=='glm' and not active: shot('glm')
         if cid=='qwen':
             assert '开源传奇' in content and not re.search(r'\d+点',content)
             shot('detail-core' if active else 'detail-locked')
-        for a,b in [(804,360),(667,375),(568,320),(932,430),(1280,720)]:
+        for a,b in [(804,360),(667,375),(568,320),(720,360),(740,333),(812,375),
+                    (844,390),(896,414),(932,430),(667,451),(1024,460),(1024,768),(1280,720)]:
             page.set_viewport_size({'width':a,'height':b})
             size=page.evaluate("""()=>{
               const [l,r]=document.querySelectorAll('.cd-sec'), body=l.parentElement;
               const lore=l.querySelector('.cd-lore');
               return [body.clientHeight,body.scrollHeight,l.clientHeight,r.clientHeight,
                 Math.round(lore.offsetHeight/parseFloat(getComputedStyle(lore).lineHeight)),
-                body.parentElement.clientHeight,body.scrollWidth-body.clientWidth]
+                body.parentElement.offsetHeight,body.scrollWidth-body.clientWidth]
             }""")
-            if size[:4]!=[size[0]]*4 or size[6] or (cid=='qwen' and size[4]!=1) or heights.setdefault(a,size[5])!=size[5]:
+            if b<=460: assert abs(size[5]-.79*b)<1,(cid,a,b,size)
+            if a==568 and cid=='gpt' and not active: shot('small')
+            if size[:4]!=[size[0]]*4 or size[6] or (cid=='qwen' and size[4]!=1) or heights.setdefault((a,b),size[5])!=size[5]:
                 problems.append((cid,active,a,size))
                 shot(f'overflow-{cid}-{active}-{a}')
         page.click('.cd-modal .x-btn')
