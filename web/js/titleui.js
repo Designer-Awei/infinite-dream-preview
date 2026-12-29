@@ -1,3 +1,4 @@
+import { idleSeq } from "./hero-idle.js";
 // 称号面板: the worn title big on the left (plate, rarity, effect, 卸下), every title on the right by source tab
 // (冒险 / 矿场 / 宠物) — owned ones can be worn, locked ones show how to earn them and the progress. Plus the
 // "获得称号" pop-up. All plates come from the one rarity template (titles.js titleHTML + .ttl CSS).
@@ -5,7 +6,7 @@ import { el } from "./util.js";
 import { uiRoot, btn } from "./ui.js";
 import { sfx } from "./audio.js";
 import { TITLES, TITLE_ORDER, TITLE_RARITY, TITLE_TABS, titleState, equipTitle, checkTitles, titleHTML, drawTitlePlate } from "./titles.js";
-import { A } from "./assets.js";
+import { A, lobbySheet } from "./assets.js";
 import { load } from "./save.js";
 
 export function showTitles(tab = "adv", onClose = null) {
@@ -66,20 +67,16 @@ export function showTitles(tab = "adv", onClose = null) {
 
 // Same open-eye idle sequence and original 256px lobby sheets as the lobby.
 // The larger title panel is presentation UI, not a magnified combat sprite.
-const TITLE_IDLE_EYES = { deepseek: [[0, 1, 2], 3], grok: [[7, 0, 1, 2], 3], claude: [[7, 0, 1, 2], 3], gpt: [[7, 0, 1, 2], 3], doubao: [[7, 0, 1], 2], glm: [[7, 0, 1, 2], 3] };
 const TITLE_CELL = 256, titleArt = new Map();
-function titleIdleSeq(id) {
-  const [o, b] = TITLE_IDLE_EYES[id] || [[0, 1, 2], 3], back = o.slice(1, -1).reverse(), cyc = [...o, ...back];
-  return [...cyc, ...cyc, ...cyc, ...o, b, o[o.length - 1], ...back];
-}
 function titlePortrait(id) {
   if (titleArt.has(id)) return titleArt.get(id);
-  const art = { sheet: null, poster: null, top: 6, foot: 250, seq: titleIdleSeq(id) };
+  const art = { sheet: null, poster: null, top: 6, foot: 250, seq: idleSeq(id) };
   titleArt.set(id, art);
   const loadImage = (url, done) => { const im = new Image(); im.onload = () => done(im); im.onerror = () => {}; im.src = url; };
   // Full-size source art while the animated original is loading, or if it is absent.
   loadImage("assets/hero_" + id + ".png", im => { art.poster = im; });
-  loadImage("assets/lobby/" + id + ".png", im => {
+  lobbySheet(id).then(im => {
+    if (!im) return;
     if (im.naturalWidth < TITLE_CELL * 8 || im.naturalHeight < TITLE_CELL) return;
     // Measure the complete idle row once: a shared foot anchor avoids vertical jitter,
     // and the cell's center remains fixed through the hair and eye animation.

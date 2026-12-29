@@ -30,7 +30,7 @@ body:not(.ingame) #stage::after { display: none; }
 
 /* screens */
 .screen { position: absolute; inset: 0; display: flex; }
-.lobby { background: radial-gradient(120% 90% at 30% 20%, #4a7cff 0%, #3a3ad0 35%, #241a6a 70%, #140c30 100%); overflow: hidden; }
+.lobby { background: radial-gradient(120% 90% at 30% 20%, #4a7cff 0%, #3a3ad0 35%, #241a6a 70%, #140c30 100%); overflow: hidden; overflow: clip; }
 .lobby::before { content: ""; position: absolute; inset: -50%; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.05) 0 10deg, transparent 10deg 20deg); animation: spin 60s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .lobby .sparkles { position: absolute; inset: 0; background-image: radial-gradient(2px 2px at 20% 30%, #fff8 50%, transparent 51%), radial-gradient(2px 2px at 70% 20%, #fff6 50%, transparent 51%), radial-gradient(3px 3px at 85% 60%, #fff5 50%, transparent 51%), radial-gradient(2px 2px at 40% 80%, #fff6 50%, transparent 51%); animation: twinkle 4s ease-in-out infinite; }

@@ -10,9 +10,9 @@ try {
   const result=await p.evaluate(`(async()=>{
     const {A}=await import('./js/assets.js'),P=await import('./js/pets.js'),{CHAR_ORDER}=await import('./js/data.js');
     const mount=A.mounts.fox,check=(v,m)=>{if(!v)throw Error(m)};
-    check(mount.meta.ride_stage===3&&mount.image.complete,'Approved final fox atlas loaded');
-    check(CHAR_ORDER.every(cid=>mount.meta.actors[cid]),'All six rider identities mapped');
-    const c=document.createElement('canvas');c.width=960;c.height=560;const ctx=c.getContext('2d');
+    check(mount.meta.ride_stage===3&&CHAR_ORDER.every(cid=>mount.riders[cid].image.complete),'Approved final fox atlas loaded');
+    check(CHAR_ORDER.every(cid=>mount.meta.actors[cid]),'All rider identities mapped');
+    const c=document.createElement('canvas');c.width=960;c.height=280*Math.ceil(CHAR_ORDER.length/3);const ctx=c.getContext('2d');
     const render=t=>{ctx.fillStyle='#181329';ctx.fillRect(0,0,c.width,c.height);
       CHAR_ORDER.forEach((cid,i)=>{
         ctx.save();ctx.translate(i%3*320+160,Math.floor(i/3)*280+230);ctx.scale(2,2);
@@ -26,7 +26,7 @@ try {
     const player={cid:'deepseek',mounted:false,pet:{id:'fox',stage:3}};
     check(!P.drawMountedPet(ctx,player,0),'Follow never uses mounted composite');
     player.mounted=true;for(const stage of [1,2]){player.pet.stage=stage;check(!P.drawMountedPet(ctx,player,0),'Non-final has no mounted render');}
-    window.mountReview={render};return {approvedFoxRiders:6,clips:18,stage3Only:true,fullComposite:true,pageErrors:[]};
+    window.mountReview={render};return {approvedFoxRiders:CHAR_ORDER.length,clips:CHAR_ORDER.length*3,stage3Only:true,fullComposite:true,pageErrors:[]};
   })()`);
   for(const [name,t] of [['idle',.7],['move',2.1],['cast',3.1]])await writeFile(path.join(b.out,name+'.png'),Buffer.from(await p.evaluate(`mountReview.render(${t})`),'base64'));
   assert.deepEqual(b.errors,[]);await writeFile(path.join(b.out,'check.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));

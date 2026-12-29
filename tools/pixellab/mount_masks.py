@@ -1,8 +1,8 @@
-"""Build pet / rider masks for the mounted atlases (web/assets/pets/<species>-mounted-mask.png).
+"""Build pet / rider masks for the mounted atlases (web/assets/heroes/<cid>/<species>-mask.webp).
 
 A mounted frame is one generated picture of the girl riding her pet, so 异色 recolouring needs to know which pixels
 are the pet. Per (species, girl) pair:
-  1. colour models: the pet's own stage-3 follower frames vs the girl's sprite frames (girls_hd.png),
+  1. colour models: the pet's own stage-3 follower frames vs the girl's sprite frames (battle.webp),
      5-bit RGB histograms; a pixel's evidence = log P(colour | pet) - log P(colour | girl);
   2. the evidence map is smoothed (Gaussian, sigma 2.5 px) so ambiguous colours (outlines, whites, a girl whose hair
      shares the pet's hue) follow their neighbourhood;
@@ -10,7 +10,7 @@ are the pet. Per (species, girl) pair:
      the far sides lean pet;
   4. threshold, keep the pet's largest connected pieces, close small holes.
 The mask atlas has the same layout as the mounted atlas: white (alpha 255) where a pixel belongs to the pet.
-usage: python3 tools/pixellab/mount_masks.py [species ...]   (writes masks + a review sheet in /tmp/mount-masks)
+usage: python3 tools/pixellab/mount_masks.py [species ...]   (writes masks + a review sheet in .cache/mount-masks)
 """
 import json, sys
 from pathlib import Path
@@ -21,7 +21,7 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parents[2]
 PETS = ROOT / "web/assets/pets"
 ASSETS = ROOT / "web/assets"
-REVIEW = Path("/tmp/mount-masks")
+REVIEW = ROOT / ".cache/mount-masks"
 
 
 def hist(pixels):
@@ -53,19 +53,13 @@ def pet_pixels(species):
 
 
 def girl_pixels(cid):
-    px = []
-    for name in ["girls_hd.json"]:
-        meta = json.loads((ASSETS / name).read_text())
-        img = Image.open(ASSETS / name.replace(".json", ".png")).convert("RGBA")
-        cw, ch = meta["cw"], meta["ch"] if "ch" in meta else meta["cw"]
-        rects = []
-        if cid in meta.get("frames", {}):
-            rects += [tuple(v) for v in meta["frames"][cid].values()]
-        for clip in meta.get("clips", {}).get(cid, {}).values():
-            rects += [(x, y, cw, ch) for x, y in clip]
-        if rects:
-            px.append(frames_of(img, rects))
-    return np.concatenate(px)
+    root = ASSETS / 'heroes' / cid
+    meta = json.loads((root / 'hero.json').read_text())
+    img = Image.open(root/'battle.webp').convert("RGBA")
+    rects = [tuple(v) for v in meta["frames"].values()]
+    for clip in meta["clips"].values():
+        rects += [(x, y, meta["cw"], meta["ch"]) for x, y in clip]
+    return frames_of(img, rects)
 
 
 def segment(frame, lp_pet, lp_girl, anchor, center):
@@ -112,13 +106,18 @@ def segment(frame, lp_pet, lp_girl, anchor, center):
 
 
 def build(species):
-    meta = json.loads((PETS / f"{species}-mounted.json").read_text())
-    atlas = Image.open(PETS / f"{species}-mounted.png").convert("RGBA")
-    cw, ch = meta["cw"], meta["ch"]
+    import hashlib
     lp_pet = hist(pet_pixels(species))
-    mask = np.zeros((atlas.height, atlas.width), np.uint8)
     review = []
-    for cid, act in meta["actors"].items():
+    samples = 0
+    for path in sorted((ASSETS/'heroes').glob('*/hero.json')):
+        cid = path.parent.name
+        data = json.loads(path.read_text())
+        meta = data['mounts'][species]
+        act = meta['actor']
+        atlas = Image.open(path.parent/(species+'.webp')).convert('RGBA')
+        cw, ch = meta['cw'], meta['ch']
+        mask = np.zeros((atlas.height, atlas.width), np.uint8)
         lp_girl = hist(girl_pixels(cid))
         center = act.get("center") or [cw / 2, ch / 2]
         n = 0
@@ -130,10 +129,12 @@ def build(species):
                 if n % 9 == 0 and len(review) < 400:
                     review.append((cid, fr, m))
                 n += 1
-    out = Image.new("LA", (atlas.width, atlas.height))
-    out.putalpha(Image.fromarray(mask))
-    out = Image.merge("RGBA", [Image.fromarray(mask)] * 3 + [Image.fromarray(mask)])
-    out.save(PETS / f"{species}-mounted-mask.png", optimize=True)
+        samples += n
+        out = Image.merge("RGBA", [Image.fromarray(mask)] * 4)
+        dest = path.parent/(species+'-mask.webp')
+        out.save(dest, lossless=True, exact=True, method=6)
+        data['hashes'][dest.stem] = hashlib.sha256(dest.read_bytes()).hexdigest()[:16]
+        path.write_text(json.dumps(data,separators=(',',':'))+'\n')
     # review: each sampled frame next to its pet (red tint) / rider (blue tint) split
     REVIEW.mkdir(exist_ok=True)
     tiles = []
@@ -152,7 +153,7 @@ def build(species):
     for i, t in enumerate(tiles):
         sheet.alpha_composite(t, ((i % cols) * cw, (i // cols) * (ch // 2)))
     sheet.save(REVIEW / f"{species}.png")
-    print(species, "frames", sum(len(a.get(c, [])) for a in meta["actors"].values() for c in ["idle_e", "move_e", "cast_e"]), "review", REVIEW / f"{species}.png")
+    print(species, "frames", samples, "review", REVIEW / f"{species}.png")
 
 
 if __name__ == "__main__":

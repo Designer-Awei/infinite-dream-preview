@@ -44,7 +44,14 @@
     "prompt-914954f362805919": "Natural HORSE/DOG DIAGONAL TROT, never a camel pace. NEAR legs are the bright outer foreleg in front of cream belly and outer hindleg on big thigh. Phase A: near FORELEG reaches FORWARD RIGHT while near HINDLEG stretches BACKWARD LEFT. Phase B: near FORELEG reaches BACKWARD LEFT while near HINDLEG swings FORWARD RIGHT. These TWO visible legs must always swing in OPPOSITE directions. The DARKER legs behind them move in opposite phase. Thus near front + far hind advance together; then far front + near hind. Flex knees and lift paws. No same-side pace or paired front hops. Quiet wings, in-place loop. Preserve the exact supplied youthful dragon, face, horns, colours, anatomy and fine stylized shading. Fixed right-facing side camera, constant size and canvas position. Full silhouette with padding, transparent background. No realistic skin, floor, shadow, aura, rider, text or new objects. Seamlessly return to source pose.",
     "prompt-1af708eba8431891": "Stationary grounded fire-breath casting loop, matching the other dragon stages. All FOUR PAWS remain PLANTED in their exact original spots for the ENTIRE animation. NO walking, stepping, foot lifting, jumping, pawing or leg swing. Legs only brace with tiny joint flex. Animate the head, neck and chest: inhale, extend neck, OPEN jaws wide, hold a powerful breathing pose, close and recover. Both wings gently unfold and flap TOGETHER, tail sways. Only animate the creature: no external flame, orb, beam, particles or magical effects. Preserve the exact supplied youthful dragon, face, horns, colours, anatomy and fine stylized shading. Fixed right-facing side camera, constant size and canvas position. Full silhouette with padding, transparent background. No realistic skin, floor, shadow, aura, rider, text or new objects. Seamlessly return to source pose.",
     "prompt-dd14b4d229b51e4f": "Transfer the COMPLETE APPEARANCE of the reference red juvenile dragon onto each motion frame. Input animation fox is ONLY a motion/pose guide: replace it entirely with the exact red dragon, NOT a fox wearing accessories. Preserve the reference dragon face, horns, cream belly, crimson bat wings, red tail with flame and short youthful proportions. No fox ears, fur or fluffy tail. MOST IMPORTANT: keep the input frame four leg poses and relative foot placements EXACTLY; do not invent a different gait. Its diagonal pairs step simultaneously, the two near-side legs move opposite directions. Near front and far rear share a phase; far front and near rear share the opposite phase. Retain which legs are near/far, bending joints, paw lift and contact timing from each fox frame. Fold dragon wings quietly above back without hiding legs. Same right-facing side view, stationary canvas position, full silhouette, native 256x256 transparent canvas. ALL four paws retain clear IVORY CLAW TIPS exactly like the dragon reference, NEVER plain dark fox boots. Keep the dragon tail thin, red and extending LOW BACKWARDS behind the hips with its flame; do NOT copy the fox upright curled bushy-tail shape or its tail motion. Transfer only leg/body gait, not tail, ears or fox anatomy. Original sharp stylized shading, no additional realistic skin texture, glow, floor, shadow or text.",
-    "prompt-2d449705aeef7018": "Edit ONLY the TWO BAT WINGS of this same juvenile red dragon. All four leg outlines, foot positions, diagonal gait, face, horns, neck, torso, tail and flame MUST remain EXACTLY as in each input frame. Do not re-pose, re-animate, move, rescale or redesign the body. Both wings flap synchronously in the SAME phase like the final adult dragon: rise together, sweep down together, fold and recover together. NEVER seesaw, alternate, or keep one high while the other is low. Far wing is foreshortened but follows the same up/down phase. Preserve CRIMSON RED membranes on BOTH surfaces, red shadows, no yellow/gold wing undersides. Clear wing motion, not just a twitch. Fixed camera and full silhouette in the 256 canvas with padding, clean transparent background, no new objects, external effects, shadow or glow. The four frames have the following exact wing poses, in this order: both wings at original raised resting pose; both wings lifting together; both wings fully UP and spread together; both wings starting DOWN together; both wings halfway DOWN together; both wings near bottom of downstroke; both wings fully DOWN together, membranes folding; both wings beginning recovery UP together; both wings halfway UP together; both wings nearly raised together; both wings settling to original raised pose; both wings back at original raised pose"
+    "prompt-2d449705aeef7018": "Edit ONLY the TWO BAT WINGS of this same juvenile red dragon. All four leg outlines, foot positions, diagonal gait, face, horns, neck, torso, tail and flame MUST remain EXACTLY as in each input frame. Do not re-pose, re-animate, move, rescale or redesign the body. Both wings flap synchronously in the SAME phase like the final adult dragon: rise together, sweep down together, fold and recover together. NEVER seesaw, alternate, or keep one high while the other is low. Far wing is foreshortened but follows the same up/down phase. Preserve CRIMSON RED membranes on BOTH surfaces, red shadows, no yellow/gold wing undersides. Clear wing motion, not just a twitch. Fixed camera and full silhouette in the 256 canvas with padding, clean transparent background, no new objects, external effects, shadow or glow. The four frames have the following exact wing poses, in this order: both wings at original raised resting pose; both wings lifting together; both wings fully UP and spread together; both wings starting DOWN together; both wings halfway DOWN together; both wings near bottom of downstroke; both wings fully DOWN together, membranes folding; both wings beginning recovery UP together; both wings halfway UP together; both wings nearly raised together; both wings settling to original raised pose; both wings back at original raised pose",
+    "prompt-12eb02cb094f6470": "Grounded four paws planted. Slow chest breathing, soft tail sway.  One wide complete wingbeat. Both wings stretch UP and BACK together toward upper LEFT, membrane tight, then drive DOWN low, roll and fold outward to starting pose. Full amplitude, shoulder leads. Near wing in front of thigh and hair ends, NEVER covers face, swing back away from face. Girl firmly astride dragon, gently absorbs motion with bent knee, hands on reins. Keep the SAME near white stocking and navy shoe hanging down on flank just as reference. Wing crosses IN FRONT of knee as it lowers. Leg remains on same spot on saddle even when briefly occluded, far leg hidden. Preserve face, lavender curls, badge and dress. Fixed right-facing camera, transparent. No effects, shadows, glow, trails, sparks. Seamless return.",
+    "prompt-5327cf8e9b3fd814": "Grounded four-legged WALK cycle in place. Diagonal paw pairs alternate with weight and full strides. Chest and hips follow the gait and tail swings. One wide complete wingbeat. Both wings stretch UP and BACK together toward upper LEFT, membrane tight, then drive DOWN low, roll and fold outward to starting pose. Full amplitude, shoulder leads. Near wing in front of thigh and hair ends, NEVER covers face, swing back away from face. Girl firmly astride dragon, gently absorbs motion with bent knee, hands on reins. Keep the SAME near white stocking and navy shoe hanging down on flank just as reference. Wing crosses IN FRONT of knee as it lowers. Leg remains on same spot on saddle even when briefly occluded, far leg hidden. Preserve face, lavender curls, badge and dress. Fixed right-facing camera, transparent. No effects, shadows, glow, trails, sparks. Seamless return.",
+    "prompt-4dc8c878de9b3ec3": "Four paws planted. A physical YAWN, red dragon stretches neck forward raises chin and opens lower jaw then closes. Mouth empty, tongue inside. No exhale. Keep original tail only. One wide complete wingbeat. Both wings stretch UP and BACK together toward upper LEFT, membrane tight, then drive DOWN low, roll and fold outward to starting pose. Full amplitude, shoulder leads. Near wing in front of thigh and hair ends, NEVER covers face, swing back away from face. Girl firmly astride dragon, gently absorbs motion with bent knee, hands on reins. Keep the SAME near white stocking and navy shoe hanging down on flank just as reference. Wing crosses IN FRONT of knee as it lowers. Leg remains on same spot on saddle even when briefly occluded, far leg hidden. Preserve face, lavender curls, badge and dress. Fixed right-facing camera, transparent. No effects, shadows, glow, trails, sparks. Seamless return.",
+    "prompt-6e408a27c002d93d": "Right facing ice phoenix IN FLIGHT. A pronounced vertical bob of the WHOLE bird and seated rider, head, beak, torso, wing roots, rider and tail move UP together with powerful downstroke, then glide DOWN together with recovery. Smooth continuous full wingbeat. Both wings sweep down, twist edge on and fold up, tail trails with inertia. Girl seated firmly astride the same smooth bird back, near bent leg in white sock and navy shoe rests down beside bird when wing drops. Skirt covers lap. No new feathers or objects, same continuous wing in foreground on upstroke, no floating, far leg hidden. Keep exact lavender hair, eyes, round blue cap badge, navy and white outfit and hands on reins. Fixed camera and size, face visible. Full silhouette within canvas. Transparent. No magic, trails or shadows. Seamless loop.",
+    "prompt-397f1e31830e1b5c": "This exact rider and fox remain together in a living idle LOOP facing right. The fox gently breathes through the chest and belly, shifts weight naturally through bent leg joints, blinks, and its existing tails sway with soft delayed waves. The rider stays seated astride, gently balances and breathes, hair softly follows, hands retain the reins exactly. Preserve the exact character, clothes, tail count, anatomy, proportions and NEAR/FAR LEG OCCLUSION. The far leg stays behind the fox body. No dismounting or floating feet. Entire pair remains in place. Empty space stays empty. No symbols, sparks, rings or effects. Return to the same pose. Fine clear native sprite detail, original ivory/gold/plum fur and coloured rider eyes. Transparent empty background, complete silhouette with padding. Keep blue hair and tiny hat unchanged, pelvis in contact with back throughout, no sliding.",
+    "prompt-da9bddb2c3d4a206": "This exact fox and rider perform a smooth four-legged WALK cycle IN PLACE facing right. All four fox legs step naturally in diagonal pairs with weight-bearing paws, shoulders and hips rise and fall a little, tails follow the movement. The rider remains seated astride, hips stay attached to the back, knees gently absorb each step, hair follows naturally. Preserve exact rider identity, costume, reins, fox shape and tail count. Keep the far rider leg HIDDEN BEHIND the animal, near leg visible in front. No standing up, sliding or drifting. Empty space stays empty. No effects. Seamless return to the original pose. Fine clear native sprite detail, original ivory/gold/plum fur and coloured rider eyes. Transparent empty background, complete silhouette with padding. Keep blue hair and tiny hat unchanged, pelvis in contact with back throughout, no sliding.",
+    "prompt-311838ee9f2175ac": "This exact fox and rider perform a restrained physical casting gesture, facing right. The fox plants all four paws, lowers its chest a little, extends its head and lifts its existing tails in a natural wave, then recovers. The rider leans slightly forward while STAYING SEATED, keeps the same grip on reins and balances naturally. Preserve exact anatomy, face, costume, tail count, size and position. The far rider leg stays hidden behind the animal, near leg in front. ONLY physical body movement. Empty space stays empty. Absolutely no magic, glow, bolts, sparks, circles or effects. Return to the starting pose. Fine clear native sprite detail, original ivory/gold/plum fur and coloured rider eyes. Transparent empty background, complete silhouette with padding. Keep blue hair and tiny hat unchanged, pelvis in contact with back throughout, no sliding."
   },
   "atlases": {
     "web/assets/pets/pets.png": {
@@ -61,25 +68,151 @@
         1792
       ]
     },
-    "web/assets/pets/dragon-mounted.png": {
-      "sha256": "daf902fbb67f388519847f487c8ea106f1ddaa38dde10730b7c00de420c47fba",
+    "web/assets/heroes/deepseek/dragon.webp": {
+      "sha256": "8393608bc41cda826a859ab7500a0c0960cc9d016475f98bd760e513162f6904",
       "size": [
-        4096,
-        3840
+        3328,
+        768
       ]
     },
-    "web/assets/pets/fox-mounted.png": {
-      "sha256": "060b5c269e0193b2490f1bee01a3b4dfda61773b2854939dda3f6ed24de130bf",
+    "web/assets/heroes/grok/dragon.webp": {
+      "sha256": "1c637b7e025338a7e5f4a81bc1ec1a4c58abb7bc8160a9b9ce72d65b31362b67",
       "size": [
-        4096,
-        3840
+        3328,
+        768
       ]
     },
-    "web/assets/pets/phoenix-mounted.png": {
-      "sha256": "d9fddc0ac52bd6ae9cb1e73b14c4455f49066a1161419ae35818cecbbfabae38",
+    "web/assets/heroes/claude/dragon.webp": {
+      "sha256": "6702a3769480599a9a2ccf3a2529c4fd57358334dd946ffe269aacfa16aa278e",
       "size": [
-        3072,
-        1792
+        3328,
+        768
+      ]
+    },
+    "web/assets/heroes/gpt/dragon.webp": {
+      "sha256": "2b129ee23cff48bd3d3b517a58280f35d1a3b5bd86a77085f9dda5d006c84490",
+      "size": [
+        3328,
+        768
+      ]
+    },
+    "web/assets/heroes/doubao/dragon.webp": {
+      "sha256": "36ff0322fe86c2daaf121732e7125e6507e06de6147faccd1299dcb202adc6a6",
+      "size": [
+        3328,
+        768
+      ]
+    },
+    "web/assets/heroes/glm/dragon.webp": {
+      "sha256": "aaca763a1a758cfd7c19566a8816910932623c679aedc9530a5f32a57006dec9",
+      "size": [
+        3328,
+        768
+      ]
+    },
+    "web/assets/heroes/deepseek/fox.webp": {
+      "sha256": "3f793a3c6efd2707ad8928cbdc291135c6e6d4fad979d129b95b11148c96e0d8",
+      "size": [
+        3328,
+        768
+      ]
+    },
+    "web/assets/heroes/grok/fox.webp": {
+      "sha256": "463985a13c699c8aadd688a5df262fdf85ccce8d338464e4bf85fa76fb88966c",
+      "size": [
+        3328,
+        768
+      ]
+    },
+    "web/assets/heroes/claude/fox.webp": {
+      "sha256": "2a4f784e9178dd36cc2efe327fe13cf283457e711fe771203234d3d0aa507ade",
+      "size": [
+        3328,
+        768
+      ]
+    },
+    "web/assets/heroes/gpt/fox.webp": {
+      "sha256": "9518e910f0e8bac256dd4bb533bf6df4eb6fe41b321ebed84c06acf357e173e7",
+      "size": [
+        3328,
+        768
+      ]
+    },
+    "web/assets/heroes/doubao/fox.webp": {
+      "sha256": "14c64bfbcaba95f01b851cc35c6d0c8a5d27ff7dd616d97d1daffc05260574b1",
+      "size": [
+        3328,
+        768
+      ]
+    },
+    "web/assets/heroes/glm/fox.webp": {
+      "sha256": "d214da0400d4d8307435ecea02bfad21e682cbb920cff6d0d51ed7449b5fb9b5",
+      "size": [
+        3328,
+        768
+      ]
+    },
+    "web/assets/heroes/deepseek/phoenix.webp": {
+      "sha256": "3ba4aeccf9fab1f6c1afa97d3f4411e7b2924c678e618d931f22cc2d7bdcc39a",
+      "size": [
+        3328,
+        256
+      ]
+    },
+    "web/assets/heroes/grok/phoenix.webp": {
+      "sha256": "d94050818b54906231480c84f0cc392d1d0f14c1855743eccc6583ab3f3f9953",
+      "size": [
+        3328,
+        256
+      ]
+    },
+    "web/assets/heroes/claude/phoenix.webp": {
+      "sha256": "c2ccd3590c367a168529c294302ba49332735f7452f3c149aecfcec3a1e2ccb6",
+      "size": [
+        3328,
+        256
+      ]
+    },
+    "web/assets/heroes/gpt/phoenix.webp": {
+      "sha256": "ee04a8f055a8b8d0082de40d22b44eb89d69211c787b893fd2108baa201b5c68",
+      "size": [
+        3328,
+        256
+      ]
+    },
+    "web/assets/heroes/doubao/phoenix.webp": {
+      "sha256": "028fc91481ebba3d17e28cf95a0117da79d29a5f98ac7559cd96520c35f7d2b9",
+      "size": [
+        3328,
+        256
+      ]
+    },
+    "web/assets/heroes/glm/phoenix.webp": {
+      "sha256": "656e2a354dab62ac35f6142299778c0ef6ffa44241ad31c2853243f35b75d7d7",
+      "size": [
+        3328,
+        256
+      ]
+    },
+    "web/assets/heroes/qwen/dragon.webp": {
+      "sha256": "66e041dfac3f1df605519c71cc9bf1aec5c4ccf1e94695e1d653d4dfa12779b2",
+      "size": [
+        3328,
+        768
+      ]
+    },
+    "web/assets/heroes/qwen/phoenix.webp": {
+      "sha256": "640c173ded66d3540ebf133d0b607f37136b5266bd918efce850d58e98bf3e83",
+      "size": [
+        3328,
+        256
+      ]
+    },
+    "web/assets/heroes/qwen/fox.webp": {
+      "sha256": "b93eb532f9bcd65832a90b81fe30cca93ac12b2beb8be4c666528c97981dbaf3",
+      "size": [
+        3328,
+        768
       ]
     }
   },
@@ -3538,7 +3671,7 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/deepseek/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
@@ -3689,22 +3822,10 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/deepseek/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
-          [
-            3328,
-            0
-          ],
-          [
-            3584,
-            0
-          ],
-          [
-            3840,
-            0
-          ],
           [
             0,
             256
@@ -3743,6 +3864,18 @@
           ],
           [
             2304,
+            256
+          ],
+          [
+            2560,
+            256
+          ],
+          [
+            2816,
+            256
+          ],
+          [
+            3072,
             256
           ]
         ],
@@ -3840,34 +3973,10 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/deepseek/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
-          [
-            2560,
-            256
-          ],
-          [
-            2816,
-            256
-          ],
-          [
-            3072,
-            256
-          ],
-          [
-            3328,
-            256
-          ],
-          [
-            3584,
-            256
-          ],
-          [
-            3840,
-            256
-          ],
           [
             0,
             512
@@ -3894,6 +4003,30 @@
           ],
           [
             1536,
+            512
+          ],
+          [
+            1792,
+            512
+          ],
+          [
+            2048,
+            512
+          ],
+          [
+            2304,
+            512
+          ],
+          [
+            2560,
+            512
+          ],
+          [
+            2816,
+            512
+          ],
+          [
+            3072,
             512
           ]
         ],
@@ -3991,61 +4124,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/grok/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            1792,
-            512
-          ],
-          [
-            2048,
-            512
-          ],
-          [
-            2304,
-            512
-          ],
-          [
-            2560,
-            512
-          ],
-          [
-            2816,
-            512
-          ],
-          [
-            3072,
-            512
-          ],
-          [
-            3328,
-            512
-          ],
-          [
-            3584,
-            512
-          ],
-          [
-            3840,
-            512
-          ],
-          [
             0,
-            768
+            0
           ],
           [
             256,
-            768
+            0
           ],
           [
             512,
-            768
+            0
           ],
           [
             768,
-            768
+            0
+          ],
+          [
+            1024,
+            0
+          ],
+          [
+            1280,
+            0
+          ],
+          [
+            1536,
+            0
+          ],
+          [
+            1792,
+            0
+          ],
+          [
+            2048,
+            0
+          ],
+          [
+            2304,
+            0
+          ],
+          [
+            2560,
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -4142,61 +4275,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/grok/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
+            0,
+            256
+          ],
+          [
+            256,
+            256
+          ],
+          [
+            512,
+            256
+          ],
+          [
+            768,
+            256
+          ],
+          [
             1024,
-            768
+            256
           ],
           [
             1280,
-            768
+            256
           ],
           [
             1536,
-            768
+            256
           ],
           [
             1792,
-            768
+            256
           ],
           [
             2048,
-            768
+            256
           ],
           [
             2304,
-            768
+            256
           ],
           [
             2560,
-            768
+            256
           ],
           [
             2816,
-            768
+            256
           ],
           [
             3072,
-            768
-          ],
-          [
-            3328,
-            768
-          ],
-          [
-            3584,
-            768
-          ],
-          [
-            3840,
-            768
-          ],
-          [
-            0,
-            1024
+            256
           ]
         ],
         "frame_rgba_sha256": [
@@ -4293,61 +4426,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/grok/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
+            0,
+            512
+          ],
+          [
             256,
-            1024
+            512
           ],
           [
             512,
-            1024
+            512
           ],
           [
             768,
-            1024
+            512
           ],
           [
             1024,
-            1024
+            512
           ],
           [
             1280,
-            1024
+            512
           ],
           [
             1536,
-            1024
+            512
           ],
           [
             1792,
-            1024
+            512
           ],
           [
             2048,
-            1024
+            512
           ],
           [
             2304,
-            1024
+            512
           ],
           [
             2560,
-            1024
+            512
           ],
           [
             2816,
-            1024
+            512
           ],
           [
             3072,
-            1024
-          ],
-          [
-            3328,
-            1024
+            512
           ]
         ],
         "frame_rgba_sha256": [
@@ -4444,61 +4577,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/claude/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            3584,
-            1024
-          ],
-          [
-            3840,
-            1024
-          ],
-          [
             0,
-            1280
+            0
           ],
           [
             256,
-            1280
+            0
           ],
           [
             512,
-            1280
+            0
           ],
           [
             768,
-            1280
+            0
           ],
           [
             1024,
-            1280
+            0
           ],
           [
             1280,
-            1280
+            0
           ],
           [
             1536,
-            1280
+            0
           ],
           [
             1792,
-            1280
+            0
           ],
           [
             2048,
-            1280
+            0
           ],
           [
             2304,
-            1280
+            0
           ],
           [
             2560,
-            1280
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -4595,61 +4728,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/claude/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            2816,
-            1280
-          ],
-          [
-            3072,
-            1280
-          ],
-          [
-            3328,
-            1280
-          ],
-          [
-            3584,
-            1280
-          ],
-          [
-            3840,
-            1280
-          ],
-          [
             0,
-            1536
+            256
           ],
           [
             256,
-            1536
+            256
           ],
           [
             512,
-            1536
+            256
           ],
           [
             768,
-            1536
+            256
           ],
           [
             1024,
-            1536
+            256
           ],
           [
             1280,
-            1536
+            256
           ],
           [
             1536,
-            1536
+            256
           ],
           [
             1792,
-            1536
+            256
+          ],
+          [
+            2048,
+            256
+          ],
+          [
+            2304,
+            256
+          ],
+          [
+            2560,
+            256
+          ],
+          [
+            2816,
+            256
+          ],
+          [
+            3072,
+            256
           ]
         ],
         "frame_rgba_sha256": [
@@ -4746,61 +4879,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/claude/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            2048,
-            1536
-          ],
-          [
-            2304,
-            1536
-          ],
-          [
-            2560,
-            1536
-          ],
-          [
-            2816,
-            1536
-          ],
-          [
-            3072,
-            1536
-          ],
-          [
-            3328,
-            1536
-          ],
-          [
-            3584,
-            1536
-          ],
-          [
-            3840,
-            1536
-          ],
-          [
             0,
-            1792
+            512
           ],
           [
             256,
-            1792
+            512
           ],
           [
             512,
-            1792
+            512
           ],
           [
             768,
-            1792
+            512
           ],
           [
             1024,
-            1792
+            512
+          ],
+          [
+            1280,
+            512
+          ],
+          [
+            1536,
+            512
+          ],
+          [
+            1792,
+            512
+          ],
+          [
+            2048,
+            512
+          ],
+          [
+            2304,
+            512
+          ],
+          [
+            2560,
+            512
+          ],
+          [
+            2816,
+            512
+          ],
+          [
+            3072,
+            512
           ]
         ],
         "frame_rgba_sha256": [
@@ -4897,61 +5030,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/gpt/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            1280,
-            1792
-          ],
-          [
-            1536,
-            1792
-          ],
-          [
-            1792,
-            1792
-          ],
-          [
-            2048,
-            1792
-          ],
-          [
-            2304,
-            1792
-          ],
-          [
-            2560,
-            1792
-          ],
-          [
-            2816,
-            1792
-          ],
-          [
-            3072,
-            1792
-          ],
-          [
-            3328,
-            1792
-          ],
-          [
-            3584,
-            1792
-          ],
-          [
-            3840,
-            1792
-          ],
-          [
             0,
-            2048
+            0
           ],
           [
             256,
-            2048
+            0
+          ],
+          [
+            512,
+            0
+          ],
+          [
+            768,
+            0
+          ],
+          [
+            1024,
+            0
+          ],
+          [
+            1280,
+            0
+          ],
+          [
+            1536,
+            0
+          ],
+          [
+            1792,
+            0
+          ],
+          [
+            2048,
+            0
+          ],
+          [
+            2304,
+            0
+          ],
+          [
+            2560,
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -5048,61 +5181,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/gpt/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
+            0,
+            256
+          ],
+          [
+            256,
+            256
+          ],
+          [
             512,
-            2048
+            256
           ],
           [
             768,
-            2048
+            256
           ],
           [
             1024,
-            2048
+            256
           ],
           [
             1280,
-            2048
+            256
           ],
           [
             1536,
-            2048
+            256
           ],
           [
             1792,
-            2048
+            256
           ],
           [
             2048,
-            2048
+            256
           ],
           [
             2304,
-            2048
+            256
           ],
           [
             2560,
-            2048
+            256
           ],
           [
             2816,
-            2048
+            256
           ],
           [
             3072,
-            2048
-          ],
-          [
-            3328,
-            2048
-          ],
-          [
-            3584,
-            2048
+            256
           ]
         ],
         "frame_rgba_sha256": [
@@ -5199,61 +5332,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/gpt/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            3840,
-            2048
-          ],
-          [
             0,
-            2304
+            512
           ],
           [
             256,
-            2304
+            512
           ],
           [
             512,
-            2304
+            512
           ],
           [
             768,
-            2304
+            512
           ],
           [
             1024,
-            2304
+            512
           ],
           [
             1280,
-            2304
+            512
           ],
           [
             1536,
-            2304
+            512
           ],
           [
             1792,
-            2304
+            512
           ],
           [
             2048,
-            2304
+            512
           ],
           [
             2304,
-            2304
+            512
           ],
           [
             2560,
-            2304
+            512
           ],
           [
             2816,
-            2304
+            512
+          ],
+          [
+            3072,
+            512
           ]
         ],
         "frame_rgba_sha256": [
@@ -5350,61 +5483,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/doubao/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            3072,
-            2304
-          ],
-          [
-            3328,
-            2304
-          ],
-          [
-            3584,
-            2304
-          ],
-          [
-            3840,
-            2304
-          ],
-          [
             0,
-            2560
+            0
           ],
           [
             256,
-            2560
+            0
           ],
           [
             512,
-            2560
+            0
           ],
           [
             768,
-            2560
+            0
           ],
           [
             1024,
-            2560
+            0
           ],
           [
             1280,
-            2560
+            0
           ],
           [
             1536,
-            2560
+            0
           ],
           [
             1792,
-            2560
+            0
           ],
           [
             2048,
-            2560
+            0
+          ],
+          [
+            2304,
+            0
+          ],
+          [
+            2560,
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -5501,61 +5634,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/doubao/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            2304,
-            2560
-          ],
-          [
-            2560,
-            2560
-          ],
-          [
-            2816,
-            2560
-          ],
-          [
-            3072,
-            2560
-          ],
-          [
-            3328,
-            2560
-          ],
-          [
-            3584,
-            2560
-          ],
-          [
-            3840,
-            2560
-          ],
-          [
             0,
-            2816
+            256
           ],
           [
             256,
-            2816
+            256
           ],
           [
             512,
-            2816
+            256
           ],
           [
             768,
-            2816
+            256
           ],
           [
             1024,
-            2816
+            256
           ],
           [
             1280,
-            2816
+            256
+          ],
+          [
+            1536,
+            256
+          ],
+          [
+            1792,
+            256
+          ],
+          [
+            2048,
+            256
+          ],
+          [
+            2304,
+            256
+          ],
+          [
+            2560,
+            256
+          ],
+          [
+            2816,
+            256
+          ],
+          [
+            3072,
+            256
           ]
         ],
         "frame_rgba_sha256": [
@@ -5652,61 +5785,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/doubao/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            1536,
-            2816
-          ],
-          [
-            1792,
-            2816
-          ],
-          [
-            2048,
-            2816
-          ],
-          [
-            2304,
-            2816
-          ],
-          [
-            2560,
-            2816
-          ],
-          [
-            2816,
-            2816
-          ],
-          [
-            3072,
-            2816
-          ],
-          [
-            3328,
-            2816
-          ],
-          [
-            3584,
-            2816
-          ],
-          [
-            3840,
-            2816
-          ],
-          [
             0,
-            3072
+            512
           ],
           [
             256,
-            3072
+            512
           ],
           [
             512,
-            3072
+            512
+          ],
+          [
+            768,
+            512
+          ],
+          [
+            1024,
+            512
+          ],
+          [
+            1280,
+            512
+          ],
+          [
+            1536,
+            512
+          ],
+          [
+            1792,
+            512
+          ],
+          [
+            2048,
+            512
+          ],
+          [
+            2304,
+            512
+          ],
+          [
+            2560,
+            512
+          ],
+          [
+            2816,
+            512
+          ],
+          [
+            3072,
+            512
           ]
         ],
         "frame_rgba_sha256": [
@@ -5803,61 +5936,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/glm/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
+            0,
+            0
+          ],
+          [
+            256,
+            0
+          ],
+          [
+            512,
+            0
+          ],
+          [
             768,
-            3072
+            0
           ],
           [
             1024,
-            3072
+            0
           ],
           [
             1280,
-            3072
+            0
           ],
           [
             1536,
-            3072
+            0
           ],
           [
             1792,
-            3072
+            0
           ],
           [
             2048,
-            3072
+            0
           ],
           [
             2304,
-            3072
+            0
           ],
           [
             2560,
-            3072
+            0
           ],
           [
             2816,
-            3072
+            0
           ],
           [
             3072,
-            3072
-          ],
-          [
-            3328,
-            3072
-          ],
-          [
-            3584,
-            3072
-          ],
-          [
-            3840,
-            3072
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -5954,61 +6087,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/glm/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
             0,
-            3328
+            256
           ],
           [
             256,
-            3328
+            256
           ],
           [
             512,
-            3328
+            256
           ],
           [
             768,
-            3328
+            256
           ],
           [
             1024,
-            3328
+            256
           ],
           [
             1280,
-            3328
+            256
           ],
           [
             1536,
-            3328
+            256
           ],
           [
             1792,
-            3328
+            256
           ],
           [
             2048,
-            3328
+            256
           ],
           [
             2304,
-            3328
+            256
           ],
           [
             2560,
-            3328
+            256
           ],
           [
             2816,
-            3328
+            256
           ],
           [
             3072,
-            3328
+            256
           ]
         ],
         "frame_rgba_sha256": [
@@ -6105,61 +6238,61 @@
         "alpha_cleanup": "alpha<=8; remove detached components <=128px only; no RGB colour key"
       },
       "runtime": {
-        "atlas": "web/assets/pets/dragon-mounted.png",
+        "atlas": "web/assets/heroes/glm/dragon.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            3328,
-            3328
-          ],
-          [
-            3584,
-            3328
-          ],
-          [
-            3840,
-            3328
-          ],
-          [
             0,
-            3584
+            512
           ],
           [
             256,
-            3584
+            512
           ],
           [
             512,
-            3584
+            512
           ],
           [
             768,
-            3584
+            512
           ],
           [
             1024,
-            3584
+            512
           ],
           [
             1280,
-            3584
+            512
           ],
           [
             1536,
-            3584
+            512
           ],
           [
             1792,
-            3584
+            512
           ],
           [
             2048,
-            3584
+            512
           ],
           [
             2304,
-            3584
+            512
+          ],
+          [
+            2560,
+            512
+          ],
+          [
+            2816,
+            512
+          ],
+          [
+            3072,
+            512
           ]
         ],
         "frame_rgba_sha256": [
@@ -6371,7 +6504,7 @@
         ]
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/deepseek/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
@@ -6498,22 +6631,10 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/deepseek/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
-          [
-            3328,
-            0
-          ],
-          [
-            3584,
-            0
-          ],
-          [
-            3840,
-            0
-          ],
           [
             0,
             256
@@ -6552,6 +6673,18 @@
           ],
           [
             2304,
+            256
+          ],
+          [
+            2560,
+            256
+          ],
+          [
+            2816,
+            256
+          ],
+          [
+            3072,
             256
           ]
         ],
@@ -7168,34 +7301,10 @@
         ]
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/deepseek/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
-          [
-            2560,
-            256
-          ],
-          [
-            2816,
-            256
-          ],
-          [
-            3072,
-            256
-          ],
-          [
-            3328,
-            256
-          ],
-          [
-            3584,
-            256
-          ],
-          [
-            3840,
-            256
-          ],
           [
             0,
             512
@@ -7222,6 +7331,30 @@
           ],
           [
             1536,
+            512
+          ],
+          [
+            1792,
+            512
+          ],
+          [
+            2048,
+            512
+          ],
+          [
+            2304,
+            512
+          ],
+          [
+            2560,
+            512
+          ],
+          [
+            2816,
+            512
+          ],
+          [
+            3072,
             512
           ]
         ],
@@ -7295,61 +7428,61 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/grok/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            1792,
-            512
-          ],
-          [
-            2048,
-            512
-          ],
-          [
-            2304,
-            512
-          ],
-          [
-            2560,
-            512
-          ],
-          [
-            2816,
-            512
-          ],
-          [
-            3072,
-            512
-          ],
-          [
-            3328,
-            512
-          ],
-          [
-            3584,
-            512
-          ],
-          [
-            3840,
-            512
-          ],
-          [
             0,
-            768
+            0
           ],
           [
             256,
-            768
+            0
           ],
           [
             512,
-            768
+            0
           ],
           [
             768,
-            768
+            0
+          ],
+          [
+            1024,
+            0
+          ],
+          [
+            1280,
+            0
+          ],
+          [
+            1536,
+            0
+          ],
+          [
+            1792,
+            0
+          ],
+          [
+            2048,
+            0
+          ],
+          [
+            2304,
+            0
+          ],
+          [
+            2560,
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -7569,61 +7702,61 @@
         ]
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/grok/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
+            0,
+            256
+          ],
+          [
+            256,
+            256
+          ],
+          [
+            512,
+            256
+          ],
+          [
+            768,
+            256
+          ],
+          [
             1024,
-            768
+            256
           ],
           [
             1280,
-            768
+            256
           ],
           [
             1536,
-            768
+            256
           ],
           [
             1792,
-            768
+            256
           ],
           [
             2048,
-            768
+            256
           ],
           [
             2304,
-            768
+            256
           ],
           [
             2560,
-            768
+            256
           ],
           [
             2816,
-            768
+            256
           ],
           [
             3072,
-            768
-          ],
-          [
-            3328,
-            768
-          ],
-          [
-            3584,
-            768
-          ],
-          [
-            3840,
-            768
-          ],
-          [
-            0,
-            1024
+            256
           ]
         ],
         "frame_rgba_sha256": [
@@ -7696,61 +7829,61 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/grok/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
+            0,
+            512
+          ],
+          [
             256,
-            1024
+            512
           ],
           [
             512,
-            1024
+            512
           ],
           [
             768,
-            1024
+            512
           ],
           [
             1024,
-            1024
+            512
           ],
           [
             1280,
-            1024
+            512
           ],
           [
             1536,
-            1024
+            512
           ],
           [
             1792,
-            1024
+            512
           ],
           [
             2048,
-            1024
+            512
           ],
           [
             2304,
-            1024
+            512
           ],
           [
             2560,
-            1024
+            512
           ],
           [
             2816,
-            1024
+            512
           ],
           [
             3072,
-            1024
-          ],
-          [
-            3328,
-            1024
+            512
           ]
         ],
         "frame_rgba_sha256": [
@@ -7823,61 +7956,61 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/claude/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            3584,
-            1024
-          ],
-          [
-            3840,
-            1024
-          ],
-          [
             0,
-            1280
+            0
           ],
           [
             256,
-            1280
+            0
           ],
           [
             512,
-            1280
+            0
           ],
           [
             768,
-            1280
+            0
           ],
           [
             1024,
-            1280
+            0
           ],
           [
             1280,
-            1280
+            0
           ],
           [
             1536,
-            1280
+            0
           ],
           [
             1792,
-            1280
+            0
           ],
           [
             2048,
-            1280
+            0
           ],
           [
             2304,
-            1280
+            0
           ],
           [
             2560,
-            1280
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -7950,61 +8083,61 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/claude/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            2816,
-            1280
-          ],
-          [
-            3072,
-            1280
-          ],
-          [
-            3328,
-            1280
-          ],
-          [
-            3584,
-            1280
-          ],
-          [
-            3840,
-            1280
-          ],
-          [
             0,
-            1536
+            256
           ],
           [
             256,
-            1536
+            256
           ],
           [
             512,
-            1536
+            256
           ],
           [
             768,
-            1536
+            256
           ],
           [
             1024,
-            1536
+            256
           ],
           [
             1280,
-            1536
+            256
           ],
           [
             1536,
-            1536
+            256
           ],
           [
             1792,
-            1536
+            256
+          ],
+          [
+            2048,
+            256
+          ],
+          [
+            2304,
+            256
+          ],
+          [
+            2560,
+            256
+          ],
+          [
+            2816,
+            256
+          ],
+          [
+            3072,
+            256
           ]
         ],
         "frame_rgba_sha256": [
@@ -8077,61 +8210,61 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/claude/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            2048,
-            1536
-          ],
-          [
-            2304,
-            1536
-          ],
-          [
-            2560,
-            1536
-          ],
-          [
-            2816,
-            1536
-          ],
-          [
-            3072,
-            1536
-          ],
-          [
-            3328,
-            1536
-          ],
-          [
-            3584,
-            1536
-          ],
-          [
-            3840,
-            1536
-          ],
-          [
             0,
-            1792
+            512
           ],
           [
             256,
-            1792
+            512
           ],
           [
             512,
-            1792
+            512
           ],
           [
             768,
-            1792
+            512
           ],
           [
             1024,
-            1792
+            512
+          ],
+          [
+            1280,
+            512
+          ],
+          [
+            1536,
+            512
+          ],
+          [
+            1792,
+            512
+          ],
+          [
+            2048,
+            512
+          ],
+          [
+            2304,
+            512
+          ],
+          [
+            2560,
+            512
+          ],
+          [
+            2816,
+            512
+          ],
+          [
+            3072,
+            512
           ]
         ],
         "frame_rgba_sha256": [
@@ -8204,61 +8337,61 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/gpt/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            1280,
-            1792
-          ],
-          [
-            1536,
-            1792
-          ],
-          [
-            1792,
-            1792
-          ],
-          [
-            2048,
-            1792
-          ],
-          [
-            2304,
-            1792
-          ],
-          [
-            2560,
-            1792
-          ],
-          [
-            2816,
-            1792
-          ],
-          [
-            3072,
-            1792
-          ],
-          [
-            3328,
-            1792
-          ],
-          [
-            3584,
-            1792
-          ],
-          [
-            3840,
-            1792
-          ],
-          [
             0,
-            2048
+            0
           ],
           [
             256,
-            2048
+            0
+          ],
+          [
+            512,
+            0
+          ],
+          [
+            768,
+            0
+          ],
+          [
+            1024,
+            0
+          ],
+          [
+            1280,
+            0
+          ],
+          [
+            1536,
+            0
+          ],
+          [
+            1792,
+            0
+          ],
+          [
+            2048,
+            0
+          ],
+          [
+            2304,
+            0
+          ],
+          [
+            2560,
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -8331,61 +8464,61 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/gpt/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
+            0,
+            256
+          ],
+          [
+            256,
+            256
+          ],
+          [
             512,
-            2048
+            256
           ],
           [
             768,
-            2048
+            256
           ],
           [
             1024,
-            2048
+            256
           ],
           [
             1280,
-            2048
+            256
           ],
           [
             1536,
-            2048
+            256
           ],
           [
             1792,
-            2048
+            256
           ],
           [
             2048,
-            2048
+            256
           ],
           [
             2304,
-            2048
+            256
           ],
           [
             2560,
-            2048
+            256
           ],
           [
             2816,
-            2048
+            256
           ],
           [
             3072,
-            2048
-          ],
-          [
-            3328,
-            2048
-          ],
-          [
-            3584,
-            2048
+            256
           ]
         ],
         "frame_rgba_sha256": [
@@ -8458,61 +8591,61 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/gpt/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            3840,
-            2048
-          ],
-          [
             0,
-            2304
+            512
           ],
           [
             256,
-            2304
+            512
           ],
           [
             512,
-            2304
+            512
           ],
           [
             768,
-            2304
+            512
           ],
           [
             1024,
-            2304
+            512
           ],
           [
             1280,
-            2304
+            512
           ],
           [
             1536,
-            2304
+            512
           ],
           [
             1792,
-            2304
+            512
           ],
           [
             2048,
-            2304
+            512
           ],
           [
             2304,
-            2304
+            512
           ],
           [
             2560,
-            2304
+            512
           ],
           [
             2816,
-            2304
+            512
+          ],
+          [
+            3072,
+            512
           ]
         ],
         "frame_rgba_sha256": [
@@ -8585,61 +8718,61 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/doubao/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            3072,
-            2304
-          ],
-          [
-            3328,
-            2304
-          ],
-          [
-            3584,
-            2304
-          ],
-          [
-            3840,
-            2304
-          ],
-          [
             0,
-            2560
+            0
           ],
           [
             256,
-            2560
+            0
           ],
           [
             512,
-            2560
+            0
           ],
           [
             768,
-            2560
+            0
           ],
           [
             1024,
-            2560
+            0
           ],
           [
             1280,
-            2560
+            0
           ],
           [
             1536,
-            2560
+            0
           ],
           [
             1792,
-            2560
+            0
           ],
           [
             2048,
-            2560
+            0
+          ],
+          [
+            2304,
+            0
+          ],
+          [
+            2560,
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -8712,61 +8845,61 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/doubao/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            2304,
-            2560
-          ],
-          [
-            2560,
-            2560
-          ],
-          [
-            2816,
-            2560
-          ],
-          [
-            3072,
-            2560
-          ],
-          [
-            3328,
-            2560
-          ],
-          [
-            3584,
-            2560
-          ],
-          [
-            3840,
-            2560
-          ],
-          [
             0,
-            2816
+            256
           ],
           [
             256,
-            2816
+            256
           ],
           [
             512,
-            2816
+            256
           ],
           [
             768,
-            2816
+            256
           ],
           [
             1024,
-            2816
+            256
           ],
           [
             1280,
-            2816
+            256
+          ],
+          [
+            1536,
+            256
+          ],
+          [
+            1792,
+            256
+          ],
+          [
+            2048,
+            256
+          ],
+          [
+            2304,
+            256
+          ],
+          [
+            2560,
+            256
+          ],
+          [
+            2816,
+            256
+          ],
+          [
+            3072,
+            256
           ]
         ],
         "frame_rgba_sha256": [
@@ -10364,61 +10497,61 @@
         ]
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/doubao/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            1536,
-            2816
-          ],
-          [
-            1792,
-            2816
-          ],
-          [
-            2048,
-            2816
-          ],
-          [
-            2304,
-            2816
-          ],
-          [
-            2560,
-            2816
-          ],
-          [
-            2816,
-            2816
-          ],
-          [
-            3072,
-            2816
-          ],
-          [
-            3328,
-            2816
-          ],
-          [
-            3584,
-            2816
-          ],
-          [
-            3840,
-            2816
-          ],
-          [
             0,
-            3072
+            512
           ],
           [
             256,
-            3072
+            512
           ],
           [
             512,
-            3072
+            512
+          ],
+          [
+            768,
+            512
+          ],
+          [
+            1024,
+            512
+          ],
+          [
+            1280,
+            512
+          ],
+          [
+            1536,
+            512
+          ],
+          [
+            1792,
+            512
+          ],
+          [
+            2048,
+            512
+          ],
+          [
+            2304,
+            512
+          ],
+          [
+            2560,
+            512
+          ],
+          [
+            2816,
+            512
+          ],
+          [
+            3072,
+            512
           ]
         ],
         "frame_rgba_sha256": [
@@ -10491,61 +10624,61 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/glm/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
+            0,
+            0
+          ],
+          [
+            256,
+            0
+          ],
+          [
+            512,
+            0
+          ],
+          [
             768,
-            3072
+            0
           ],
           [
             1024,
-            3072
+            0
           ],
           [
             1280,
-            3072
+            0
           ],
           [
             1536,
-            3072
+            0
           ],
           [
             1792,
-            3072
+            0
           ],
           [
             2048,
-            3072
+            0
           ],
           [
             2304,
-            3072
+            0
           ],
           [
             2560,
-            3072
+            0
           ],
           [
             2816,
-            3072
+            0
           ],
           [
             3072,
-            3072
-          ],
-          [
-            3328,
-            3072
-          ],
-          [
-            3584,
-            3072
-          ],
-          [
-            3840,
-            3072
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -10618,61 +10751,61 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/glm/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
             0,
-            3328
+            256
           ],
           [
             256,
-            3328
+            256
           ],
           [
             512,
-            3328
+            256
           ],
           [
             768,
-            3328
+            256
           ],
           [
             1024,
-            3328
+            256
           ],
           [
             1280,
-            3328
+            256
           ],
           [
             1536,
-            3328
+            256
           ],
           [
             1792,
-            3328
+            256
           ],
           [
             2048,
-            3328
+            256
           ],
           [
             2304,
-            3328
+            256
           ],
           [
             2560,
-            3328
+            256
           ],
           [
             2816,
-            3328
+            256
           ],
           [
             3072,
-            3328
+            256
           ]
         ],
         "frame_rgba_sha256": [
@@ -10745,61 +10878,61 @@
         "native_component_cleanup": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/fox-mounted.png",
+        "atlas": "web/assets/heroes/glm/fox.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            3328,
-            3328
-          ],
-          [
-            3584,
-            3328
-          ],
-          [
-            3840,
-            3328
-          ],
-          [
             0,
-            3584
+            512
           ],
           [
             256,
-            3584
+            512
           ],
           [
             512,
-            3584
+            512
           ],
           [
             768,
-            3584
+            512
           ],
           [
             1024,
-            3584
+            512
           ],
           [
             1280,
-            3584
+            512
           ],
           [
             1536,
-            3584
+            512
           ],
           [
             1792,
-            3584
+            512
           ],
           [
             2048,
-            3584
+            512
           ],
           [
             2304,
-            3584
+            512
+          ],
+          [
+            2560,
+            512
+          ],
+          [
+            2816,
+            512
+          ],
+          [
+            3072,
+            512
           ]
         ],
         "frame_rgba_sha256": [
@@ -11221,7 +11354,7 @@
         ]
       },
       "runtime": {
-        "atlas": "web/assets/pets/phoenix-mounted.png",
+        "atlas": "web/assets/heroes/deepseek/phoenix.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
@@ -11274,8 +11407,8 @@
             0
           ],
           [
-            0,
-            256
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -11383,61 +11516,61 @@
         "changes": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/phoenix-mounted.png",
+        "atlas": "web/assets/heroes/grok/phoenix.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
+            0,
+            0
+          ],
+          [
             256,
-            256
+            0
           ],
           [
             512,
-            256
+            0
           ],
           [
             768,
-            256
+            0
           ],
           [
             1024,
-            256
+            0
           ],
           [
             1280,
-            256
+            0
           ],
           [
             1536,
-            256
+            0
           ],
           [
             1792,
-            256
+            0
           ],
           [
             2048,
-            256
+            0
           ],
           [
             2304,
-            256
+            0
           ],
           [
             2560,
-            256
+            0
           ],
           [
             2816,
-            256
+            0
           ],
           [
-            0,
-            512
-          ],
-          [
-            256,
-            512
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -11545,61 +11678,61 @@
         "changes": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/phoenix-mounted.png",
+        "atlas": "web/assets/heroes/claude/phoenix.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            512,
-            512
-          ],
-          [
-            768,
-            512
-          ],
-          [
-            1024,
-            512
-          ],
-          [
-            1280,
-            512
-          ],
-          [
-            1536,
-            512
-          ],
-          [
-            1792,
-            512
-          ],
-          [
-            2048,
-            512
-          ],
-          [
-            2304,
-            512
-          ],
-          [
-            2560,
-            512
-          ],
-          [
-            2816,
-            512
-          ],
-          [
             0,
-            768
+            0
           ],
           [
             256,
-            768
+            0
           ],
           [
             512,
-            768
+            0
+          ],
+          [
+            768,
+            0
+          ],
+          [
+            1024,
+            0
+          ],
+          [
+            1280,
+            0
+          ],
+          [
+            1536,
+            0
+          ],
+          [
+            1792,
+            0
+          ],
+          [
+            2048,
+            0
+          ],
+          [
+            2304,
+            0
+          ],
+          [
+            2560,
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -12477,61 +12610,61 @@
         ]
       },
       "runtime": {
-        "atlas": "web/assets/pets/phoenix-mounted.png",
+        "atlas": "web/assets/heroes/gpt/phoenix.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            768,
-            768
-          ],
-          [
-            1024,
-            768
-          ],
-          [
-            1280,
-            768
-          ],
-          [
-            1536,
-            768
-          ],
-          [
-            1792,
-            768
-          ],
-          [
-            2048,
-            768
-          ],
-          [
-            2304,
-            768
-          ],
-          [
-            2560,
-            768
-          ],
-          [
-            2816,
-            768
-          ],
-          [
             0,
-            1024
+            0
           ],
           [
             256,
-            1024
+            0
           ],
           [
             512,
-            1024
+            0
           ],
           [
             768,
-            1024
+            0
+          ],
+          [
+            1024,
+            0
+          ],
+          [
+            1280,
+            0
+          ],
+          [
+            1536,
+            0
+          ],
+          [
+            1792,
+            0
+          ],
+          [
+            2048,
+            0
+          ],
+          [
+            2304,
+            0
+          ],
+          [
+            2560,
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -12639,61 +12772,61 @@
         "changes": []
       },
       "runtime": {
-        "atlas": "web/assets/pets/phoenix-mounted.png",
+        "atlas": "web/assets/heroes/doubao/phoenix.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            1024,
-            1024
-          ],
-          [
-            1280,
-            1024
-          ],
-          [
-            1536,
-            1024
-          ],
-          [
-            1792,
-            1024
-          ],
-          [
-            2048,
-            1024
-          ],
-          [
-            2304,
-            1024
-          ],
-          [
-            2560,
-            1024
-          ],
-          [
-            2816,
-            1024
-          ],
-          [
             0,
-            1280
+            0
           ],
           [
             256,
-            1280
+            0
           ],
           [
             512,
-            1280
+            0
           ],
           [
             768,
-            1280
+            0
           ],
           [
             1024,
-            1280
+            0
+          ],
+          [
+            1280,
+            0
+          ],
+          [
+            1536,
+            0
+          ],
+          [
+            1792,
+            0
+          ],
+          [
+            2048,
+            0
+          ],
+          [
+            2304,
+            0
+          ],
+          [
+            2560,
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -12992,61 +13125,61 @@
         ]
       },
       "runtime": {
-        "atlas": "web/assets/pets/phoenix-mounted.png",
+        "atlas": "web/assets/heroes/glm/phoenix.webp",
         "cw": 256,
         "ch": 256,
         "coordinates": [
           [
-            1280,
-            1280
-          ],
-          [
-            1536,
-            1280
-          ],
-          [
-            1792,
-            1280
-          ],
-          [
-            2048,
-            1280
-          ],
-          [
-            2304,
-            1280
-          ],
-          [
-            2560,
-            1280
-          ],
-          [
-            2816,
-            1280
-          ],
-          [
             0,
-            1536
+            0
           ],
           [
             256,
-            1536
+            0
           ],
           [
             512,
-            1536
+            0
           ],
           [
             768,
-            1536
+            0
           ],
           [
             1024,
-            1536
+            0
           ],
           [
             1280,
-            1536
+            0
+          ],
+          [
+            1536,
+            0
+          ],
+          [
+            1792,
+            0
+          ],
+          [
+            2048,
+            0
+          ],
+          [
+            2304,
+            0
+          ],
+          [
+            2560,
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
           ]
         ],
         "frame_rgba_sha256": [
@@ -13070,6 +13203,922 @@
         "move_e",
         "cast_e"
       ]
+    },
+    {
+      "id": "ride/dragon/qwen/idle",
+      "prompt_id": "prompt-12eb02cb094f6470",
+      "provider": "PixelLab",
+      "endpoint": "/animate-pixminimax",
+      "request": {
+        "frame_count": 12,
+        "no_background": true,
+        "direction": "east",
+        "view": "side",
+        "enhance_prompt": false,
+        "subject_description": "The approved girl seated on a red four-legged fire dragon",
+        "initial_pose": "Right-facing side view, rider seated, face above near wing, same exact reference pose and size.",
+        "seed": 353463
+      },
+      "selected_job": "Review/Jiuqianwen-v3/work/iterations/dragon-idle-r12.json",
+      "selected_job_sha256": "0425ce80f8dabe8702ec8b1ea5e81f2b2bbcd192e72b788b59b97d36f8fa0a0a",
+      "reference_png_sha256": "abee8e6ae145de7a9b6179c8df91e8bc33ed6d07e5dc5689615f84afdeac2ac6",
+      "originals": [
+        "art/references/characters/qwen-v3-turnaround.png",
+        "art/references/characters/qwen-v3-mounts.png"
+      ],
+      "preparation": {
+        "reference": "references/dragon-visible.png",
+        "seat": {
+          "job": "1a3ddc22-fc40-4656-a551-d6cc3e1ba175",
+          "endpoint": "edit-animation-v2",
+          "request": {
+            "description": "Adjust ONLY the girl's near leg to show a natural seated side riding posture. The seated girl's one visible lower leg hangs vertically BELOW the red wing against the dragon's side. Knee bent, white knee sock, small dark navy Mary Jane shoe with thin white sole, toe pointing forward to the right. The shoe reaches mid belly height. Even when the knee is hidden by the near wing the boot is clearly visible below. Keep her shape, lavender hair, same cap and face, both hands on reins, skirt covering her lap. Far leg hidden. Keep the dragon and the exact original wing pose, claws, colors, camera, all proportions and every other pixel identical. Same transparent background. No effects.",
+            "image_size": {
+              "width": 256,
+              "height": 256
+            },
+            "no_background": true,
+            "seed": 8112270
+          },
+          "indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "parent": "dragon-idle-r10",
+          "source_sha256": "43c034de4d9f759f41fdffc791b27c3093b8644b6ce975b848072abeb29d4241",
+          "sha256": "bb38815589f9d2a86558b700e577c4b65184e9e15e174dcf6613175ace25dfab",
+          "usage": null,
+          "box": [
+            101,
+            141,
+            156,
+            192
+          ],
+          "sourceIndex": 0,
+          "base": "references/dragon.png"
+        }
+      },
+      "cleanup": {
+        "wing_edit": {
+          "job": "7760d1e5-c3ae-4eac-b472-74c1075e9b9f",
+          "endpoint": "edit-animation-v2",
+          "request": {
+            "description": "ONLY sweep the near red wing backwards toward the tail, to the LEFT, so the seated girl's entire face remains clearly visible to the right of it. Keep wing fully raised HIGH as in each frame, but move the wing elbow LEFT away from her head. Wing membrane in front of lower hair, torso and hips as before. Preserve existing wing tips HEIGHT and wing beat phase, keep the dragon and rider exactly as supplied. Restore the lavender-haired rider's profile face with open bright violet eye, her small navy hat with round blue badge. Preserve her bent knee and dark shoe and ALL pixels of dragon legs, steps, jaw and tail. Hands holding reins, no effects. Exact scale, exact right-facing silhouette, transparent.",
+            "image_size": {
+              "width": 256,
+              "height": 256
+            },
+            "no_background": true,
+            "seed": 8112621
+          },
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "parent": "dragon-idle-r12",
+          "source_sha256": "991a2f71aea330293c1b10192e1e0974b90dd4171497a0736c99f66b38778cfb",
+          "sha256": "69ad8bbdc112bc96251ab2e1d7f065d87f4a5b76df8ed0162268d8d23bcc2108",
+          "usage": null,
+          "used": [
+            2,
+            3,
+            4
+          ],
+          "region": [
+            0,
+            0,
+            256,
+            256
+          ]
+        },
+        "approved_first_last": true
+      },
+      "runtime": {
+        "cw": 256,
+        "ch": 256,
+        "atlas": "web/assets/heroes/qwen/dragon.webp",
+        "coordinates": [
+          [
+            0,
+            0
+          ],
+          [
+            256,
+            0
+          ],
+          [
+            512,
+            0
+          ],
+          [
+            768,
+            0
+          ],
+          [
+            1024,
+            0
+          ],
+          [
+            1280,
+            0
+          ],
+          [
+            1536,
+            0
+          ],
+          [
+            1792,
+            0
+          ],
+          [
+            2048,
+            0
+          ],
+          [
+            2304,
+            0
+          ],
+          [
+            2560,
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
+          ]
+        ],
+        "frame_rgba_sha256": [
+          "132bfbfe56913ab3c0c4eeeacc7471b2744c5576eb69de80483f921953b3f7e7",
+          "40aa1aef2f02bad6421b2b7629578691cc5cae9de60c8c6fdf14737f1f2111ce",
+          "6bf82c8db31dced764f1ace7fe14b7c46c5de25f03016328cc9cc8f04ec0121c",
+          "cb1be9306b12db2c2a05380dbb76b0e6b87bc5796df47cdcfc2ffe48eb28be9c",
+          "83b4a4355d9398e11d04245b35196b88732d349f9401d34b4c3c14d9a132b3c4",
+          "cf41df021da82adbf52c61aff38a226612b34a415286daf485f7978ac5adb529",
+          "ee5aba87bc6de1472ba96a5542bebf94e7841ab99d41178b6ff751cc65c1924d",
+          "8087b4c1eb4a3c7ba45b8d49e9006182518015823bedcb277b6f03fb9781c2fb",
+          "a29f05edfbd79af68aa50ff4b5da7870a6e1b8173bf4d0277dc77f419bc78e4e",
+          "0b26cb4d290aaffec6b609a9641766e89dc000fd0024d3d68d494b06f5d9b8ee",
+          "d7abd2307dc42c694c9d77ab1d7bf296e4724cb9c6ea63bd2f43baa18b0117ea",
+          "6e39b2e3f6c66ada9e94b53f05b3606af8bb09595a07010072c485cd81a219e7",
+          "132bfbfe56913ab3c0c4eeeacc7471b2744c5576eb69de80483f921953b3f7e7"
+        ]
+      }
+    },
+    {
+      "id": "ride/dragon/qwen/move",
+      "prompt_id": "prompt-5327cf8e9b3fd814",
+      "provider": "PixelLab",
+      "endpoint": "/animate-pixminimax",
+      "request": {
+        "frame_count": 12,
+        "no_background": true,
+        "direction": "east",
+        "view": "side",
+        "enhance_prompt": false,
+        "subject_description": "The approved girl seated on a red four-legged fire dragon",
+        "initial_pose": "Right-facing side view, rider seated, face above near wing, same exact reference pose and size.",
+        "seed": 353291
+      },
+      "selected_job": "Review/Jiuqianwen-v3/work/iterations/dragon-move-r12.json",
+      "selected_job_sha256": "689b31a0092c4b3075dee10160551641da3bfecbda20b89c5c7f3f443d9d2fc4",
+      "reference_png_sha256": "abee8e6ae145de7a9b6179c8df91e8bc33ed6d07e5dc5689615f84afdeac2ac6",
+      "originals": [
+        "art/references/characters/qwen-v3-turnaround.png",
+        "art/references/characters/qwen-v3-mounts.png"
+      ],
+      "preparation": {
+        "reference": "references/dragon-visible.png",
+        "seat": {
+          "job": "1a3ddc22-fc40-4656-a551-d6cc3e1ba175",
+          "endpoint": "edit-animation-v2",
+          "request": {
+            "description": "Adjust ONLY the girl's near leg to show a natural seated side riding posture. The seated girl's one visible lower leg hangs vertically BELOW the red wing against the dragon's side. Knee bent, white knee sock, small dark navy Mary Jane shoe with thin white sole, toe pointing forward to the right. The shoe reaches mid belly height. Even when the knee is hidden by the near wing the boot is clearly visible below. Keep her shape, lavender hair, same cap and face, both hands on reins, skirt covering her lap. Far leg hidden. Keep the dragon and the exact original wing pose, claws, colors, camera, all proportions and every other pixel identical. Same transparent background. No effects.",
+            "image_size": {
+              "width": 256,
+              "height": 256
+            },
+            "no_background": true,
+            "seed": 8112270
+          },
+          "indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "parent": "dragon-idle-r10",
+          "source_sha256": "43c034de4d9f759f41fdffc791b27c3093b8644b6ce975b848072abeb29d4241",
+          "sha256": "bb38815589f9d2a86558b700e577c4b65184e9e15e174dcf6613175ace25dfab",
+          "usage": null,
+          "box": [
+            101,
+            141,
+            156,
+            192
+          ],
+          "sourceIndex": 0,
+          "base": "references/dragon.png"
+        }
+      },
+      "cleanup": {
+        "wing_edit": {
+          "job": "7550dcde-7892-41bc-b608-3b50a20bdb59",
+          "endpoint": "edit-animation-v2",
+          "request": {
+            "description": "ONLY sweep the near red wing backwards toward the tail, to the LEFT, so the seated girl's entire face remains clearly visible to the right of it. Keep wing fully raised HIGH as in each frame, but move the wing elbow LEFT away from her head. Wing membrane in front of lower hair, torso and hips as before. Preserve existing wing tips HEIGHT and wing beat phase, keep the dragon and rider exactly as supplied. Restore the lavender-haired rider's profile face with open bright violet eye, her small navy hat with round blue badge. Preserve her bent knee and dark shoe and ALL pixels of dragon legs, steps, jaw and tail. Hands holding reins, no effects. Exact scale, exact right-facing silhouette, transparent.",
+            "image_size": {
+              "width": 256,
+              "height": 256
+            },
+            "no_background": true,
+            "seed": 8112620
+          },
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "parent": "dragon-move-r12",
+          "source_sha256": "c8c64d67bad55e08f36e50eab7fd1f735780a63cfee6b2419d0e7225c013beef",
+          "sha256": "2cc5b61b779fbbd6cbe5c4bf7c4171727ea0daa642b6af0e92bd1f8bdaa745e3",
+          "usage": null,
+          "used": [
+            2,
+            3,
+            4
+          ],
+          "region": [
+            0,
+            0,
+            256,
+            256
+          ]
+        },
+        "approved_first_last": true
+      },
+      "runtime": {
+        "cw": 256,
+        "ch": 256,
+        "atlas": "web/assets/heroes/qwen/dragon.webp",
+        "coordinates": [
+          [
+            0,
+            256
+          ],
+          [
+            256,
+            256
+          ],
+          [
+            512,
+            256
+          ],
+          [
+            768,
+            256
+          ],
+          [
+            1024,
+            256
+          ],
+          [
+            1280,
+            256
+          ],
+          [
+            1536,
+            256
+          ],
+          [
+            1792,
+            256
+          ],
+          [
+            2048,
+            256
+          ],
+          [
+            2304,
+            256
+          ],
+          [
+            2560,
+            256
+          ],
+          [
+            2816,
+            256
+          ],
+          [
+            3072,
+            256
+          ]
+        ],
+        "frame_rgba_sha256": [
+          "132bfbfe56913ab3c0c4eeeacc7471b2744c5576eb69de80483f921953b3f7e7",
+          "550653e49e9addd99794bda784720b84631aa085419ad1b67149c9ec3ece3949",
+          "9934c84aae0d93849a182f7c777701b924005fa2ae3ae8da59dae9efe4320013",
+          "cb0c70e21dc2a2ec93a2e78a82dc0f807699635ff6f2f1a7eb5bbaf2e88867e7",
+          "e61bc0ede245146a7bf5f86e2486048e09c15b08f0a5a9fbf300970ce83c6439",
+          "806c1888e2649d451d4fa7acaed3d6ef07f6e851722b3a375e01fa9329a63195",
+          "80bd9d108416981680fe3d85170688361f63f046b98ca72fe4320a87b1bd2477",
+          "8a66fbe801d378b02ce7d669db075a30bc272b1bfcaddaf18be31be6ac86c025",
+          "aee1bece6017ba775ece4f79abfd26ec2ecced8b3ebe12dc9a2fffd03396fe8a",
+          "4856c2d8ece2acc2825dddbe1cb921f8d1a8988afb6f2b957329d986219ef8d7",
+          "2138bf6f113359a7b446bbbf283c3b392124757ecc7a880ea5841e3601f1fd18",
+          "805b808a275edc6ecf822f688f62595cf0f85f546def389bb884f4ebe3372867",
+          "132bfbfe56913ab3c0c4eeeacc7471b2744c5576eb69de80483f921953b3f7e7"
+        ]
+      }
+    },
+    {
+      "id": "ride/dragon/qwen/cast",
+      "prompt_id": "prompt-4dc8c878de9b3ec3",
+      "provider": "PixelLab",
+      "endpoint": "/animate-pixminimax",
+      "request": {
+        "frame_count": 12,
+        "no_background": true,
+        "direction": "east",
+        "view": "side",
+        "enhance_prompt": false,
+        "subject_description": "The approved girl seated on a red four-legged fire dragon",
+        "initial_pose": "Right-facing side view, rider seated, face above near wing, same exact reference pose and size.",
+        "seed": 353623
+      },
+      "selected_job": "Review/Jiuqianwen-v3/work/iterations/dragon-cast-r12.json",
+      "selected_job_sha256": "a61d3c57d5268e18b88e705a6440e70d69fc949d428db9f15338452b0387bb81",
+      "reference_png_sha256": "abee8e6ae145de7a9b6179c8df91e8bc33ed6d07e5dc5689615f84afdeac2ac6",
+      "originals": [
+        "art/references/characters/qwen-v3-turnaround.png",
+        "art/references/characters/qwen-v3-mounts.png"
+      ],
+      "preparation": {
+        "reference": "references/dragon-visible.png",
+        "seat": {
+          "job": "1a3ddc22-fc40-4656-a551-d6cc3e1ba175",
+          "endpoint": "edit-animation-v2",
+          "request": {
+            "description": "Adjust ONLY the girl's near leg to show a natural seated side riding posture. The seated girl's one visible lower leg hangs vertically BELOW the red wing against the dragon's side. Knee bent, white knee sock, small dark navy Mary Jane shoe with thin white sole, toe pointing forward to the right. The shoe reaches mid belly height. Even when the knee is hidden by the near wing the boot is clearly visible below. Keep her shape, lavender hair, same cap and face, both hands on reins, skirt covering her lap. Far leg hidden. Keep the dragon and the exact original wing pose, claws, colors, camera, all proportions and every other pixel identical. Same transparent background. No effects.",
+            "image_size": {
+              "width": 256,
+              "height": 256
+            },
+            "no_background": true,
+            "seed": 8112270
+          },
+          "indices": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "parent": "dragon-idle-r10",
+          "source_sha256": "43c034de4d9f759f41fdffc791b27c3093b8644b6ce975b848072abeb29d4241",
+          "sha256": "bb38815589f9d2a86558b700e577c4b65184e9e15e174dcf6613175ace25dfab",
+          "usage": null,
+          "box": [
+            101,
+            141,
+            156,
+            192
+          ],
+          "sourceIndex": 0,
+          "base": "references/dragon.png"
+        }
+      },
+      "cleanup": {
+        "wing_edit": {
+          "job": "89cd124c-920b-4667-96b7-f7034e57afc6",
+          "endpoint": "edit-animation-v2",
+          "request": {
+            "description": "ONLY sweep the near red wing backwards toward the tail, to the LEFT, so the seated girl's entire face remains clearly visible to the right of it. Keep wing fully raised HIGH as in each frame, but move the wing elbow LEFT away from her head. Wing membrane in front of lower hair, torso and hips as before. Preserve existing wing tips HEIGHT and wing beat phase, keep the dragon and rider exactly as supplied. Restore the lavender-haired rider's profile face with open bright violet eye, her small navy hat with round blue badge. Preserve her bent knee and dark shoe and ALL pixels of dragon legs, steps, jaw and tail. Hands holding reins, no effects. Exact scale, exact right-facing silhouette, transparent.",
+            "image_size": {
+              "width": 256,
+              "height": 256
+            },
+            "no_background": true,
+            "seed": 8112625
+          },
+          "indices": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "parent": "dragon-cast-r12",
+          "source_sha256": "6ba8d015f52883fbdff50ca7920e2d42b838f79f515b7c521a84d5b074aeea20",
+          "sha256": "77182a2aa595be822d854a87b2967a56a89006024db4ea87263d7b658ae90870",
+          "usage": null,
+          "used": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "region": [
+            0,
+            0,
+            256,
+            256
+          ]
+        },
+        "approved_first_last": true
+      },
+      "runtime": {
+        "cw": 256,
+        "ch": 256,
+        "atlas": "web/assets/heroes/qwen/dragon.webp",
+        "coordinates": [
+          [
+            0,
+            512
+          ],
+          [
+            256,
+            512
+          ],
+          [
+            512,
+            512
+          ],
+          [
+            768,
+            512
+          ],
+          [
+            1024,
+            512
+          ],
+          [
+            1280,
+            512
+          ],
+          [
+            1536,
+            512
+          ],
+          [
+            1792,
+            512
+          ],
+          [
+            2048,
+            512
+          ],
+          [
+            2304,
+            512
+          ],
+          [
+            2560,
+            512
+          ],
+          [
+            2816,
+            512
+          ],
+          [
+            3072,
+            512
+          ]
+        ],
+        "frame_rgba_sha256": [
+          "132bfbfe56913ab3c0c4eeeacc7471b2744c5576eb69de80483f921953b3f7e7",
+          "01bbeb0963622311ab75d1e11f93ae79a1dea2ce9c4ca99a3a813d6c378a2ba0",
+          "4fd629d43bdb06baaa7179f2c8766af56d04ae38e9ca02ccc5a7b8acf8e68c98",
+          "fc80c29e3990761a25652c5a5af8442035daea954c1fdf4e3f5c964367a2d98b",
+          "856d96d6307085b7f18a4f8c61c2e93187516dec9d3cff52973760ae689fee4e",
+          "f4927d7274bf54d805c859311fee66e759f8778125293bcd0ccbbbf1d9ce36f0",
+          "36886ed0692b36ebd4f39020128d589fd8ab01264ec1ec18d6f41bc25305b0ae",
+          "58581aaa2c97715c3fd2972cd7a1bc84a0f889a900371611cd121f24249c7ab8",
+          "2a2677bff043d77a4d64e33ea962115dbfc39620ecf2fc51b5b24194d0e8f084",
+          "7cac61a1e6326afe5a80799fd02ca30ac5839528ec0d9fb9049c5b81aef4ee7f",
+          "b117d4ebc6192fe2cc9a35b2100dab99b4b65872b88176233f21422aeb15e345",
+          "1720d62a074c5af85ff470513d0fac9c352ea01bfbcb9782eb27dcf779a07ab1",
+          "132bfbfe56913ab3c0c4eeeacc7471b2744c5576eb69de80483f921953b3f7e7"
+        ]
+      }
+    },
+    {
+      "id": "ride/phoenix/qwen/flight",
+      "prompt_id": "prompt-6e408a27c002d93d",
+      "provider": "PixelLab",
+      "endpoint": "/animate-pixminimax",
+      "request": {
+        "frame_count": 12,
+        "no_background": true,
+        "direction": "east",
+        "view": "side",
+        "enhance_prompt": false,
+        "subject_description": "The approved girl seated on a blue-white ice phoenix",
+        "initial_pose": "Right-facing side view, rider seated, face above near wing, same exact reference pose and size.",
+        "seed": 357131
+      },
+      "selected_job": "Review/Jiuqianwen-v3/work/iterations/phoenix-flight-r10.json",
+      "selected_job_sha256": "f5c9a28aa6a4ca000f93d5e7b0c8679a852e60eb9749764b01178684df23f0e5",
+      "reference_png_sha256": "133abf1551ea0493a9a7f7084f3004a6bdd8999fcf087a83f017366ea658f840",
+      "originals": [
+        "art/references/characters/qwen-v3-turnaround.png",
+        "art/references/characters/qwen-v3-mounts.png"
+      ],
+      "preparation": {
+        "reference": "references/phoenix.png"
+      },
+      "cleanup": {
+        "approved_first_last": true
+      },
+      "runtime": {
+        "cw": 256,
+        "ch": 256,
+        "atlas": "web/assets/heroes/qwen/phoenix.webp",
+        "coordinates": [
+          [
+            0,
+            0
+          ],
+          [
+            256,
+            0
+          ],
+          [
+            512,
+            0
+          ],
+          [
+            768,
+            0
+          ],
+          [
+            1024,
+            0
+          ],
+          [
+            1280,
+            0
+          ],
+          [
+            1536,
+            0
+          ],
+          [
+            1792,
+            0
+          ],
+          [
+            2048,
+            0
+          ],
+          [
+            2304,
+            0
+          ],
+          [
+            2560,
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
+          ]
+        ],
+        "frame_rgba_sha256": [
+          "bb0d2db67aafdb8631aee3104371bf6cde0897d1af42d770932e5b839e63f380",
+          "2ebb70e99388cf94337269bc78abcc72f7996a9f36d5bdec3eae348740b34987",
+          "76203f623c91d9706c092f74a6a462a0922640d94510039a68ffa831295b476b",
+          "44948193943b12e913176f1a71072c64993bc6eabcaa7f205f5aae4666b5d32a",
+          "ad8fa11e08fddfa63923e41183e5ab8d20524f244df7d8cf9f1920e3480d8c7d",
+          "78f46ef64e69d595cb21aee357d0403eefad982fd839dc019b1e6b7bd9e18f5d",
+          "f1dbc08f4376ccee894feba16f521a2bec327ed7452a24403fd4869abc478841",
+          "0e8c49945888e6f46a052c8fe49b9d34fff4c0518280740fa6613cfec5813264",
+          "93f5fde859d648c88b55e028fe520fef1eff042c7114e0641389b1f169de88f8",
+          "8e975bdda5d9ec8c25748a7d4e8822bdd41735ded99e29dc0f6a5e130bb5e1dc",
+          "ef87719b6f0c25d68ed260ae1a8d41a7d95f1e2ff559d1ea7e44c00c3e4c0768",
+          "837bfd1b265b49f013b9ab9089f231ad0656fc9327a5405260a166fe41af6691",
+          "bb0d2db67aafdb8631aee3104371bf6cde0897d1af42d770932e5b839e63f380"
+        ]
+      },
+      "shared_runtime_clips": [
+        "idle_e",
+        "move_e",
+        "cast_e"
+      ]
+    },
+    {
+      "id": "ride/fox/qwen/idle",
+      "prompt_id": "prompt-397f1e31830e1b5c",
+      "provider": "PixelLab",
+      "endpoint": "/animate-pixminimax",
+      "request": {
+        "frame_count": 12,
+        "no_background": true,
+        "direction": "east",
+        "view": "side",
+        "enhance_prompt": false,
+        "seed": 345463
+      },
+      "selected_job": "Review/Jiuqianwen-v3/work/jobs/fox-idle.json",
+      "selected_job_sha256": "26dcce5a268570c8d5677bc7b12f3feac59b779017d01048b3b9cfe3ffeb43cc",
+      "reference_png_sha256": "3c1ec0b8f4aaabf97725ed4805798506a55e79c51c131d056a59754ce3048836",
+      "originals": [
+        "art/references/characters/qwen-v3-turnaround.png",
+        "art/references/characters/qwen-v3-mounts.png"
+      ],
+      "preparation": {
+        "reference": "references/fox.png"
+      },
+      "cleanup": {
+        "approved_first_last": true
+      },
+      "runtime": {
+        "cw": 256,
+        "ch": 256,
+        "atlas": "web/assets/heroes/qwen/fox.webp",
+        "coordinates": [
+          [
+            0,
+            0
+          ],
+          [
+            256,
+            0
+          ],
+          [
+            512,
+            0
+          ],
+          [
+            768,
+            0
+          ],
+          [
+            1024,
+            0
+          ],
+          [
+            1280,
+            0
+          ],
+          [
+            1536,
+            0
+          ],
+          [
+            1792,
+            0
+          ],
+          [
+            2048,
+            0
+          ],
+          [
+            2304,
+            0
+          ],
+          [
+            2560,
+            0
+          ],
+          [
+            2816,
+            0
+          ],
+          [
+            3072,
+            0
+          ]
+        ],
+        "frame_rgba_sha256": [
+          "19e24084b40a9de03036330d92fc03e7abd4eca7ed18db58e94f3bbb8e2e615e",
+          "da62f0fb74abf902349fd0497f7280abc67f39a8bba736e1c9a390f84ffa11b9",
+          "7c383242012f641baf6c55f876334337b692c326b982999e3dafa864bc0a22a5",
+          "f5e7b22e6a36d1bf6b40ee4e533a9494c5fa1afa83df102661d7de7d89e2bf50",
+          "944a9ee25f985d218a59ec328658c256e5af0751017f9841e7807f8c2354bdf4",
+          "2210a036fc2a4840445411c0b4811252f97070499546715b42dc68f5c16929f9",
+          "2999d3ed0af2a14daac0a52f5619ec7ae7ec004d45eadb9101b56a306843222d",
+          "5dc6bc9f2c813c1926ef5d6d9683635590ba1c9fcafeb2ca75948c4bfc3256ba",
+          "74d3051cb89b35cfda8c9f6c586a0cb993dc99c0ed7c7e8cc305735f14fa34f8",
+          "34a0bc58b8b6cd49e6613d41a655ca5d019192e5879bf6537720c21826fb2542",
+          "6d8312628f36f787b25c3b181d6024b59a738111d711db82e4dfaa14c665b349",
+          "32edcfa4386910dd1f7dc6b248ca26a7ad9152ed2f7296bea91863f67b6a0375",
+          "19e24084b40a9de03036330d92fc03e7abd4eca7ed18db58e94f3bbb8e2e615e"
+        ]
+      }
+    },
+    {
+      "id": "ride/fox/qwen/move",
+      "prompt_id": "prompt-da9bddb2c3d4a206",
+      "provider": "PixelLab",
+      "endpoint": "/animate-pixminimax",
+      "request": {
+        "frame_count": 12,
+        "no_background": true,
+        "direction": "east",
+        "view": "side",
+        "enhance_prompt": false,
+        "seed": 345619
+      },
+      "selected_job": "Review/Jiuqianwen-v3/work/jobs/fox-move.json",
+      "selected_job_sha256": "e3878b4a1e0d8fbd65f5881ba91084d250b62c8118f7a12054168cc5a0aba6ea",
+      "reference_png_sha256": "3c1ec0b8f4aaabf97725ed4805798506a55e79c51c131d056a59754ce3048836",
+      "originals": [
+        "art/references/characters/qwen-v3-turnaround.png",
+        "art/references/characters/qwen-v3-mounts.png"
+      ],
+      "preparation": {
+        "reference": "references/fox.png"
+      },
+      "cleanup": {
+        "approved_first_last": true
+      },
+      "runtime": {
+        "cw": 256,
+        "ch": 256,
+        "atlas": "web/assets/heroes/qwen/fox.webp",
+        "coordinates": [
+          [
+            0,
+            256
+          ],
+          [
+            256,
+            256
+          ],
+          [
+            512,
+            256
+          ],
+          [
+            768,
+            256
+          ],
+          [
+            1024,
+            256
+          ],
+          [
+            1280,
+            256
+          ],
+          [
+            1536,
+            256
+          ],
+          [
+            1792,
+            256
+          ],
+          [
+            2048,
+            256
+          ],
+          [
+            2304,
+            256
+          ],
+          [
+            2560,
+            256
+          ],
+          [
+            2816,
+            256
+          ],
+          [
+            3072,
+            256
+          ]
+        ],
+        "frame_rgba_sha256": [
+          "19e24084b40a9de03036330d92fc03e7abd4eca7ed18db58e94f3bbb8e2e615e",
+          "0f7874d860f4fc2d4c67aedefbf981e6cdb168a12f7e0c86079adfefa26190f1",
+          "44311c55e92b41bbfd535727b76c424eca5eb955405e823cc041cc1399e404b4",
+          "f3bdc6bbb4e3edff912b21a6823ae626c16c4721fdc8b2e57315fe4a11b4c5de",
+          "3de2e6a517aed90d775683643d40264e08e4ee75da82077dca2f0fce83fe8450",
+          "4abcfc85fc243ab7c3be976dd3d3c1747139146ad4cbd7f3e539b6ad6896dc3c",
+          "7010ee64e99571ac6bcf9c889d7940b0bbb33e3fe6aaf509abf55399005483d3",
+          "9d6598785ae22c37d96d453f875381d54591368336c4bae9513f6ec9e2b306ca",
+          "c760adbdce2ec917796585e6757057dd68a59071c3a54a2524821e74d773f6c1",
+          "d81fd16bd4f445f381d1d298b714bb4e014d2dae9fba6d8712927045fefd3f39",
+          "c0cb3b0ed56bbb4f12161607f8b718d799e2ca7c8b0b92d445177e2e9d0daa0b",
+          "ffaba1496d534499fb8f33d4183ecbf2286a30599923dc6fd0e0ce34b60ce550",
+          "19e24084b40a9de03036330d92fc03e7abd4eca7ed18db58e94f3bbb8e2e615e"
+        ]
+      }
+    },
+    {
+      "id": "ride/fox/qwen/cast",
+      "prompt_id": "prompt-311838ee9f2175ac",
+      "provider": "PixelLab",
+      "endpoint": "/animate-pixminimax",
+      "request": {
+        "frame_count": 12,
+        "no_background": true,
+        "direction": "east",
+        "view": "side",
+        "enhance_prompt": false,
+        "seed": 345584
+      },
+      "selected_job": "Review/Jiuqianwen-v3/work/jobs/fox-cast.json",
+      "selected_job_sha256": "5b4b2b661a12f366fffc59893beb59c50edefa2585dadf54222697c7504efda0",
+      "reference_png_sha256": "3c1ec0b8f4aaabf97725ed4805798506a55e79c51c131d056a59754ce3048836",
+      "originals": [
+        "art/references/characters/qwen-v3-turnaround.png",
+        "art/references/characters/qwen-v3-mounts.png"
+      ],
+      "preparation": {
+        "reference": "references/fox.png"
+      },
+      "cleanup": {
+        "approved_first_last": true
+      },
+      "runtime": {
+        "cw": 256,
+        "ch": 256,
+        "atlas": "web/assets/heroes/qwen/fox.webp",
+        "coordinates": [
+          [
+            0,
+            512
+          ],
+          [
+            256,
+            512
+          ],
+          [
+            512,
+            512
+          ],
+          [
+            768,
+            512
+          ],
+          [
+            1024,
+            512
+          ],
+          [
+            1280,
+            512
+          ],
+          [
+            1536,
+            512
+          ],
+          [
+            1792,
+            512
+          ],
+          [
+            2048,
+            512
+          ],
+          [
+            2304,
+            512
+          ],
+          [
+            2560,
+            512
+          ],
+          [
+            2816,
+            512
+          ],
+          [
+            3072,
+            512
+          ]
+        ],
+        "frame_rgba_sha256": [
+          "19e24084b40a9de03036330d92fc03e7abd4eca7ed18db58e94f3bbb8e2e615e",
+          "dea6b9b1295ace0723d77a4cd91744d0cd879c033132fc8b191b7c1f3f58651d",
+          "b5cddef6a5bcf806b149fc9c611f52a797f5500189a82ab78846aed5756fc6b1",
+          "e3f221342cb588842910e512c5703f0d9a8ca3a1ff91531349a16c347cf12766",
+          "4d5eb03c700fbdb3968ddecbab30ac9162c73db0096295c77a8ab40dd4007355",
+          "b10fccc741d8792d38b9e6ede1f7d436f5e790e95db45ee8a9a3a27e982fcdb8",
+          "ecb4a9eda13ca1b6a9d8b3ef5d6c1d75e40778ed71bff5b8fd20afa74b3b84e9",
+          "a78daf31cf414702b6ad9fa2475113806ad15d4a3ea2538e8208af92f772922b",
+          "b541270d35fa4dce6f5721995c3a629ac4775e5edec5d72fdb78b778ac882a3c",
+          "d145cc61a9d7962010592bd6141d1aa043bf0f926d06f8b8391f264837f15f06",
+          "14ed05d5ef8de4784dcf97b5b143c11a55995323dd79347ac5cd1011b7a8e12c",
+          "6c220e94de003ca919aa5088e45679443d6c23a36010ec0698b58e9e05e82dbc",
+          "19e24084b40a9de03036330d92fc03e7abd4eca7ed18db58e94f3bbb8e2e615e"
+        ]
+      }
     }
   ]
 }

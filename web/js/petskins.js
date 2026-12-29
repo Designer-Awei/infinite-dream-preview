@@ -107,7 +107,7 @@ export function skinnedFrame(skinId, img, sx, sy, w, h, t = 0) {
   flowBuf.edges = cell.edges;
   return flowBuf;
 }
-// 骑乘: a mounted frame is the girl and her pet in one picture; <species>-mounted-mask.png (same layout, built by
+// 骑乘: a mounted frame is the girl and her pet in one picture; heroes/<cid>/<species>-mask.webp (same layout, built by
 // tools/pixellab/mount_masks.py) marks the pet's pixels, so the 异色 recolour, the 流彩 rainbow and the aura only touch
 // the pet and the rider keeps her own colours
 const mcells = new Map(), mbuf = document.createElement("canvas"), mlay = document.createElement("canvas");

@@ -9,20 +9,20 @@ const names={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
 let omitSheet=null;
 const server=createServer(async(req,res)=>{try {
  const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
- if(omitSheet && pathname==='/assets/lobby/'+omitSheet+'.png'){res.writeHead(404);return res.end();}
+ if(omitSheet && pathname==='/assets/heroes/'+omitSheet+'/lobby.webp'){res.writeHead(404);return res.end();}
  const f=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
  if(!f.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
  const data=await readFile(f);res.setHeader('Content-Type',names[path.extname(f)]||'application/octet-stream');res.end(data);
 }catch{res.writeHead(404);res.end();}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const url='http://127.0.0.1:'+server.address().port;
 const session=await browserSession('title-preview-'+(baseline?'before':'after')+'-'+path.basename(process.cwd()));
-const heroes=['deepseek','gpt','grok','claude','doubao','glm'], reports=[];
+const heroes=['deepseek','gpt','grok','claude','doubao','glm','qwen'], reports=[];
 try {
  const cases=baseline?[['deepseek',804,360,3],['claude',804,360,3]]:heroes.map(id=>[id,804,360,3]).concat([['deepseek',568,320,2],['gpt',844,390,3],['claude',1280,720,1],['deepseek',1920,1080,2],['doubao',804,360,3,true]]);
  for(const [cid,width,height,dpr,posterOnly] of cases) {
    omitSheet=posterOnly?cid:null;
    const seed={name:'Title test',sel:cid,chars:heroes,seenUnlock:heroes,tutorialSeen:true,titles:{eq:'novice',own:{novice:1,slayer:1},seen:['novice','slayer']},sound:false,music:false,stats:{runs:1,kills:1000}};
-   const source='localStorage.setItem("ai-girls-dungeon-v1",'+JSON.stringify(JSON.stringify(seed))+');window.__titleDraw=[];const orig=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(im,...v){if(this.canvas.classList?.contains("tc-cv")){window.__titleDraw.push({src:im.src||"canvas",w:im.naturalWidth||im.width,h:im.naturalHeight||im.height,args:v,backing:[this.canvas.width,this.canvas.height],smooth:this.imageSmoothingEnabled});if(window.__titleDraw.length>800)window.__titleDraw.splice(0,200);}return orig.call(this,im,...v)}';
+   const source='localStorage.setItem("ai-girls-dungeon-v1",'+JSON.stringify(JSON.stringify(seed))+');window.__titleDraw=[];const orig=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(im,...v){if(this.canvas.classList?.contains("tc-cv")){window.__titleDraw.push({src:im.dataset?.atlas||im.src||"canvas",w:im.naturalWidth||im.width,h:im.naturalHeight||im.height,args:v,backing:[this.canvas.width,this.canvas.height],smooth:this.imageSmoothingEnabled});if(window.__titleDraw.length>800)window.__titleDraw.splice(0,200);}return orig.call(this,im,...v)}';
    const p=await session.page(url,{width,height,mobile:width<1000,source});await p.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile:width<1000});
    await p.wait('!!document.querySelector(".ttl-entry")');await p.evaluate('document.querySelector(".ttl-entry").click()');
    await p.wait('!!document.querySelector(".tc-cv") && window.__titleDraw.length>0');await sleep(baseline?300:1100);
@@ -32,9 +32,9 @@ try {
    if(posterOnly){
     const native=draws.filter(d=>d.src.includes('/assets/hero_'+cid+'.png'));
     assert(native.length>=2 && native.every(d=>d.h===440&&!d.smooth),'fallback must use full 440px original art');
-    assert(!draws.some(d=>d.src==='canvas'||d.src.includes('/assets/lobby/')),'fallback used a reduced sprite');
+    assert(!draws.some(d=>d.src==='canvas'||d.src.includes('/assets/heroes/')),'fallback used a reduced sprite');
    } else if(!baseline) {
-    const native=draws.filter(d=>d.src.includes('/assets/lobby/'+cid+'.png'));
+    const native=draws.filter(d=>d.src.includes('/assets/heroes/'+cid+'/lobby.webp'));
     assert(native.length>=2,'no high-resolution lobby art for '+cid);
     assert(native.every(d=>d.w===2048&&d.h===1024&&d.args[2]===256&&d.args[3]===256),'not drawing direct full 256px frame');
     assert(new Set(native.map(d=>d.args[0])).size>=2,'idle frames did not animate');

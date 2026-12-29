@@ -1,3 +1,4 @@
+import {blade,canDive} from "./qwen.js";
 // The simulation: players, enemies, bullets, zones, pickups, rooms. The host (or solo) runs it; clients mirror it.
 import { T, BAL, AFFIXES, CURSES, CURSE_MAX, CHARS, CHAR_ORDER, ELEM, ELEM_KEYS, REACTIONS, reactionKey, ENEMIES, RUN, ITEMS, ITEM_WEIGHTS, CARDS, fusionCards, EVOLUTIONS, evoReady, RARITY, REWARD, MAPS, endlessRoom, PVP_MODES, PACTS, FIXED_PACT } from "./data.js";
 import { applyTitle } from "./titles.js";
@@ -287,6 +288,7 @@ export class Game {
     this.leaving = false; // a portal can't stay half-used across rooms (its reset timer is cleared with the room)
     this.ground = renderGround(this.map);
     this.enemies.length = 0;
+    this.quills = [];
     this.bullets.length = 0;
     this.petFields.length = 0;
     this.zones.length = 0;
@@ -1101,7 +1103,7 @@ export class Game {
     if (o.invuln > 0 || o.dashT > 0 || o.dead || o.downed) return 0;
     o.pvpAcc += dmg / 6;
     this.text(o.x, o.y - 66, Math.round(dmg), "#ffb0b0", 1, 0.5);
-    if (src.p) src.p.ult = Math.min(1, src.p.ult + (dmg / CHARS[src.p.cid].ult.need) * 0.8);
+    if (src.p && !src.noUltGain) src.p.ult = Math.min(1, src.p.ult + (dmg / CHARS[src.p.cid].ult.need) * 0.8);
     let n = 0;
     while (o.pvpAcc >= 1) (o.pvpAcc -= 1), n++;
     if (n) {
@@ -1246,6 +1248,10 @@ export class Game {
       const b = this.bullets[i], dt = this.witchT > 0 && b.side === "e" ? dt0 * 0.3 : dt0;
       b.t += dt;
       b.life -= dt;
+      if (b.kind === 'qwen') {
+        if (blade(this,b,dt)) this.bullets.splice(i,1);
+        continue;
+      }
       if (b.arcTo) {
         // lobbed: travel to a point then land
         const k = Math.min(1, b.t / b.arcTo.dur);
@@ -2019,6 +2025,7 @@ export class Game {
         fireAttack(this, p, a, inp.aim == null ? p.target : null);
         p.recoil = 2;
         p.castT = 0.25;
+        if(p.cid==="qwen"&&!p.moving&&!p.mounted){p.animT=0;p.castT=.375;}
         let rate = c.atk.rate * p.st.rate;
         if (p.buff.rage > 0) rate *= 1.6;
         if (p.buff.berserk > 0) rate *= 1.4;
@@ -2049,7 +2056,7 @@ export class Game {
     }
     if (inp.ult) {
       inp.ult = false;
-      if (p.ult >= 1 && mountedUltBlocked(this, p)) {
+      if (p.ult >= 1 && (mountedUltBlocked(this,p)||(p.cid==="qwen"&&!p.mounted&&!canDive(this,p)))) {
         // 灵狐骑乘大招: nothing to cut in range — keep the charge, say why (at most once a second)
         if (!(this.time < (p.ultNoFoeT || 0))) (p.ultNoFoeT = this.time + 1), this.text(p.x, p.y - 46, "范围内没有敌人", "#ffe69a", 1, 0.8);
       } else if (p.ult >= 1) {

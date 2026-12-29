@@ -440,6 +440,36 @@
         "User-selected middle-stage dragon reference supplied 2026-11-09"
       ],
       "original_locations": []
+    },
+    {
+      "file": "art/references/characters/qwen-v3-turnaround.png",
+      "sha256": "c9321af8417c9f940b875244e57d1eb995a75deb94fc80a997e932cf9a12cda3",
+      "bytes": 1873989,
+      "size": [
+        2172,
+        724
+      ],
+      "roles": [
+        "九千问 V3 平视三视图"
+      ],
+      "original_locations": [
+        "Review/Jiuqianwen-v3/art/turnaround.png"
+      ]
+    },
+    {
+      "file": "art/references/characters/qwen-v3-mounts.png",
+      "sha256": "8abcd03a28be890fbd0a8dcda2ec31b6619ab0e10feefb28bfe817518491298c",
+      "bytes": 2373453,
+      "size": [
+        2172,
+        724
+      ],
+      "roles": [
+        "九千问 V3 三种骑乘参考"
+      ],
+      "original_locations": [
+        "Review/Jiuqianwen-v3/art/mounts.png"
+      ]
     }
   ]
 }

@@ -1,6 +1,8 @@
+import { lobbySheet as lbSheet } from "./assets.js";
+import { idleSeq } from "./hero-idle.js";
 // Lobby (Brawl Stars-style home: hero on a stage in the middle, info on the left, play button bottom-right)
 // and the capsule gacha with a staged pull sequence (crank → capsule → open → card flips → summary).
-import { CHARS, CHAR_ORDER, ELEM, UNLOCKS, GACHA, RARITY, REACTIONS, MAPS, MAP_ORDER, LOADOUT_SLOTS, CORE_FX, CORE_DETAIL, pactLevel } from "./data.js";
+import { START_CHARS, CHARS, CHAR_ORDER, ELEM, UNLOCKS, GACHA, RARITY, REACTIONS, MAPS, MAP_ORDER, LOADOUT_SLOTS, CORE_FX, CORE_DETAIL, pactLevel } from "./data.js";
 import { STASH_ITEM, redeemExchangeCard } from "./save.js";
 import { characterProgress } from "./save.js";
 import { claimable } from "./minequests.js";
@@ -270,7 +272,7 @@ export function showLobby() {
   setTimeout(() => s.isConnected && heroSummon(s, s.classList.contains("quick")), s.classList.contains("quick") ? 0 : 300);
   // tap the hero: one of three drawn reaction clips, picked at random but never the same twice in a row
   q(".lb-hero", s).onclick = () => heroReact(s);
-  const fresh = m.chars.filter((c) => !["deepseek", "gpt"].includes(c) && !m.seenUnlock.includes(c));
+  const fresh = m.chars.filter((c) => !START_CHARS.includes(c) && !m.seenUnlock.includes(c));
   if (fresh.length) setTimeout(() => showUnlock(fresh[0]), 900);
 }
 
@@ -278,27 +280,6 @@ export function showLobby() {
 let lastReact = -1;
 // lobby hero animation sheets (PixelLab): 256 px cells, one row per clip, 8 frames each
 const LB_CLIPS = ["idle", "wave", "joy", "cast"], LB_FPS = { idle: 6, wave: 10, joy: 10, cast: 10 };
-// PixelLab's idle loops keep the eyes shut for half the clip: play only the open-eyed frames back and forth
-// (breathing / hair sway) and blink with one shut frame every few seconds. id: [open frames in order, blink frame]
-const IDLE_EYES = { deepseek: [[0, 1, 2], 3], grok: [[7, 0, 1, 2], 3], claude: [[7, 0, 1, 2], 3], gpt: [[7, 0, 1, 2], 3], doubao: [[7, 0, 1], 2], glm: [[7, 0, 1, 2], 3] };
-function idleSeq(id) {
-  const e = IDLE_EYES[id];
-  if (!e) return [0, 1, 2, 3, 4, 5, 6, 7];
-  const [o, b] = e, back = o.slice(1, -1).reverse(), cyc = [...o, ...back];
-  return [...cyc, ...cyc, ...cyc, ...o, b, o[o.length - 1], ...back];
-}
-const lbSheets = {};
-function lbSheet(id) {
-  if (!lbSheets[id]) {
-    lbSheets[id] = new Promise((res) => {
-      const im = new Image();
-      im.onload = () => res(im);
-      im.onerror = () => res(null);
-      im.src = `assets/lobby/${id}.png`;
-    });
-  }
-  return lbSheets[id];
-}
 /** the hero on the island plays her idle loop; a reaction clip plays once, then back to idle. Every 6~11 s one
  *  reaction clip also plays by itself, without sound (an idle carousel) */
 const nextAuto = (now) => now + 6000 + Math.random() * 5000;
@@ -419,8 +400,16 @@ function renderRoster(s) {
     d.onclick = () => (sfx("click"), toast(`${name} · 新角色筹备中，敬请期待`));
     r.appendChild(d);
   }
+  // Keep the selected card visible when returning with a later roster entry.
+  requestAnimationFrame(() => {
+    const selected = r.querySelector(".rcard.sel");
+    if (!selected || !r.isConnected) return;
+    const box = r.getBoundingClientRect(), card = selected.getBoundingClientRect();
+    if (card.bottom > box.bottom) r.scrollTop += card.bottom - box.bottom + 6;
+    if (card.right > box.right) r.scrollLeft += card.right - box.right + 5;
+  });
 }
-const SOON_CHARS = ["双子星", "九千问"];
+const SOON_CHARS = ["双子星"];
 
 function bar(label, v, max, col) {
   const pct = Math.max(6, Math.min(100, (v / max) * 100));
@@ -501,7 +490,7 @@ export function showCharDetail(id) {
   md.innerHTML = `<div class="panel cd-panel">
     <div class="kit-head"><img class="kit-face" src="assets/head_${id}.png" alt=""><div class="cd-identity"><div class="cd-nrow"><h2 class="outline${core ? " core-name" : ""}">${c.name}</h2><div class="char-xp-detail o1">Lv.${xp.level} · ${xp.maxed ? '已满级 <i class="level-star" aria-label="满级"></i>' : `经验 ${xp.current} / ${xp.need}`}</div></div><div class="kit-sub o1">${c.title} · ${e.name}元素 · ${c.role}</div></div><button class="btn gray small x-btn">关闭</button></div>
     <div class="cd-body">
-      <div class="cd-sec">${[["普攻 J", "atk", c.atk.name, c.passive], ["小技能 K", "skill", c.skill.name, c.skill.desc + `（冷却 ${c.skill.cd} 秒）`], ["大招 L", "ult", c.ult.name, c.ult.desc]]
+      <div class="cd-sec">${[["普攻 J", "atk", c.atk.name, c.atk.desc || c.passive], ...(c.atk.desc ? [["被动", "passive", c.passive.split("｜")[0], c.passive.split("｜")[1]]] : []), ["小技能 K", "skill", c.skill.name, c.skill.desc + `（冷却 ${c.skill.cd} 秒）`], ["大招 L", "ult", c.ult.name, c.ult.desc]]
         .map(([k, slot, n, d]) => `<div class="cd-sk"><img src="${iconURL(skillIcon(id, slot), 2)}" alt=""><div><b class="o1">${n} <small>${k}</small></b><p>${d}</p></div></div>`).join("")}
         <div class="cd-h o1" style="margin-top:2px">设定</div><p class="cd-lore">${c.lore}</p>
         ${open || !UNLOCKS[id] ? "" : `<div class="cd-h o1" style="margin-top:2px">解锁条件</div><p class="cd-lore">${UNLOCKS[id].text}（进度 ${Math.round(unlockProgress(id) * 100)}%）</p>`}</div>

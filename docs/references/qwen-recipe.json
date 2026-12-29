@@ -1,0 +1,546 @@
+{
+  "id": "qwen",
+  "originals": [
+    "art/references/characters/qwen-v3-turnaround.png",
+    "art/references/characters/qwen-v3-mounts.png"
+  ],
+  "specs": {
+    "+lobby-idle-r10": {
+      "job": "85b2502f-7fe4-40d6-bf29-794df17aee80",
+      "spec": {
+        "request": {
+          "frame_count": 8,
+          "direction": "south",
+          "no_background": true,
+          "view": "side",
+          "enhance_prompt": false,
+          "description": "Front view. One very clear deep BREATH cycle. With knees soft she rises tall on an inhale, chest and shoulders lift and head rises, sleeves and handbag follow, then visibly sinks and relaxes on exhale. Long hair and skirt lag behind, ends gently swaying. One quick natural blink, otherwise open eyes. No tilt, no jump. Same upright head, level eyes, same cap badge, lavender curls and braid, costume, proportions and scale. Always hold open blue fan in her right hand on screen left and the ivory handbag in the other. No props added. Feet together planted. Transparent, fixed camera, no particles, light, magic, lines, or effects. Smooth return to starting pose.",
+          "seed": 350528
+        },
+        "endpoint": "animate-pixminimax",
+        "ref": "work/lobby.png",
+        "sha256": "187c6af69054b988255ae60b39d2f140ea863be0a72b5bdb1724af409daf5e22"
+      },
+      "sha256": "9ab8c582c771e0b717e0f0ccff642f9378cbf1dfc93063c19f8633e2329f2131",
+      "count": 9,
+      "usage": null,
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "strip": "work/iterations/lobby-idle-r10.png",
+      "first_last": "references/lobby.png"
+    },
+    "+lobby-wave-r10": {
+      "job": "96c77e0d-91e9-4456-9697-18dd884f586b",
+      "spec": {
+        "request": {
+          "frame_count": 8,
+          "direction": "south",
+          "no_background": true,
+          "view": "side",
+          "enhance_prompt": false,
+          "description": "Front view. Friendly animated HELLO to the viewer. She lights up with a big open-mouth smile, eyes smiling, leans forward in a lively little greeting bow and waves her whole forearm and open fan outward to screen left beside her face. Elbow opens, wrist follows, then retracts. Face always fully visible. Braid bounces, bag swings slightly, cheerful recovery. Same upright head, level eyes, same cap badge, lavender curls and braid, costume, proportions and scale. Always hold open blue fan in her right hand on screen left and the ivory handbag in the other. No props added. Feet together planted. Transparent, fixed camera, no particles, light, magic, lines, or effects. Smooth return to starting pose.",
+          "seed": 350692
+        },
+        "endpoint": "animate-pixminimax",
+        "ref": "work/lobby.png",
+        "sha256": "187c6af69054b988255ae60b39d2f140ea863be0a72b5bdb1724af409daf5e22"
+      },
+      "sha256": "c7e2373392fe2c2d1a7265972637bd2693b443d167cef6013bd6e2b9e519e10b",
+      "count": 9,
+      "usage": null,
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "strip": "work/iterations/lobby-wave-r10.png",
+      "first_last": "references/lobby.png"
+    },
+    "lobby-joy": {
+      "job": "39908dc4-58e6-4098-9353-cfb7170abc6a",
+      "spec": {
+        "request": {
+          "frame_count": 8,
+          "direction": "south",
+          "no_background": true,
+          "view": "side",
+          "enhance_prompt": false,
+          "description": "Head centered and upright, no sideways head tilt. Front facing. Delighted little hop straight UP in place, eyes squeeze shut smiling, both toes briefly just off ground, hair and skirt bounce on landing. Keep hat fully inside frame. Fixed camera, exact same size and center, keep small hat, purple hair braid and curls, Chinese blue and white dress, same face and outfit. The unfolded blue fan stays in the same hand, ivory purse in other. No new props, symbols, particles, speed lines or shadows. Transparent. Return smoothly to supplied pose. Preserve blue cap medallion on white bow.",
+          "seed": 346520
+        },
+        "endpoint": "animate-pixminimax",
+        "ref": "work/lobby.png",
+        "sha256": "187c6af69054b988255ae60b39d2f140ea863be0a72b5bdb1724af409daf5e22"
+      },
+      "count": 9,
+      "size": [
+        256,
+        256
+      ],
+      "sha256": "c1847f111b5b5cce895099547257e635c3173ed8b03643e87532d358acb1ecee",
+      "usage": null,
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "strip": "work/recovered/lobby-joy.png",
+      "first_last": "references/lobby.png"
+    },
+    "+lobby-cast-r12": {
+      "job": "3c092dbe-a280-48d2-a588-2f61de18ff83",
+      "spec": {
+        "request": {
+          "frame_count": 8,
+          "direction": "south",
+          "no_background": true,
+          "view": "side",
+          "enhance_prompt": false,
+          "description": "Front view. Magic technique: closes eyes in concentration, pulls fan close to the chest, sleeves draw in, knees dip slightly. Suddenly eyes snap open and arm thrusts wide to her right on screen left with a forceful outward flick of the OPEN fan, leaning into the release. Curls and dress flare outward then fall back. Fan always open and below her chin. Her feet stay firmly together throughout. Only body motion. Same upright head, level eyes, same cap badge, lavender curls and braid, costume, proportions and scale. Always hold open blue fan in her right hand on screen left and the ivory handbag in the other. No props added. Feet together planted. Transparent, fixed camera, no particles, light, magic, lines, or effects. Smooth return to starting pose.",
+          "seed": 352123
+        },
+        "endpoint": "animate-pixminimax",
+        "ref": "work/lobby.png",
+        "sha256": "187c6af69054b988255ae60b39d2f140ea863be0a72b5bdb1724af409daf5e22"
+      },
+      "sha256": "861604aa8085b996a3bdc0272c45323f618965d4583abcea3dd7e408a96e83f2",
+      "count": 9,
+      "usage": null,
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "strip": "work/iterations/lobby-cast-r12.png",
+      "first_last": "references/lobby.png",
+      "clear_outside_fan": {
+        "index": 4,
+        "polygon": [
+          [
+            22,
+            90
+          ],
+          [
+            55,
+            90
+          ],
+          [
+            55,
+            100
+          ],
+          [
+            41,
+            107
+          ],
+          [
+            35,
+            114
+          ],
+          [
+            31,
+            121
+          ],
+          [
+            29,
+            129
+          ],
+          [
+            28,
+            133
+          ],
+          [
+            22,
+            133
+          ]
+        ]
+      }
+    },
+    "+atk-s-r11": {
+      "job": "aaad63e8-d786-4570-9b08-8a21db595b67",
+      "spec": {
+        "request": {
+          "frame_count": 8,
+          "direction": "south",
+          "no_background": true,
+          "view": "side",
+          "enhance_prompt": false,
+          "description": "Straight front. Small sharp fan strike to the left from the elbow. Firm eyes, she draws the fan to chest then pushes her open fan forward at chest height. One single clearly visible open fan throughout. Freeze lower body, legs straight, heels together, no foot motion. Same upright head, level eyes, same cap badge, lavender curls and braid, costume, proportions and scale. Always hold open blue fan in her right hand on screen left and the ivory handbag in the other. No props added. Feet together planted. Transparent, fixed camera, no particles, light, magic, lines, or effects. Smooth return to starting pose.",
+          "seed": 348055
+        },
+        "endpoint": "animate-pixminimax",
+        "ref": "work/front.png",
+        "sha256": "646e44031201afcde5971545879c35399373442a5e49a3854032059f4df073f1"
+      },
+      "sha256": "7ffeb0f2bc3ccefd85b1d2d0f7da7917e71377486f9bcb341a791e1b70fe6300",
+      "count": 9,
+      "usage": null,
+      "indices": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        7
+      ],
+      "strip": "work/iterations/atk-s-r11.png",
+      "first_last": "references/front.png"
+    },
+    "idle-s": {
+      "job": "a5b7523f-caeb-4e90-9089-27b9ce2a8073",
+      "spec": {
+        "request": {
+          "frame_count": 8,
+          "direction": "south",
+          "no_background": true,
+          "view": "side",
+          "enhance_prompt": false,
+          "description": "Head centered and upright, no sideways head tilt. Front view facing viewer. Gentle slow breathing, both feet planted, subtle soft hair sway, no turning. Fixed camera, exact same size and center, keep small hat, purple hair braid and curls, Chinese blue and white dress, same face and outfit. The unfolded blue fan stays in the same hand, ivory purse in other. No new props, symbols, particles, speed lines or shadows. Transparent. Return smoothly to supplied pose. Preserve blue cap medallion on white bow.",
+          "seed": 343858
+        },
+        "endpoint": "animate-pixminimax",
+        "ref": "work/front.png",
+        "sha256": "646e44031201afcde5971545879c35399373442a5e49a3854032059f4df073f1"
+      },
+      "count": 9,
+      "size": [
+        192,
+        192
+      ],
+      "sha256": "12a4db5475314626627f4ded362ba7772b6ce9f79015a20d68f7f4ed65490b4a",
+      "usage": null,
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "strip": "work/recovered/idle-s.png",
+      "first_last": "references/front.png"
+    },
+    "idle-e": {
+      "job": "d6bb944b-49c5-4afd-90d0-fe7a5d1e5331",
+      "spec": {
+        "request": {
+          "frame_count": 8,
+          "direction": "east",
+          "no_background": true,
+          "view": "side",
+          "enhance_prompt": false,
+          "description": "Head centered and upright, no sideways head tilt. Strict right facing side profile. Gentle slow breathing, both feet planted, subtle soft hair sway, no turning. Fixed camera, exact same size and center, keep small hat, purple hair braid and curls, Chinese blue and white dress, same face and outfit. The unfolded blue fan stays in the same hand, ivory purse in other. No new props, symbols, particles, speed lines or shadows. Transparent. Return smoothly to supplied pose. Preserve blue cap medallion on white bow.",
+          "seed": 343774
+        },
+        "endpoint": "animate-pixminimax",
+        "ref": "work/side.png",
+        "sha256": "a61879d2a3e14f04b928328572dc8e784ed3139acdba32c3c18943334fad4c6f"
+      },
+      "count": 9,
+      "size": [
+        192,
+        192
+      ],
+      "sha256": "674b06735c9232d70b3ee3be9bdd5b95095a4f5da274cf57d8ba7ccebae4740d",
+      "usage": null,
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "strip": "work/recovered/idle-e.png",
+      "first_last": "references/side.png"
+    },
+    "idle-n": {
+      "job": "026d5871-f4e6-49ae-9d97-ebbd74e71bef",
+      "spec": {
+        "request": {
+          "frame_count": 8,
+          "direction": "north",
+          "no_background": true,
+          "view": "side",
+          "enhance_prompt": false,
+          "description": "Head centered and upright, no sideways head tilt. Strict BACK view facing away from camera, never reveal face or turn head. Gentle slow breathing, both feet planted, subtle soft hair sway, no turning. Fixed camera, exact same size and center, keep small hat, purple hair braid and curls, Chinese blue and white dress, same face and outfit. The unfolded blue fan stays in the same hand, ivory purse in other. No new props, symbols, particles, speed lines or shadows. Transparent. Return smoothly to supplied pose. Plain white bow on rear of cap, no emblem.",
+          "seed": 343828
+        },
+        "endpoint": "animate-pixminimax",
+        "ref": "work/back.png",
+        "sha256": "27db32a8be8c4631faf11f57aed128a6e101c41a469726844da696873dd54157"
+      },
+      "count": 9,
+      "size": [
+        192,
+        192
+      ],
+      "sha256": "39875077fab8d44bb98280975fb19fa4d3d1f4566ebac4c295070d7a4bab4469",
+      "usage": null,
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "strip": "work/recovered/idle-n.png",
+      "first_last": "references/back.png"
+    },
+    "run-s": {
+      "job": "edcfb0e4-04d0-4b66-9eb0-244d0cf925ed",
+      "spec": {
+        "request": {
+          "frame_count": 8,
+          "direction": "south",
+          "no_background": true,
+          "view": "side",
+          "enhance_prompt": false,
+          "description": "Head centered and upright, no sideways head tilt. Front view facing viewer. Running towards viewer IN PLACE. One full running cycle. Alternate left and right leg in two distinct strides, high knees, feet kick back, opposite arm swings. Hips rise and fall slightly, hair and skirt bounce with momentum. No drifting or rotating. Fixed camera, exact same size and center, keep small hat, purple hair braid and curls, Chinese blue and white dress, same face and outfit. The unfolded blue fan stays in the same hand, ivory purse in other. No new props, symbols, particles, speed lines or shadows. Transparent. Return smoothly to supplied pose. Preserve blue cap medallion on white bow.",
+          "seed": 343343
+        },
+        "endpoint": "animate-pixminimax",
+        "ref": "work/front.png",
+        "sha256": "646e44031201afcde5971545879c35399373442a5e49a3854032059f4df073f1"
+      },
+      "count": 9,
+      "size": [
+        192,
+        192
+      ],
+      "sha256": "c00f9ef9a75a48872a1880a82c63d0267dd356563026f0b5cad34a71ed923148",
+      "usage": null,
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "strip": "work/recovered/run-s.png",
+      "first_last": "references/front.png"
+    },
+    "run-e": {
+      "job": "091c93ab-1034-4df3-8129-3e24518c8a64",
+      "spec": {
+        "request": {
+          "frame_count": 8,
+          "direction": "east",
+          "no_background": true,
+          "view": "side",
+          "enhance_prompt": false,
+          "description": "Head centered and upright, no sideways head tilt. Strict right side profile energetic two-step running loop in place. Legs run with wide alternating strides. ONLY legs, hair and skirt move. The upper body and arms stay in this exact pose holding open fan in front of chest, same grip, same little bag. Never swing arms, never hide the fan. Hair tips flow behind. Camera fixed, preserve the original shape, scale, markings, colors and crisp contours. No new items, no shadows, no light trails, no effects. Transparent background. Return smoothly to exact source pose. Preserve blue cap medallion on white bow.",
+          "seed": 344079
+        },
+        "endpoint": "animate-pixminimax",
+        "ref": "work/side.png",
+        "sha256": "a61879d2a3e14f04b928328572dc8e784ed3139acdba32c3c18943334fad4c6f"
+      },
+      "count": 9,
+      "size": [
+        192,
+        192
+      ],
+      "sha256": "102b7b3b0e6d2cc38239e72cc81a8f187fa239171551a29e258260a2767514be",
+      "usage": null,
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "strip": "work/recovered/run-e.png",
+      "first_last": "references/side.png"
+    },
+    "run-n": {
+      "job": "d16718d7-548b-4b86-92fd-74064df264e3",
+      "spec": {
+        "request": {
+          "frame_count": 8,
+          "direction": "north",
+          "no_background": true,
+          "view": "side",
+          "enhance_prompt": false,
+          "description": "Head centered and upright, no sideways head tilt. Strict BACK view facing away from camera, never reveal face or turn head. Running away from viewer IN PLACE. One full running cycle. Alternate left and right leg in two distinct strides, high knees, feet kick back, opposite arm swings. Hips rise and fall slightly, hair and skirt bounce with momentum. No drifting or rotating. Fixed camera, exact same size and center, keep small hat, purple hair braid and curls, Chinese blue and white dress, same face and outfit. The unfolded blue fan stays in the same hand, ivory purse in other. No new props, symbols, particles, speed lines or shadows. Transparent. Return smoothly to supplied pose. Plain white bow on rear of cap, no emblem.",
+          "seed": 343318
+        },
+        "endpoint": "animate-pixminimax",
+        "ref": "work/back.png",
+        "sha256": "27db32a8be8c4631faf11f57aed128a6e101c41a469726844da696873dd54157"
+      },
+      "count": 9,
+      "size": [
+        192,
+        192
+      ],
+      "sha256": "22bfee5fa2bd3c8e00b075179c933a9185446e5565cdadb1d9c1635729c20516",
+      "usage": null,
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "strip": "work/recovered/run-n.png",
+      "first_last": "references/back.png"
+    },
+    "atk-e": {
+      "job": "d421415d-f0b5-4ed2-97a9-1c467d2b6823",
+      "spec": {
+        "request": {
+          "frame_count": 8,
+          "direction": "east",
+          "no_background": true,
+          "view": "side",
+          "enhance_prompt": false,
+          "description": "Head centered and upright, no sideways head tilt. Side profile always facing RIGHT. Reach forward with fan held steady open like pushing air to the right, then gracefully return to initial pose. Slight forward lean. Fan always visible, fully intact. No smear or blur.  Keep her head, hat, blue hair and costume identical. One same small OPEN BLUE PAPER FAN stays visible in her hand at all times, fixed size and shape. Other hand holds her white handbag. Keep both feet planted.  Camera fixed, preserve the original shape, scale, markings, colors and crisp contours. No new items, no shadows, no light trails, no effects. Transparent background. Return smoothly to exact source pose. Preserve blue cap medallion on white bow.",
+          "seed": 344454
+        },
+        "endpoint": "animate-pixminimax",
+        "ref": "work/side.png",
+        "sha256": "a61879d2a3e14f04b928328572dc8e784ed3139acdba32c3c18943334fad4c6f"
+      },
+      "count": 9,
+      "size": [
+        192,
+        192
+      ],
+      "sha256": "29aeffde0ed8ce5bffd233c3b0aa1cb7a90abb847046e8005be349d480fdcfd6",
+      "usage": null,
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        7
+      ],
+      "strip": "work/recovered/atk-e.png",
+      "first_last": "references/side.png"
+    },
+    "atk-n": {
+      "job": "4feffcc4-7e3f-40fd-94e6-def60109bf5d",
+      "spec": {
+        "request": {
+          "frame_count": 8,
+          "direction": "north",
+          "no_background": true,
+          "view": "side",
+          "enhance_prompt": false,
+          "description": "Head centered and upright, no sideways head tilt. Fixed rear view, ONLY see the BACK of her hair. She faces AWAY throughout. Raise her open fan on SCREEN RIGHT then extend it sharply OUT to the right side, push briskly downward once, recover. Just animate right arm and hair tips. DO NOT turn head, never show eyes or face. Keep her head, hat, blue hair and costume identical. One same small OPEN BLUE PAPER FAN stays visible in her hand at all times, fixed size and shape. Other hand holds her white handbag. Keep both feet planted.  Camera fixed, preserve the original shape, scale, markings, colors and crisp contours. No new items, no shadows, no light trails, no effects. Transparent background. Return smoothly to exact source pose. Plain white bow on rear of cap, no emblem.",
+          "seed": 344096
+        },
+        "endpoint": "animate-pixminimax",
+        "ref": "work/back.png",
+        "sha256": "27db32a8be8c4631faf11f57aed128a6e101c41a469726844da696873dd54157"
+      },
+      "count": 9,
+      "size": [
+        192,
+        192
+      ],
+      "sha256": "523cd862598a6bdda18e07b9568f128299edcfd6368e6640710013ac312aae89",
+      "usage": null,
+      "indices": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        7
+      ],
+      "strip": "work/recovered/atk-n.png",
+      "first_last": "references/back.png"
+    }
+  },
+  "icons": {
+    "atk": {
+      "spec": {
+        "endpoint": "generate-image-v2",
+        "request": {
+          "description": "A single crescent indigo boomerang blade with a curling blue wind trail and pearl white cutting edge. Chunky simple bold silhouette, few lines. Polished vibrant fantasy RPG skill icon, native 64x64 pixel art. Brilliant gold and violet-blue with icy white gleams, crisp dark purple outline, high contrast, deliberate shaded clusters. Isolated centered complete object. No frame, no text, no tile or background. Keep 4px clear space all sides.",
+          "image_size": {
+            "width": 64,
+            "height": 64
+          },
+          "no_background": true,
+          "seed": 292022
+        }
+      },
+      "index": 5
+    },
+    "skill": {
+      "spec": {
+        "endpoint": "generate-image-v2",
+        "request": {
+          "description": "A single open violet to periwinkle folding Chinese paper fan, gold bamboo ribs, blue tassel, scalloped edge. Dynamic action silhouette, sharply swept curves. Polished vibrant fantasy RPG skill icon, native 64x64 pixel art. Brilliant gold and violet-blue with icy white gleams, crisp dark purple outline, high contrast, deliberate shaded clusters. Isolated centered complete object. No frame, no text, no tile or background. Keep 4px clear space all sides.",
+          "image_size": {
+            "width": 64,
+            "height": 64
+          },
+          "no_background": true,
+          "seed": 292020
+        }
+      },
+      "index": 14
+    },
+    "ult": {
+      "spec": {
+        "endpoint": "generate-image-v2",
+        "request": {
+          "description": "A single open violet to periwinkle folding Chinese paper fan, gold bamboo ribs, blue tassel, scalloped edge. Precious enamel miniature charm. Polished vibrant fantasy RPG skill icon, native 64x64 pixel art. Brilliant gold and violet-blue with icy white gleams, crisp dark purple outline, high contrast, deliberate shaded clusters. Isolated centered complete object. No frame, no text, no tile or background. Keep 4px clear space all sides.",
+          "image_size": {
+            "width": 64,
+            "height": 64
+          },
+          "no_background": true,
+          "seed": 292016
+        }
+      },
+      "index": 3
+    },
+    "passive": {
+      "spec": {
+        "endpoint": "generate-image-v2",
+        "request": {
+          "description": "A single bright golden four pointed star inside a gold circular knot seal with an amethyst center. Dynamic action silhouette, sharply swept curves. Polished vibrant fantasy RPG skill icon, native 64x64 pixel art. Brilliant gold and violet-blue with icy white gleams, crisp dark purple outline, high contrast, deliberate shaded clusters. Isolated centered complete object. No frame, no text, no tile or background. Keep 4px clear space all sides.",
+          "image_size": {
+            "width": 64,
+            "height": 64
+          },
+          "no_background": true,
+          "seed": 292019
+        }
+      },
+      "index": 7
+    }
+  }
+}

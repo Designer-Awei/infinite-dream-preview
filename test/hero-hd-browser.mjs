@@ -10,10 +10,10 @@ const root=path.join(repo,'web'),mime={'.html':'text/html','.js':'text/javascrip
 const server=createServer(async(req,res)=>{try{const p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!p.startsWith(root+path.sep))return res.writeHead(403).end();res.setHeader('Content-Type',mime[path.extname(p)]||'application/octet-stream');res.end(await readFile(p));}catch{res.writeHead(404).end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 await mkdir(output,{recursive:true});const browser=await chromium.launch({channel:'chrome',headless:true});
-const ids=['deepseek','gpt','grok','claude','doubao','glm'], errors=[], requests=[];
+const ids=['deepseek','gpt','grok','claude','doubao','glm','qwen'], errors=[], requests=[];
 try{
  const page=await browser.newPage({viewport:{width:804,height:360},deviceScaleFactor:3,isMobile:true,hasTouch:true});
- page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/girls(_hd)?\.(png|json)$/.test(r.url()))requests.push(r.url().split('/').at(-1))});
+ page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/(?:girls(_hd)?\.(png|json)|heroes\/[^/]+\/battle\.webp)/.test(r.url()))requests.push(new URL(r.url()).pathname)});
  await page.addInitScript(ids=>localStorage.setItem('ai-girls-dungeon-v1',JSON.stringify({name:'HD QA',sel:'deepseek',chars:ids,seenUnlock:ids,tutorialSeen:true,sound:false,music:false,stats:{runs:1},mine:{shovels:{cu:20,ag:20,au:20}}})),ids);
  await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
  await page.waitForFunction(()=>window.__app&&!document.getElementById('loading'),{timeout:90000});
@@ -24,7 +24,7 @@ try{
    const s=A.girls[cid];rows[cid]={w:s.w,h:s.h,k:s.k,world:[s.w/s.k,s.h/s.k],foot:s.foot/s.k,top:s.top/s.k,clips:Object.fromEntries(Object.entries(s.clips).filter(([n])=>!n.endsWith('L')).map(([n,f])=>[n,f.length])),mirrors:Object.keys(s.clips).filter(n=>n.endsWith('L')),sizeBytes:Object.values(s.clips).flat().reduce((z,c)=>z+c.width*c.height*4,0)};
   }return rows;
  },ids);
- if(!baseline){for(const [id,d] of Object.entries(data)){assert.equal(d.w,192,id);assert.equal(d.h,192);assert.equal(d.k,2);assert.deepEqual(d.world,[96,96]);assert.equal(Object.keys(d.clips).length,9);assert.equal(d.mirrors.length,3)}assert(!requests.some(x=>x==='girls.png'||x==='girls.json'));}
+ if(!baseline){for(const [id,d] of Object.entries(data)){assert.equal(d.w,192,id);assert.equal(d.h,192);assert.equal(d.k,2);assert.deepEqual(d.world,[96,96]);assert.equal(Object.keys(d.clips).length,9);assert.equal(d.mirrors.length,3)}assert.deepEqual(requests.sort(),ids.map(id=>'/assets/heroes/'+id+'/battle.webp').sort());}
  if(!baseline&&process.env.HD_BASELINE){const before=JSON.parse(await readFile(process.env.HD_BASELINE,'utf8'));for(const [id,d] of Object.entries(data)){assert.deepEqual(d.world,before.data[id].world);assert.equal(d.foot,before.data[id].foot);assert.equal(d.top,before.data[id].top);assert.deepEqual(d.clips,before.data[id].clips)}}
  const results=[];
  for(const cid of ids){

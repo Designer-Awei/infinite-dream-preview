@@ -52,15 +52,46 @@ function bounds(c) {
   return { x0, y0, x1, y1 };
 }
 
+// Each character owns its metadata and images. Adding an actor does not invalidate
+// the browser cache (or the native updater's file hash) of any other character.
+const heroMeta = {};
+function heroURL(cid, key) {
+  const path = 'assets/heroes/' + cid + '/' + key + '.webp';
+  return window.Capacitor?.isNativePlatform?.() ? path : path + '?v=' + heroMeta[cid].hashes[key];
+}
+async function heroImage(cid, key) {
+  const url = heroURL(cid, key);
+  if (window.Capacitor?.isNativePlatform?.()) return img(url);
+  const response = await fetch(url, {cache:'force-cache'});
+  if (!response.ok) throw new Error('load ' + url);
+  const local = URL.createObjectURL(await response.blob());
+  try {
+    const image = await img(local);
+    image.dataset.atlas = url;
+    return image;
+  } finally {
+    URL.revokeObjectURL(local);
+  }
+}
+
+const lobbySheets = new Map();
+export function lobbySheet(id) {
+  if (!lobbySheets.has(id)) lobbySheets.set(id, heroImage(id, "lobby").catch(() => null));
+  return lobbySheets.get(id);
+}
+
 export async function loadAll(progress = () => {}) {
   const base = "assets/";
-  // Native 192px hero sprites for EVERY gameplay character; no 96px fallback.
-  const [gj, gi, cj] = await Promise.all([json(base + "girls_hd.json"), img(base + "girls_hd.png"), json(base + "critters/critters.json")]);
-  if (gj.cw !== 192 || gj.ch !== 192 || gj.k !== 2) throw new Error("Invalid native hero atlas");
+  const [cj] = await Promise.all([json(base + "critters/critters.json"), ...CHAR_ORDER.map(async id => {
+    const res = await fetch(base + 'heroes/' + id + '/hero.json', {cache:'no-cache'});
+    if (!res.ok) throw new Error("Missing hero metadata: " + id);
+    heroMeta[id] = await res.json();
+  })]);
   progress(0.3);
-  for (const id of CHAR_ORDER) {
-    if (!gj.frames[id] || !gj.clips[id]) throw new Error("Missing native HD hero: " + id);
-    const fr = gj.frames[id], views = {};
+  await Promise.all(CHAR_ORDER.map(async id => {
+    const gj = heroMeta[id], gi = await heroImage(id, 'battle');
+    if (gj.cw !== 192 || gj.ch !== 192 || gj.k !== 2) throw new Error("Invalid native hero atlas: " + id);
+    const fr = gj.frames, views = {};
     for (const v of ["front", "back", "side"]) {
       const [x, y, w, h] = fr[v];
       views[v] = crop(gi, x, y, w, h);
@@ -73,7 +104,7 @@ export async function loadAll(progress = () => {}) {
       set.tint[v] = silhouette(views[v], ELEM[CHARS[id].elem].glow);
     }
     // animation clips (PixelLab frames): idle / run / attack in 3 directions (+ mirrored west)
-    for (const [name, cells] of Object.entries((gj.clips && gj.clips[id]) || {})) {
+    for (const [name, cells] of Object.entries(gj.clips)) {
       const list = [], flip = [], mirror = name.endsWith("_e");
       for (const [cx, cy] of cells) {
         list.push(crop(gi, cx, cy, gj.cw, gj.ch));
@@ -84,7 +115,7 @@ export async function loadAll(progress = () => {}) {
       if (mirror) set.clips[name + "L"] = flip;
     }
     A.girls[id] = set;
-  }
+  }));
   progress(0.5);
   const names = Object.keys(cj);
   const imgs = await Promise.all(names.map((n) => img(base + "critters/" + n + ".png")));
@@ -105,9 +136,15 @@ export async function loadAll(progress = () => {}) {
   const [petMeta, petImage] = await Promise.all([json(base + "pets/pets.json"), img(base + "pets/pets.png")]);
   const petImages=await Promise.all((petMeta.pages||[{file:'pets.png'}]).map((page,i)=>i===0?petImage:img(base+'pets/'+page.file)));
   A.pets = { meta: petMeta, image: petImage, images:petImages };
-  await Promise.all(['fox','dragon','phoenix'].map(async id=>{
-    const [meta,image,mask]=await Promise.all([json(base+'pets/'+id+'-mounted.json'),img(base+'pets/'+id+'-mounted.png'),img(base+'pets/'+id+'-mounted-mask.png').catch(()=>null)]);
-    A.mounts[id]={meta,image,mask}; // mask: which pixels of a mounted frame are the pet (异色 recolour)
+  await Promise.all(['fox','dragon','phoenix'].map(async species => {
+    const {actor: first, ...meta} = heroMeta[CHAR_ORDER[0]].mounts[species];
+    const group = A.mounts[species] = {meta:{...meta,actors:{}}, riders:{}};
+    await Promise.all(CHAR_ORDER.map(async cid => {
+      const {actor,...params} = heroMeta[cid].mounts[species];
+      group.meta.actors[cid] = actor;
+      const [image,mask] = await Promise.all([heroImage(cid,species), heroImage(cid,species+'-mask')]);
+      group.riders[cid] = {image,mask,meta:{...params,actors:{[cid]:actor}}};
+    }));
   }));
   // event visitors (梦境航线): one row of idle frames each
   try {

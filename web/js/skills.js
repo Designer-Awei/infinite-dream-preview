@@ -1,4 +1,5 @@
-// The six girls' kits: normal attacks, small skills (K) and ultimates (L), plus fusion bullets.
+import {unfold,summit} from "./qwen.js";
+// The girls' kits: normal attacks, small skills (K) and ultimates (L), plus fusion bullets.
 import { CHARS, ELEM } from "./data.js";
 import { dist, angTo, TAU } from "./util.js";
 import { BLOCKS_SHOT, WALL, tileAt, moveCircle } from "./map.js";
@@ -166,6 +167,7 @@ export function castSkill(g, p, cid, a, target, pw = 1) {
   if (target) a = angTo(p.x, p.y, target.x, target.y);
   const pal = ELEM[CHARS[cid].elem].ramp;
   switch (cid) {
+    case "qwen": unfold(g,p,a,pw); break;
     case "deepseek": {
       const b = g.mkBullet(p, { x: p.x, y: p.y - 14, h: 14, a, spd: 270, dmg: 10 * pw, elem: "water", kind: "wave", r: 24, life: 0.75, pierce: 99 });
       b.wave = true;
@@ -310,6 +312,7 @@ export function castUlt(g, p, a, target) {
   const tx = target ? target.x : p.x + Math.cos(a) * 130, ty = target ? target.y : p.y + Math.sin(a) * 130;
   g.text(p.x, overheadY(p), CHARS[p.cid].ult.name, ELEM[CHARS[p.cid].elem].glow, 1.5, 1.2);
   switch (p.cid) {
+    case "qwen": summit(g,p); break;
     case "deepseek": {
       const d = Math.min(200, dist(p.x, p.y, tx, ty)), aa = angTo(p.x, p.y, tx, ty), cx = p.x + Math.cos(aa) * d, cy = p.y + Math.sin(aa) * d;
       g.addZone({ kind: "whale", x: cx, y: cy, r: 66, life: 0.55, side: "p" });

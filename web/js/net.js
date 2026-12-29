@@ -432,10 +432,10 @@ function snapshot(g) {
     const bf = {};
     for (const k in p.buff) if (p.buff[k] > 0) bf[k] = Math.round(p.buff[k] * 10) / 10;
     const pet=p.pet?{id:p.pet.id,stage:p.pet.stage,skin:p.pet.skin||null,x:round2(p.pet.x),y:round2(p.pet.y),face:round2(p.pet.face),moving:p.pet.moving,castT:round2(p.pet.castT),castMax:round2(p.pet.castMax),anim:round2(p.pet.anim),walkT:round2(p.pet.walkT||0),blinkT:round2(p.pet.blinkT||0),warpSeq:p.pet.warpSeq||0}:null;
-    return [p.id, r1(p.x), r1(p.y), round2(p.face), p.hp, p.maxHp, p.shield, p.maxShield, fl, Math.round(p.ult * 100), p.coins, p.cubes, Math.round(p.recoil), Math.round((Math.max(0, p.skillCd) / (CHARS[p.cid].skill.cd * p.st.cd)) * 100), Math.round((Math.max(0, p.dashCd) / 1.6) * 100), bf, p.target ? p.target.id : 0, p.cards, p.infuseElem || null, round2(p.reviveT), round2(p.respawnT || 0), p.barrier > 0 ? 1 : 0, p.st, p.fusions, pet, !!p.mounted];
+    return [p.id, r1(p.x), r1(p.y), round2(p.face), p.hp, p.maxHp, p.shield, p.maxShield, fl, Math.round(p.ult * 100), p.coins, p.cubes, Math.round(p.recoil), Math.round((Math.max(0, p.skillCd) / (CHARS[p.cid].skill.cd * p.st.cd)) * 100), Math.round((Math.max(0, p.dashCd) / 1.6) * 100), bf, p.target ? p.target.id : 0, p.cards, p.infuseElem || null, round2(p.reviveT), round2(p.respawnT || 0), p.barrier > 0 ? 1 : 0, p.st, p.fusions, pet, !!p.mounted, p.feathers || 0];
   });
   const E = g.enemies.map((e) => [e.id, e.type, r1(e.x), r1(e.y), Math.ceil(e.hp), Math.ceil(e.maxHp), (e.elite ? 1 : 0) | (e.flash > 0 ? 4 : 0) | ((AFFIX_IDS.indexOf(e.affix) + 1) << 7) | (e.shieldHp > 0 ? 1024 : 0) | (e.freezeT > 0 ? 8 : 0) | (e.slowT > 0 ? 16 : 0) | (e.burnT > 0 ? 32 : 0), e.st, r1(e.z || 0), e.face, Object.keys(e.marks).filter((k) => e.marks[k] > g.time).join(","), e.lx != null ? r1(e.lx) : null, e.ly != null ? r1(e.ly) : null, round2(Math.max(0, e.spawnT)), round2(e.cd), e.bubble > g.time ? 1 : 0]);
-  const B = g.bullets.map((b) => [b.id, b.side === "e" ? 1 : 0, b.kind, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.r, b.elem || 0, b.big ? 1 : 0, b.wave ? 1 : 0, b.arcTo ? [r1(b.arcTo.x0), r1(b.arcTo.y0), r1(b.arcTo.x), r1(b.arcTo.y), b.arcTo.dur, round2(b.t)] : 0, r1(b.h || 0), b.owner || 0, b.atk ? 1 : 0]);
+  const B = g.bullets.map((b) => [b.id, b.side === "e" ? 1 : 0, b.kind, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.r, b.elem || 0, b.big ? 1 : 0, b.wave ? 1 : 0, b.arcTo ? [r1(b.arcTo.x0), r1(b.arcTo.y0), r1(b.arcTo.x), r1(b.arcTo.y), b.arcTo.dur, round2(b.t)] : 0, r1(b.h || 0), b.owner || 0, b.atk ? 1 : 0, ...(b.kind==="qwen" ? [!!b.back] : [])]);
   const Z = g.zones.map((z) => (z.a0 != null ? [z.id, z.kind, r1(z.x), r1(z.y), z.r, round2(z.life), round2(z.t), round2(z.a0), z.dir] : [z.id, z.kind, r1(z.x), r1(z.y), z.r, round2(z.life), round2(z.t)])); // a0/dir: 凝视光束 sweep
   const Q = g.pickups.map((q) => [q.id, q.kind, q.item || 0, r1(q.x), r1(q.y), r1(q.z || 0), round2(q.t), round2(q.life)]);
   return {
@@ -482,7 +482,8 @@ function applySnapshot(app, s) {
   for (const a of s.P) {
     const p = g.player(a[0]);
     if (!p) continue;
-    const [, x, y, face, hp, maxHp, sh, maxSh, fl, ult, coins, cubes, rec, skf, dkf, bf, tid, cards, inf, rv, rsp, bar, st, fus, pet, mounted] = a;
+    const [, x, y, face, hp, maxHp, sh, maxSh, fl, ult, coins, cubes, rec, skf, dkf, bf, tid, cards, inf, rv, rsp, bar, st, fus, pet, mounted, feathers] = a;
+    p.feathers=feathers||0;
     const petWarp=!!pet&&(pet.blinkT>0||(pet.warpSeq||0)!==(p.pet?.warpSeq||0));
     p.hp = hp; p.maxHp = maxHp; p.shield = sh; p.maxShield = maxSh; p.ult = ult / 100; p.coins = coins; p.cubes = cubes;
     if (st) p.st = st;
@@ -537,12 +538,14 @@ function applySnapshot(app, s) {
     let b = oldB.get(a[0]);
     if (b) {
       if (!b.arcTo && Math.hypot(b.x - a[3], b.y - a[4]) > 36) (b.x = a[3]), (b.y = a[4]);
+      if (b.kind === "qwen") b.back=!!a[15];
       b.vx = a[5];
       b.vy = a[6];
       nb.push(b);
       continue;
     }
     b = { id: a[0], side: a[1] ? "e" : "p", kind: a[2], x: a[3], y: a[4], vx: a[5], vy: a[6], r: a[7], elem: a[8] || null, big: !!a[9], wave: !!a[10], h: a[12] || 0, t: 0.05, life: 2, hits: new Set(), owner: a[13] };
+    if (b.kind === "qwen") b.back=!!a[15];
     if (a[11]) (b.arcTo = { x0: a[11][0], y0: a[11][1], x: a[11][2], y: a[11][3], dur: a[11][4] }), (b.t = a[11][5]);
     nb.push(b);
   }
@@ -562,6 +565,11 @@ function applySnapshot(app, s) {
   // events
   for (const ev of s.ev) {
     switch (ev.t) {
+      case "qfan": {
+        const e = ev.player ? g.player(ev.enemy) : g.enemies.find(o=>o.id===ev.enemy);
+        (g.quills??=[]).push({...ev.fx,e,start:g.time});
+        break;
+      }
       case "fx": {
         const o = { ...ev.o };
         if (o.followId) o.follow = g.player(o.followId) || g.enemies.find((e) => e.id === o.followId);
@@ -609,6 +617,7 @@ function predictAttack(g, me, dt) {
   for (let i = n0; i < g.bullets.length; i++) g.bullets[i].pred = true;
   me.recoil = 2;
   me.castT = 0.25;
+  if(me.cid==="qwen"&&!me.moving){me.animT=0;me.castT=.375;}
   let rate = c.atk.rate * (me.st?.rate || 1);
   if (me.buff?.rage > 0) rate *= 1.6;
   if (me.cid === "grok") rate *= 1 + c.atk.ramp * ((me.rampP || 0) / 2);

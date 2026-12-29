@@ -23,8 +23,8 @@ def frames_for(root, recipe):
     from PIL import Image
     runtime = recipe['runtime']
     path = (root/runtime['atlas']).resolve()
-    if not path.is_relative_to((root/'web/assets/pets').resolve()):
-        raise ValueError('Atlas must be in web/assets/pets')
+    if not any(path.is_relative_to((root/'web/assets'/d).resolve()) for d in ('pets','heroes')):
+        raise ValueError('Atlas must be in web/assets/pets or web/assets/heroes')
     with Image.open(path) as image:
         image = image.convert('RGBA')
         frames = []

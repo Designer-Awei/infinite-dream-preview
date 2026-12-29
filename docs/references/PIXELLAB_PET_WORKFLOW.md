@@ -57,7 +57,7 @@ python tools/pixellab/pet_recipe.py --check
 
 ## 4. 打包、接入与验证
 
-跟随最终文件为 `pets.png`、`pets-fox.png` 和 `pets.json`；三家族骑乘分别为 `{dragon,phoenix,fox}-mounted.png/.json`，都位于 `web/assets/pets/`。每格256，两边不超过4096。相同参考帧可共享坐标；冰凰骑乘 idle/move/cast 共用每个角色同一完整周期，切换状态不重置相位。不要重新收录已淘汰的128帧、前后腿拼接资源或旧候选图集。
+跟随最终文件为 `pets.png`、`pets-fox.png` 和 `pets.json`；位于 `web/assets/pets/`。三家族骑乘按角色存放在 `web/assets/heroes/<cid>/` 的独立无损 WebP 和 `hero.json` 中。每格256，两边不超过4096。相同参考帧可共享坐标；冰凰骑乘 idle/move/cast 共用每个角色同一完整周期，切换状态不重置相位。不要重新收录已淘汰的128帧、前后腿拼接资源或旧候选图集。
 
 元数据记录帧坐标、帧大小、世界缩放、锚点与嘴部坐标。火龙指向线和真实火球从同一个稳定龙嘴锚点发出，不跟随头部动画抖动改变瞄准路径；灵狐电弧起点每帧随当前嘴部、世界位置与朝向重新计算。火球、龙卷、雷电等战斗效果由代码处理，不烘焙进动物动画。
 

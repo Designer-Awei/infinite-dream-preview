@@ -1,3 +1,4 @@
+import {crescent,paintQuills} from "./qwenfx.js";
 import { drawGrassRow, GrassMotion } from "./foliage.js";
 // Draws the world: ground, y-sorted blocks/bushes/characters, pixelfx layers, bullets, overlays.
 import { T, VIEW_W, VIEW_H, CHARS, ELEM, ITEMS, ENEMIES, RS, AFFIXES } from "./data.js";
@@ -231,13 +232,14 @@ export class Renderer {
     }
     if (m.world) drawWorldFloor(g, game, me, this.t); // (梦境大陆: boats at the piers, the boarding ring)
 
-    // 骑乘 frames are cut and recoloured ahead of the first mount (idle slices)
+    // Warm per-rider recolours before mounting.
     for (const p of game.players) if (p.pet && p.pet.stage === 3) warmMount(p);
     // pixelfx: back layer
     g.setTransform(RS, 0, 0, RS, 0, 0);
     this.fx.syncPetFields(game);
     this.fx.begin(cx, cy);
     this.drawBullets(game, cx, cy);
+    if(game.quills?.length)paintQuills(this.fx.painter("front"),game);
     this.fx.drawBack(g);
     g.translate(-cx, -cy);
 
@@ -638,6 +640,17 @@ export class Renderer {
     g.fillRect(x, y, w, 4);
     g.fillStyle = col;
     g.fillRect(x, y, Math.round(w * clamp(p.hp / p.maxHp)), 4);
+    if (p.cid === "qwen" && p === me && !p.mounted) {
+      for (let i=0;i<3;i++){
+        const px=Math.round(p.x)+22+i*6,py=Math.round(y)+2;
+        g.fillStyle="#201857";
+        g.fillRect(px-2,py-2,5,5);
+        g.fillStyle=i<(p.feathers||0)?"#ffcd50":"#67628c";
+        g.fillRect(px-1,py-1,3,3);
+        g.fillStyle=i<(p.feathers||0)?"#fff8da":"#393254";
+        g.fillRect(px,py,1,1);
+      }
+    }
     if (p.shield > 0) {
       g.fillStyle = "#c8dcff";
       g.fillRect(x, y + 4, Math.round(w * clamp(p.shield / Math.max(1, p.maxShield))), 1);
@@ -660,8 +673,14 @@ export class Renderer {
     };
     const c = CHARS[me.cid];
     if (input.aim != null) show(input.aim, me.mounted&&me.pet?.id==='dragon'?DRAGON_FIREBALL.range:me.mounted&&me.pet?.id==='fox'?FOX_RIDE_RANGE:me.mounted&&me.pet?.id==='phoenix'?334:c.atk.range * me.st.range, me.mounted&&me.pet?.id==='dragon'?DRAGON_FIREBALL.radius*2:8, "#ffffff",mountedAimOrigin(me),me.mounted&&me.pet?.id==='dragon');
-    if (input.skillAim != null) show(input.skillAim, me.cid === "gpt" ? 115 : 160, 24, "#7fd0ff"); // 龙跃突刺 shows its leap length
-    if (input.ultAim != null && !(me.mounted&&me.pet?.id==='dragon')) show(input.ultAim, 190, 30, "#ffe14a");
+    if (input.skillAim != null && me.cid === 'qwen') {
+      g.save();g.fillStyle='rgba(121,169,255,.26)';g.strokeStyle='#ffe599';
+      g.beginPath();g.moveTo(me.x,me.y-16);g.arc(me.x,me.y-16,164,input.skillAim-Math.PI/3,input.skillAim+Math.PI/3);
+      g.closePath();g.fill();g.stroke();g.restore();
+    } else if (input.skillAim != null) show(input.skillAim, me.cid === "gpt" ? 115 : 160, 24, "#7fd0ff"); // 龙跃突刺 shows its leap length
+    if (input.ultAim != null && me.cid === "qwen" && !me.mounted) {
+      g.save();g.strokeStyle='#ffe599';g.beginPath();g.arc(me.x,me.y,285,0,TAU);g.stroke();g.restore();
+    } else if (input.ultAim != null && !(me.mounted&&me.pet?.id==='dragon')) show(input.ultAim, 190, 30, "#ffe14a");
   }
 
   // ---------------------------------------------------------- enemies
@@ -1502,6 +1521,7 @@ export class Renderer {
         continue;
       }
       P ??= this.fx.painter("front");
+      if (b.kind === "qwen") { crescent(P,b); continue; }
       let el = ELEM[b.elem] || ELEM.water;
       const ang = Math.atan2(b.vy, b.vx), tk = b.kind && b.kind.startsWith("pet_") ? petTint(game.player(b.owner), this.t) : null; // 异色 pet shots
       if (tk && game.player(b.owner)?.pet?.skin) el = b.kind === "pet_dragon" ? { ...el, color: tk("#ff7433"), glow: tk("#ffb448") } : { ...el, color: tk(el.color), glow: tk(el.glow) }; // (a 异色 dragon's trail follows its fireball, not the purple 焰)

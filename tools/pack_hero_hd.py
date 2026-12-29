@@ -1,53 +1,111 @@
-"""Merge native 192px hero frame sources into the only gameplay hero atlas.
+"""Pack only the supplied characters into independent lossless native WebP sets.
 
-Input JSON: {"actors": {"cid": {"views": {"front":"file.png","back":"file.png","side":"file.png"},
-"clips": {"idle_s":["file.png",...], ...}}}}. Paths relative to manifest. Images are native
-192x192 RGBA, not 96px upscales. Only run after visual approval. Existing actors not in
-the input are copied pixel-for-pixel (including metadata). World units remain 96x96.
+JSON input: {"actors":{"cid":{"views":{"front":"file.png","back":"...","side":"..."},
+"clips":{"idle_s":["file.png",...],...}}}}. Paths relative to manifest.
+Optional lobby: 2048x1024 sheet. Optional mounts: directory of approved
+<species>-mounted.json, .png and -mask.png files in the PixelLab recipe layout.
 """
-import argparse,json,math
+import argparse
+import hashlib
+import json
+import math
 from pathlib import Path
+import re
 from PIL import Image
-C=192; COLS=20; KEYS={f'{k}_{d}' for k in ('idle','run','atk') for d in 'sen'}
-VIEWS={'front','back','side'}
-def validate(m):
-    assert m['cw']==m['ch']==C and m['k']==2
-    assert set(m['frames'])==set(m['clips'])
-    for cid in m['frames']:
-        assert set(m['frames'][cid])==VIEWS and set(m['clips'][cid])==KEYS,cid
-        assert all(len(x)>1 for x in m['clips'][cid].values()),cid
-def load(p):
-    im=Image.open(p).convert('RGBA')
-    assert im.size==(C,C) and im.getbbox(),p
-    return im
-def pack(manifest,assets):
-    doc=json.loads(manifest.read_text()); sources=doc['actors']; images={}; meta=assets/'girls_hd.json'; atlas=assets/'girls_hd.png'
-    if meta.exists():
-        old=json.loads(meta.read_text());validate(old)
-        with Image.open(atlas) as f:
-            f=f.convert('RGBA')
-            crop=lambda p:f.crop((p[0],p[1],p[0]+C,p[1]+C))
-            for cid in old['frames']:
-                images[cid]={'views':{k:crop(p) for k,p in old['frames'][cid].items()},'clips':{k:[crop(p) for p in ps] for k,ps in old['clips'][cid].items()}}
-    for cid,src in sources.items():
-        assert set(src['views'])==VIEWS and set(src['clips'])==KEYS,cid
-        views={k:load(manifest.parent/p) for k,p in src['views'].items()}
-        clips={k:[load(manifest.parent/p) for p in ps] for k,ps in src['clips'].items()}
-        assert all(len(fs)>1 for fs in clips.values())
-        if cid in images:
-            assert {k:len(v) for k,v in clips.items()}=={k:len(v) for k,v in images[cid]['clips'].items()},f'Existing frame counts changed: {cid}'
-        images[cid]={'views':views,'clips':clips}
-    cells=[]; out={'cw':C,'ch':C,'k':2,'frames':{},'clips':{}}
+
+C = 192
+KEYS = {f'{k}_{d}' for k in ('idle', 'run', 'atk') for d in 'sen'}
+VIEWS = {'front', 'back', 'side'}
+PETS = ('dragon', 'fox', 'phoenix')
+
+
+def read(p):
+    return json.loads(p.read_text(encoding='utf-8'))
+
+
+def webp(path, im):
+    """Preserve even the RGB values of fully transparent pixels."""
+    assert max(im.size) <= 4096
+    im = im.convert('RGBA')
+    im.save(path, lossless=True, exact=True, method=6)
+    with Image.open(path) as decoded:
+        assert decoded.convert('RGBA').tobytes() == im.tobytes(), path
+
+
+def mount(folder, cid, species, dest):
+    key = species+'-mounted'
+    old = read(folder/(key+'.json'))
+    meta = {k: old[k] for k in ('species','ride_stage','cw','ch','anchor','scale')}
+    actor = old['actors'][cid]
+    assert meta['cw'] == meta['ch'] == 256 and meta['species'] == species
+    clips = ['idle_e','move_e','cast_e']
+    if actor.get('shared_flight_cycle'):
+        assert actor['idle_e'] == actor['move_e'] == actor['cast_e']
+        clips = clips[:1]
+    for suffix in ('','-mask'):
+        sheet = Image.new('RGBA', (13*256, len(clips)*256))
+        with Image.open(folder/(key+suffix+'.png')) as src:
+            for row,clip in enumerate(clips):
+                assert len(actor[clip]) == len(actor['mouth_frames'][clip]) == 13
+                for i,(x,y) in enumerate(actor[clip]):
+                    cell = src.crop((x,y,x+256,y+256))
+                    assert cell.getbbox() and 0<=x<=src.width-256 and 0<=y<=src.height-256
+                    sheet.paste(cell,(i*256,row*256))
+        webp(dest/(species+suffix+'.webp'),sheet)
+    for row,clip in enumerate(clips):
+        actor[clip] = [[i*256,row*256] for i in range(13)]
+    if len(clips)==1:
+        actor['cast_e'] = actor['move_e'] = actor['idle_e']
+    return dict(meta,actor=actor)
+
+
+def write_actor(assets, cid, views, clips, lobby=None, mounts=None):
+    assert re.fullmatch(r'[a-z][a-z0-9_]*',cid)
+    assert set(views)==VIEWS and set(clips)==KEYS
+    root = assets/'heroes'/cid
+    root.mkdir(parents=True,exist_ok=True)
+    meta = root/'hero.json'
+    old = read(meta) if meta.exists() else {}
+    if old:
+        assert {k:len(v) for k,v in clips.items()} == {k:len(v) for k,v in old['clips'].items()}
+    cells = []
     def add(im):
-        n=len(cells);cells.append(im);return [(n%COLS)*C,(n//COLS)*C]
-    for cid,src in images.items():
-        out['frames'][cid]={k:[*add(im),C,C] for k,im in src['views'].items()}
-        out['clips'][cid]={k:[add(im) for im in fs] for k,fs in src['clips'].items()}
-    validate(out); res=Image.new('RGBA',(min(len(cells),COLS)*C,math.ceil(len(cells)/COLS)*C))
-    assert max(res.size)<=4096,'Atlas exceeded 4096; implement atlas pages before adding more actors'
-    for i,im in enumerate(cells):res.paste(im,((i%COLS)*C,(i//COLS)*C))
-    assert not (assets/'girls.png').exists() and not (assets/'girls.json').exists(),'Legacy runtime asset forbidden'
-    res.save(atlas,optimize=True);meta.write_text(json.dumps(out,separators=(',',':')))
-    print('native heroes',list(images),'atlas',res.size)
+        assert im.size==(C,C) and im.getbbox()
+        i=len(cells)
+        cells.append(im)
+        return [i%8*C,i//8*C]
+    data = dict(old,cw=C,ch=C,k=2,frames={k:[*add(v),C,C] for k,v in views.items()},
+                clips={k:[add(im) for im in row] for k,row in clips.items()})
+    assert all(len(row)>1 for row in clips.values())
+    sheet = Image.new('RGBA',(8*C,math.ceil(len(cells)/8)*C))
+    for i,im in enumerate(cells):
+        sheet.paste(im,(i%8*C,i//8*C))
+    webp(root/'battle.webp',sheet)
+    if lobby:
+        with Image.open(lobby) as im:
+            assert im.size==(2048,1024)
+            webp(root/'lobby.webp',im)
+    if mounts:
+        data['mounts'] = {s:mount(mounts,cid,s,root) for s in PETS}
+    data['hashes'] = {f.stem:hashlib.sha256(f.read_bytes()).hexdigest()[:16] for f in sorted(root.glob('*.webp'))}
+    meta.write_text(json.dumps(data,separators=(',',':'))+'\n',encoding='utf-8')
+    print(cid, len(cells), 'cells', sum(p.stat().st_size for p in root.glob('*.webp')), 'bytes',flush=True)
+
+
+def pack(manifest,assets):
+    base=manifest.parent
+    def load(name):
+        with Image.open(base/name) as im:
+            return im.convert('RGBA')
+    for cid,src in read(manifest)['actors'].items():
+        views={k:load(p) for k,p in src['views'].items()}
+        clips={k:[load(p) for p in row] for k,row in src['clips'].items()}
+        write_actor(assets,cid,views,clips,*(base/src[k] if src.get(k) else None for k in ('lobby','mounts')))
+
+
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('manifest',type=Path);p.add_argument('--assets',type=Path,default=Path(__file__).resolve().parents[1]/'web/assets');a=p.parse_args();pack(a.manifest.resolve(),a.assets.resolve())
+    p=argparse.ArgumentParser()
+    p.add_argument('manifest',type=Path)
+    p.add_argument('--assets',type=Path,default=Path(__file__).resolve().parents[1]/'web/assets')
+    a=p.parse_args()
+    pack(a.manifest.resolve(),a.assets.resolve())
