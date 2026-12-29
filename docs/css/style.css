@@ -276,9 +276,9 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
 .lb-play .mode { font-size: 12px; background: rgba(10,6,24,.6); border: 3px solid var(--ink); border-radius: 12px; padding: 6px 8px; text-align: center; line-height: 1.5; }
 .play-btn { font-size: clamp(24px, 3.2vw, 40px) !important; padding: 14px 10px 20px !important; border-radius: 16px !important; box-shadow: 0 5px 0 var(--ink), 0 0 26px rgba(255,220,80,.7), inset 0 2px 0 rgba(255,255,255,.6); }
 .lb-stats { font-size: 11px; text-align: center; color: #d8d0ff; }
-.lb-roster { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(6px, env(safe-area-inset-bottom)); display: none; }
+
 .lb .lb-left { bottom: calc(3% + min(13vh, 92px) + 14px); }
-.lb .lb-roster { display: flex; gap: 6px; left: max(12px, env(safe-area-inset-left)); transform: none; width: 31%; }
+
 .lb .rcard { height: min(13vh, 92px); flex: 1; aspect-ratio: auto; max-width: none; animation: popIn .4s cubic-bezier(.2,1.6,.4,1) backwards; }
 .lb .rcard .el { width: 15px; height: 15px; font-size: 9px; border-width: 2px; }
 .lb .rcard .nm { font-size: 10px; }
@@ -441,13 +441,13 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
   .gp-owned { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
   .pv-cards.ten .rc-front .rd { display: none; }
 }
-/* roster lives in the left column under the info card: a 3x2 grid of big portraits */
+/* roster lives under the info card */
 .lb .lb-left { bottom: 3%; }
-.lb .lb-roster { position: static; transform: none; width: auto; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 8px; flex: 1; min-height: 90px; max-height: 40vh; }
+
 .lb .rcard { height: auto; min-height: 0; }
 .lb .rcard img { height: 92%; bottom: 10%; }
 .lb .rcard .nm { font-size: 12px; }
-@media (max-height: 420px) { .lb .lb-roster { grid-template-columns: repeat(6, 1fr); flex: none; height: 64px; gap: 4px; } .lb .rcard .nm { font-size: 9px; } .lb .lb-info { flex: 1; min-height: 0; } }
+@media (max-height: 420px) { .lb .rcard .nm { font-size: 9px; } .lb .lb-info { flex: 1; min-height: 0; } }
 /* round 2: motes, launch, card layout */
 .lb-motes { position: absolute; left: 15%; right: 15%; top: 15%; bottom: 18%; pointer-events: none; }
 .lb-motes i { position: absolute; bottom: 0; width: 6px; height: 6px; background: var(--eg); box-shadow: 0 0 10px var(--ec), 0 0 4px #fff; animation: mote 3.5s linear infinite; opacity: 0; }
@@ -600,7 +600,7 @@ body.touchmode .c-key { display: none; }
 /* ---- lobby left column: fixed split so switching girls never changes the info card height */
 .lb .lb-left { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; bottom: 3%; }
 .lb .lb-info { flex: none; height: 100%; max-height: none; min-height: 0; overflow: hidden; }
-.lb .lb-roster { max-height: none; min-height: 0; height: min(34vh, 300px); flex: none; }
+
 .lb .li-skills { gap: 4px; }
 .lb .sk-tx span { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .lb .sk-ic { width: 30px; height: 30px; background: rgba(255,255,255,.12) !important; position: relative; padding: 0; }
@@ -615,16 +615,16 @@ body.touchmode .c-key { display: none; }
 .rcard .el-ico { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; image-rendering: pixelated; z-index: 2; filter: drop-shadow(0 2px 0 rgba(0,0,0,.4)); }
 .rcard.locked .el-ico { filter: grayscale(.4) brightness(.8); }
 @media (max-height: 420px) {
-  .lb .lb-roster { height: 64px; } .rcard .el-ico { width: 16px; height: 16px; }
+  .rcard .el-ico { width: 16px; height: 16px; }
   .lb .sk-ic { width: 22px; height: 22px; } .lb .sk-ic img { width: 16px; height: 16px; } .lb .sk-ic i { display: none; }
 }
 /* touch: icons only, no text labels under the buttons */
 .tbtn .lb { display: none; }
 .rcard img.el-ico { left: 4px; top: 4px; bottom: auto; width: 26px; height: 26px; transform: none; }
-.lb .lb-roster { height: min(40vh, 360px); }
+
 .lb .sk-tx span { -webkit-line-clamp: 2; }
 .lb .lb-info { gap: 10px; }
-@media (max-height: 420px) { .lb .lb-roster { height: 64px; } .lb .sk-tx span { -webkit-line-clamp: 1; } .rcard img.el-ico { width: 15px; height: 15px; left: 2px; top: 2px; } .lb .lb-info { gap: 5px; } }
+@media (max-height: 420px) { .lb .sk-tx span { -webkit-line-clamp: 1; } .rcard img.el-ico { width: 15px; height: 15px; left: 2px; top: 2px; } .lb .lb-info { gap: 5px; } }
 /* the full-screen HUD and touch layers must not swallow taps (#ui > * would make them hit-testable) */
 #ui > .touchpad, #ui > .hud { pointer-events: none; }
 .hud .pausebtn { width: 46px !important; height: 46px !important; font-size: 18px !important; position: relative; }
@@ -2208,16 +2208,6 @@ body.touchmode .pet-ride-btn small { display:none; }
 .db-knob { position: absolute; top: 50%; width: 16px; height: 20px; margin: -10px 0 0 -8px; border: 2px solid var(--ink); border-radius: 5px; background: linear-gradient(180deg, #fff, #e0d6ff); box-shadow: 0 2px 0 var(--ink); transition: left .08s; }
 .dice-bet.off { opacity: .45; pointer-events: none; }
 .cw-panel { height: min(400px, 90vh); }
-/* 角色列表：吉拉姆后面是筹备中的新角色卡；一行放 6 张，多出来的左滑查看 */
-.rcard.soon { background: repeating-linear-gradient(135deg, #3a3270 0 8px, #322a64 8px 16px); }
-.rcard.soon .rq { position: absolute; inset: 0 0 14px; display: flex; align-items: center; justify-content: center; font-size: 26px; color: #b8a8e8; }
-.rcard.soon .nm { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px; text-align: center; background: rgba(10,6,24,.75); padding: 1px 0; white-space: nowrap; }
-.lb .lb-roster { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
-.lb .lb-roster::-webkit-scrollbar { display: none; }
-@media (max-height: 420px) { .lb .lb-roster { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 20px) / 6); } }
-/* taller screens keep the 3-column grid in its order; the extra row scrolls up */
-@media (min-height: 421px) { .lb .lb-roster { overflow-x: hidden; overflow-y: auto; grid-auto-rows: calc((100% - 8px) / 2); } }
-
 /* ===== 宠物仓库（预览）：右侧库存格子是主体，左侧选中宠物；按钮短、单行、单圈描边 ===== */
 .wh-panel { width: min(920px, 94vw); height: min(400px, 92vh); }
 .wh-wallet { display: flex; gap: 14px; margin-left: auto; font-size: 13px; color: #d8d0f0; white-space: nowrap; }
@@ -2276,10 +2266,6 @@ body.touchmode .pet-ride-btn small { display:none; }
 .lb-pet .lb-pet-egg { width: 60%; image-rendering: pixelated; margin: 20% auto 0; display: block; }
 .lb-pet .lb-pet-eggs { position: absolute; top: 4%; right: 4%; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; background: #ff3a3a; border: 2px solid var(--ink); font-size: 11px; font-style: normal; display: flex; align-items: center; justify-content: center; }
 @media (max-height: 420px) { .wh-panel { height: 92vh; padding: 10px 12px; } .wh-grid { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); grid-auto-rows: 82px; } .wh-tr { font-size: 11px; grid-template-columns: 30px 1fr 50px 40px; } .wh-name { font-size: 16px; } }
-/* 角色列表可滑动后，滚动区域会裁掉选中卡的上移和高亮外圈：四周留出余量，再用负边距抵消，排版位置不变 */
-.lb .lb-roster { padding: 10px 5px 7px; margin: -10px -5px -7px; }
-@media (max-height: 420px) { .lb .lb-roster { height: calc(64px + 17px); } }
-@media (min-height: 421px) { .lb .lb-roster { height: calc(min(40vh, 360px) + 17px); grid-auto-rows: calc((100% - 25px) / 2); } }
 /* 仓库 v2：上锁按钮在动画左上角；名字右侧是异色 / 品质标签；经验条横贯一行、文字居中；融合与图鉴 */
 .wh-name { font-size: 19px; }
 .wh-head { align-items: center; }
@@ -3072,3 +3058,54 @@ body.touchmode .pet-ride-btn small { display:none; }
 /* 大地图: 探索度 / 宝箱 / 传送门 each on one line, whatever the counts */
 .wmap-p .wm-stats div { white-space: nowrap; gap: 3px; padding: 1px 3px; min-width: 0; }
 .wmap-p .wm-stats span, .wmap-p .wm-stats b { white-space: nowrap; flex: none; }
+
+/* Five complete portraits, with vertical room for the raised selection. */
+.lb .lb-roster {
+  --gutter: clamp(5px, .65vw, 10px);
+  position: relative;
+  display: block;
+  overflow: hidden;
+  overflow: clip;
+  gap: var(--gutter);
+  height: calc(clamp(54px, min(8.5vw, 18vh), 165px) + 17px);
+  padding: 0;
+  margin: -10px 0 -7px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.lb .lb-roster .rcard {
+  position: absolute;
+  box-sizing: border-box;
+  top: 10px;
+  height: calc(100% - 17px);
+  width: calc((100% - 4 * var(--gutter)) / 5);
+  left: calc((100% + var(--gutter)) / 5 * var(--slot));
+  padding: 0;
+  min-width: 0;
+  appearance: none;
+  animation: none;
+}
+.lb .lb-roster .rcard > * { pointer-events: none; }
+.lb .lb-roster .rcard.sel { z-index: 1; }
+.lb-goal.slim.unlock-note {
+  border-color: #ffd76b;
+  background: linear-gradient(100deg, #433387, #2a1d55);
+  cursor: pointer;
+  gap: 3px;
+  --gf: clamp(10px, 1.42vw, 16px);
+}
+.lb-goal.slim.unlock-note .g-go { color: #ffe36a; white-space: nowrap; }
+.stash-p .st-it[data-w="char_qwen"] { background: linear-gradient(95deg,#4e51a6,#352260); }
+.stash-p .st-hero { width: 40px; height: 40px; object-fit: contain; margin-right: 6px; }
+
+@media (min-height: 540px) {
+  .lb .lb-left { gap: 18px; }
+  .lb .li-skills { flex: 1; justify-content: space-evenly; min-height: 0; }
+}
+@media (min-height: 680px) {
+  .lb .sk-tx span { -webkit-line-clamp: 3 !important; }
+  .lb .sk-tx { font-size: clamp(13px, 1.1vw, 18px); }
+  .lb .sk-tx b { font-size: clamp(15px, 1.3vw, 21px); }
+}

@@ -37,8 +37,8 @@
       "strip": "work/iterations/lobby-idle-r10.png",
       "first_last": "references/lobby.png"
     },
-    "+lobby-wave-r10": {
-      "job": "96c77e0d-91e9-4456-9697-18dd884f586b",
+    "+lobby-wave-r22": {
+      "job": "adf1de85-ac69-4e70-ae9c-e069aedb9c64",
       "spec": {
         "request": {
           "frame_count": 8,
@@ -46,14 +46,14 @@
           "no_background": true,
           "view": "side",
           "enhance_prompt": false,
-          "description": "Front view. Friendly animated HELLO to the viewer. She lights up with a big open-mouth smile, eyes smiling, leans forward in a lively little greeting bow and waves her whole forearm and open fan outward to screen left beside her face. Elbow opens, wrist follows, then retracts. Face always fully visible. Braid bounces, bag swings slightly, cheerful recovery. Same upright head, level eyes, same cap badge, lavender curls and braid, costume, proportions and scale. Always hold open blue fan in her right hand on screen left and the ivory handbag in the other. No props added. Feet together planted. Transparent, fixed camera, no particles, light, magic, lines, or effects. Smooth return to starting pose.",
-          "seed": 350692
+          "description": "She gently fans herself. Fixed front camera, planted feet. Only her right wrist (screen left) moves. With fingers gripping the gold pivot she flexes her wrist to tilt the open fan FORWARD in depth, its top rim tipping towards the viewer, so we see its foreshortened surface almost edge-on as a thin horizontal strip. Then it swings back upright to cool her cheeks. Keep the grip in the same spot, elbow still and arm relaxed. The fan stays open throughout. Smile softly with eyes happily shut at mid gesture. Keep full natural neck length, level eyes and upright stance throughout. Exact same silhouette, hair, round blue and gold badge, handbag in left hand, blue fan, colors, crisp clean pixel art. No sideways wave, no head tilt, no bow, no particles or motion lines. Clean background. Perfect loop.",
+          "seed": 354544
         },
         "endpoint": "animate-pixminimax",
         "ref": "work/lobby.png",
         "sha256": "187c6af69054b988255ae60b39d2f140ea863be0a72b5bdb1724af409daf5e22"
       },
-      "sha256": "c7e2373392fe2c2d1a7265972637bd2693b443d167cef6013bd6e2b9e519e10b",
+      "sha256": "bbb0d5780a67e6b2773046e767c3e0c073ef74a527bb8d4fd17de205e0ca9f3f",
       "count": 9,
       "usage": null,
       "indices": [
@@ -66,7 +66,7 @@
         6,
         7
       ],
-      "strip": "work/iterations/lobby-wave-r10.png",
+      "strip": "work/iterations/lobby-wave-r22.png",
       "first_last": "references/lobby.png"
     },
     "lobby-joy": {

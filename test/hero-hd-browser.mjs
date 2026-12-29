@@ -14,7 +14,7 @@ const ids=['deepseek','gpt','grok','claude','doubao','glm','qwen'], errors=[], r
 try{
  const page=await browser.newPage({viewport:{width:804,height:360},deviceScaleFactor:3,isMobile:true,hasTouch:true});
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/(?:girls(_hd)?\.(png|json)|heroes\/[^/]+\/battle\.webp)/.test(r.url()))requests.push(new URL(r.url()).pathname)});
- await page.addInitScript(ids=>localStorage.setItem('ai-girls-dungeon-v1',JSON.stringify({name:'HD QA',sel:'deepseek',chars:ids,seenUnlock:ids,tutorialSeen:true,sound:false,music:false,stats:{runs:1},mine:{shovels:{cu:20,ag:20,au:20}}})),ids);
+ await page.addInitScript(ids=>localStorage.setItem('ai-girls-dungeon-v1',JSON.stringify({name:'HD QA',sel:'deepseek',chars:ids,redeemedChars:{qwen:true},seenUnlock:ids,tutorialSeen:true,sound:false,music:false,stats:{runs:1},mine:{shovels:{cu:20,ag:20,au:20}}})),ids);
  await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
  await page.waitForFunction(()=>window.__app&&!document.getElementById('loading'),{timeout:90000});
  const data=await page.evaluate(async(ids)=>{

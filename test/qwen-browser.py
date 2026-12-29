@@ -42,7 +42,7 @@ with sync_playwright() as w:
     errors=[]
     page.on('pageerror',lambda e:errors.append(e.stack[:320]))
     page.on('requestfailed',lambda r:errors.append(r.url[-100:]))
-    page.add_init_script("""if(!localStorage.getItem('ai-girls-dungeon-v1'))localStorage.setItem('ai-girls-dungeon-v1',JSON.stringify({name:'QA',tokens:623,chars:['deepseek','gpt'],sel:'deepseek',seenUnlock:[],tutorialSeen:true,music:false,sound:false,stats:{runs:0}}))""")
+    page.add_init_script("""if(!localStorage.getItem('ai-girls-dungeon-v1'))localStorage.setItem('ai-girls-dungeon-v1',JSON.stringify({name:'QA',tokens:623,stash:20,chars:['deepseek','gpt'],sel:'deepseek',seenUnlock:[],tutorialSeen:true,music:false,sound:false,stats:{runs:0}}))""")
     page.goto('http://127.0.0.1:%s/' % server.server_port)
     page.set_default_timeout(12000)
     if upgrade:
@@ -53,7 +53,11 @@ with sync_playwright() as w:
         assert old>=43
         upgrade=False
         page.reload()
-    page.locator('.rcard[title="九千问"]').click()
+    page.locator('.rcard[data-cid="qwen"]').click()
+    page.locator('.lb-goal.unlock-note').click()
+    page.locator('[data-w="char_qwen"] .st-go').click()
+    page.locator('.unlock-pop button').click()
+    assert page.evaluate("JSON.parse(localStorage.getItem('ai-girls-dungeon-v1')).stash")==0
     page.wait_for_function("document.querySelector('.lb-hero')?.__anim?.id==='qwen'&&document.querySelector('.lb-hero').__anim.sheet?.complete")
     page.wait_for_timeout(750)
     page.screenshot(path=str(out/'lobby.png'))

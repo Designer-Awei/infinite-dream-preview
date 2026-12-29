@@ -1,9 +1,10 @@
 import { lobbySheet as lbSheet } from "./assets.js";
+import { attachRoster } from "./roster.js";
 import { idleSeq } from "./hero-idle.js";
 // Lobby (Brawl Stars-style home: hero on a stage in the middle, info on the left, play button bottom-right)
 // and the capsule gacha with a staged pull sequence (crank → capsule → open → card flips → summary).
 import { START_CHARS, CHARS, CHAR_ORDER, ELEM, UNLOCKS, GACHA, RARITY, REACTIONS, MAPS, MAP_ORDER, LOADOUT_SLOTS, CORE_FX, CORE_DETAIL, pactLevel } from "./data.js";
-import { STASH_ITEM, redeemExchangeCard } from "./save.js";
+import { redeemCharacter, STASH_ITEM, redeemExchangeCard } from "./save.js";
 import { characterProgress } from "./save.js";
 import { claimable } from "./minequests.js";
 import { PLAYER_NAME_MAX, load, save, unlockProgress, pull, checkUnlocks, ssrDone, gachaDone, loadoutOf, setLoadout, mineState } from "./save.js";
@@ -98,7 +99,7 @@ function islandCanvas(elemColor) {
 }
 
 // ------------------------------------------------------------------ lobby
-export function showLobby() {
+export function showLobby(unlocked = null) {
   clear();
   document.body.classList.remove("ingame");
   playMusic("lobby");
@@ -215,7 +216,7 @@ export function showLobby() {
   const goal = q(".lb-goal", s);
   if (next) {
     const u = UNLOCKS[next], pr = unlockProgress(next);
-    goal.innerHTML = `<img src="assets/portrait_${next}.png" alt=""><div class="g-tx"><b>下一个目标：解锁 ${CHARS[next].short}</b><div class="g-bar"><i style="width:${Math.round(pr * 100)}%"></i></div></div><small>${Math.min(m.stats[u.stat] || 0, u.need)}/${u.need}</small>`;
+    goal.innerHTML = `<img src="assets/portrait_${next}.png" alt=""><div class="g-tx"><b>下一个目标：解锁 ${CHARS[next].short}</b><div class="g-bar"><i style="width:${Math.round(pr * 100)}%"></i></div></div><small>${Math.round(pr * u.need)}/${u.need}</small>`;
     goal.title = u.text;
   } else goal.innerHTML = `<div class="g-tx"><b>全部角色已解锁 🎉</b></div><small>通关 ${m.stats.bossKills} 次</small>`;
   // the notice bar. 每日梦境 not checked in yet: its notice comes first, stays 12 s and comes back between every other
@@ -240,7 +241,7 @@ export function showLobby() {
         slides.push({ cls: "tip-note", title: t[1], html: `<i class="g-tag o1">小知识</i><div class="g-tx"><b>${t[0]}</b></div><small class="g-go"><span class="g-gl">${t[1]} </span>▶</small>`, click: () => (sfx("click"), t[2]()) });
     }
     const show = (sl) => {
-      goal.classList.remove("tip-note", "egg-note", "daily-note");
+      goal.classList.remove("unlock-note", "tip-note", "egg-note", "daily-note");
       if (sl.cls) goal.classList.add(sl.cls);
       goal.innerHTML = sl.html;
       if (sl.egg) {
@@ -258,9 +259,33 @@ export function showLobby() {
     const rest = slides.filter((x) => !x.daily), daily = slides.find((x) => x.daily);
     const seq = daily ? rest.flatMap((x) => [daily, x]) : rest;
     let k = 0;
-    show(seq[0]);
+    let pinned = false;
+    s._showUnlockGoal = id => {
+      const u = UNLOCKS[id];
+      pinned = !!u && !m.chars.includes(id);
+      if (!pinned) return show(seq[k]);
+      const amount = u.exchange ? m.stash : m.stats[u.stat];
+      const label = u.exchange ? "积攒点" : ({
+        kills:"击败敌人", reactions:"元素反应", pulls:"累计扭蛋", bossKills:"击败幻觉之眼"
+      })[u.stat];
+      const action = u.exchange ? "去兑换" : u.stat === "pulls" ? "去扭蛋" : u.map ? "去草原" : "去冒险";
+      const progress = u.map ? "" : ` ${Math.min(amount || 0, u.need)}/${u.need}`;
+      show({
+        cls:"unlock-note", title: u.text,
+        html: `<div class="g-tx"><b>${label}${progress}</b></div><small class="g-go">${action} ▶</small>`,
+        click: () => {
+          sfx("click");
+          if (u.exchange) return showStash();
+          if (u.stat === "pulls") return showGacha();
+          s._modeGo(u.map || "grass");
+          // Switch back to a playable character to let the user start immediately.
+          s._selectCard(CHAR_ORDER.indexOf(m.sel));
+        }
+      });
+    };
     const step = () => {
       if (!goal.isConnected) return;
+      if (pinned) return setTimeout(step, 6000);
       if (seq.length > 1) (k = (k + 1) % seq.length), show(seq[k]);
       setTimeout(step, seq[k].dur || 6000);
     };
@@ -273,11 +298,14 @@ export function showLobby() {
   // tap the hero: one of three drawn reaction clips, picked at random but never the same twice in a row
   q(".lb-hero", s).onclick = () => heroReact(s);
   const fresh = m.chars.filter((c) => !START_CHARS.includes(c) && !m.seenUnlock.includes(c));
-  if (fresh.length) setTimeout(() => showUnlock(fresh[0]), 900);
+  if (fresh.includes(unlocked)) showUnlock(unlocked);
+  else if (fresh.length) setTimeout(() => s.isConnected && showUnlock(fresh[0]), 900);
 }
 
 // ------------------------------------------------------------------ lobby hero: summon entrance + tap reactions
 let lastReact = -1;
+// Let the wrist turn twice before she opens her eyes and returns to idle.
+const FAN_CYCLE = [0,1,2,3,4,5,6,7,6,5,4,5,6,7,1,0];
 // lobby hero animation sheets (PixelLab): 256 px cells, one row per clip, 8 frames each
 const LB_CLIPS = ["idle", "wave", "joy", "cast"], LB_FPS = { idle: 6, wave: 10, joy: 10, cast: 10 };
 /** the hero on the island plays her idle loop; a reaction clip plays once, then back to idle. Every 6~11 s one
@@ -301,12 +329,20 @@ function heroAnim(s, id) {
     h.classList.add("anim");
     const frame = (now) => {
       if (h.__anim !== st || !cv.isConnected) return;
-      const fps = LB_FPS[st.clip], k = Math.floor(((now - st.t0) / 1000) * fps);
-      if (st.clip !== "idle" && k >= 8) (st.clip = "idle"), (st.t0 = now), (st.next = nextAuto(now));
-      else if (st.clip === "idle" && now >= st.next && !document.hidden && !h.dataset.busy) heroReact(s, false);
-      const f = st.clip === "idle" ? st.seq[k % st.seq.length] : Math.min(7, k), row = LB_CLIPS.indexOf(st.clip), key = row * 8 + f;
+      if (st.clip === "idle" && now >= st.next && !document.hidden && !h.dataset.busy) heroReact(s, false);
+      const fan = id === "qwen" && st.clip === "wave";
+      const fps = fan ? 13 : LB_FPS[st.clip];
+      let k = Math.max(0, Math.floor(((now - st.t0) / 1000) * fps));
+      if (st.clip !== "idle" && k >= (fan ? FAN_CYCLE.length : 8)) {
+        st.clip = "idle";
+        st.t0 = now;
+        st.next = nextAuto(now);
+        k = 0;
+      }
+      const f = st.clip === "idle" ? st.seq[k % st.seq.length] : fan ? FAN_CYCLE[k] : k;
+      const row = LB_CLIPS.indexOf(st.clip), key = row * 8 + f;
       requestAnimationFrame(frame);
-      if (key === st.last) return; // the canvas only changes 6-10 times a second
+      if (key === st.last) return;
       st.last = key;
       g.clearRect(0, 0, 256, 256);
       g.imageSmoothingEnabled = false;
@@ -368,48 +404,31 @@ function heroReact(s, loud = true) {
 }
 
 function renderRoster(s) {
-  const m = load(), r = q(".lb-roster", s);
-  r.innerHTML = "";
-  CHAR_ORDER.forEach((id, i) => {
+  const m = load(), root = q(".lb-roster", s);
+  const cards = CHAR_ORDER.map(id => {
     const c = CHARS[id], open = m.chars.includes(id);
-    const d = el("div", "rcard" + (m.sel === id ? " sel" : "") + (open ? "" : " locked"));
+    const d = el("button", "rcard" + (open ? "" : " locked"));
+    d.dataset.cid = id;
     d.style.background = `linear-gradient(180deg, ${c.color}, #2a2470)`;
-    d.style.animationDelay = 0.55 + i * 0.06 + "s";
-    d.innerHTML = `<img src="assets/portrait_${id}.png" alt=""><img class="el-ico" src="${iconURL("elem_" + c.elem, 2)}" alt="${ELEM[c.elem].name}">`;
-    d.title = c.short; // the name is shown big in the middle of the lobby
+    d.innerHTML = `<img src="assets/portrait_${id}.png" alt=""><img class="el-ico" src="${iconURL("elem_" + c.elem, 2)}" alt="">`;
+    d.title = c.short;
     if (!open) {
-      const u = UNLOCKS[id], pr = unlockProgress(id);
-      d.insertAdjacentHTML("beforeend", `<div class="lock o1"><div class="ic">🔒</div><div class="bar"><i style="width:${Math.round(pr * 100)}%"></i></div></div>`);
-      d.title = u.text;
+      d.title += " · " + UNLOCKS[id].text;
+      d.insertAdjacentHTML("beforeend", `<div class="lock o1"><div class="ic">🔒</div><div class="bar"><i style="width:${Math.round(unlockProgress(id) * 100)}%"></i></div></div>`);
     }
-    d.onclick = () => {
-      sfx("click");
-      if (open && m.sel !== id) {
-        m.sel = id;
-        save();
-      }
-      r.querySelectorAll(".rcard").forEach((n, k) => n.classList.toggle("sel", CHAR_ORDER[k] === id && open));
-      renderHero(s, id, true);
-    };
-    r.appendChild(d);
+    d.setAttribute("aria-label", d.title);
+    return d;
   });
-  // characters in the works: placeholder cards after the last girl (the roster scrolls sideways to them)
-  for (const name of SOON_CHARS) {
-    const d = el("div", "rcard soon", `<div class="rq outline">?</div><div class="nm o1">${name}</div>`);
-    d.title = name + " · 筹备中";
-    d.onclick = () => (sfx("click"), toast(`${name} · 新角色筹备中，敬请期待`));
-    r.appendChild(d);
-  }
-  // Keep the selected card visible when returning with a later roster entry.
-  requestAnimationFrame(() => {
-    const selected = r.querySelector(".rcard.sel");
-    if (!selected || !r.isConnected) return;
-    const box = r.getBoundingClientRect(), card = selected.getBoundingClientRect();
-    if (card.bottom > box.bottom) r.scrollTop += card.bottom - box.bottom + 6;
-    if (card.right > box.right) r.scrollLeft += card.right - box.right + 5;
+  root.replaceChildren(...cards);
+  s._selectCard = attachRoster(root, cards, CHAR_ORDER.indexOf(m.sel), index => {
+    const id = CHAR_ORDER[index];
+    if (m.chars.includes(id)) {
+      m.sel = id;
+      save();
+    }
+    renderHero(s, id, true);
   });
 }
-const SOON_CHARS = ["双子星"];
 
 function bar(label, v, max, col) {
   const pct = Math.max(6, Math.min(100, (v / max) * 100));
@@ -478,6 +497,7 @@ function renderHero(s, id, swap) {
   q(".li-more", info).onclick = () => (sfx("click"), showCharDetail(id));
   info.querySelector(".li-skills").onclick = () => (sfx("click"), showCharDetail(id));
   q(".li-kit", info).onclick = () => (sfx("click"), showLoadout(id, () => renderHero(s, id, false)));
+  s._showUnlockGoal(id);
   updatePlay(s, id);
 }
 
@@ -1061,7 +1081,7 @@ function showPool() {
 /** SSR 兑换卡 (bought in 梦境工坊 with 星砂): same card grid as the pool; tap → effect preview with the 兑换 button */
 export function showExchange(after) {
   const m = load(), ms = mineState();
-  const stash={...STASH_ITEM,desc:"消耗1张兑换卡，获得1积攒点；可用于兑换梦境宠物。",exchangeStash:true};
+  const stash={...STASH_ITEM,desc:"消耗1张兑换卡，获得1积攒点；可兑换角色、宠物道具和称号。",exchangeStash:true};
   const list = [...GACHA.pool.filter((it) => it.r === "SSR"),stash];
   const md = el("div", "modal pool-modal ex-modal");
   const full = it => !it.exchangeStash && (m.talents[it.id] || 0) >= it.max;
@@ -1440,28 +1460,46 @@ const STASH_ROWS = [
 const STASH_TITLES = () => TITLE_ORDER.filter((id) => TITLES[id].stash).map((id) => [`title_${id}`, TITLE_RARITY[TITLES[id].r].name, TITLES[id].name, TITLES[id].fxText, TITLES[id].stash, null, id]);
 function showStash() {
   const m = load(), n = m.stash || 0, own = titleState().own;
-  const rows = [...STASH_ROWS, ...STASH_TITLES()];
+  const rows = [
+    ["char_qwen", "角色", CHARS.qwen.name, CHARS.qwen.title + " · 永久解锁", UNLOCKS.qwen.need, null, null, "qwen"],
+    ...STASH_ROWS, ...STASH_TITLES()
+  ];
   const md = el("div", "modal stash-md");
   const ico = (kind, r, tid) => (kind ? `<canvas class="st-egg" data-k="${kind}"></canvas>` : tid ? `<span class="st-ttl">${titleHTML(tid)}</span>` : `<i class="st-ico ${r.toLowerCase()}"></i>`);
   md.innerHTML = `<div class="panel stash-p"><h2 class="outline">积攒兑换</h2>
-    <div class="st-sub o1">${ssrDone() ? "SSR 收齐后每抽到 1 张 SSR 积攒 1 点" : `<b class="st-prog">SSR 收集 ${ssrOwned()}，收齐后开始积攒</b>`} · 当前 <b class="st-n">${n}</b> 点 · 宠物蛋与道具进宠物仓库，称号在称号面板佩戴</div>
-    <div class="st-list">${rows.map(([what, r, name, desc, cost, kind, tid]) => `<div class="st-it ${tid ? "ttl-row" : r.toLowerCase()}" data-w="${what}">${tid ? "" : `<div class="st-r o1">${r}</div>`}${ico(kind, r, tid)}<div class="st-tx"><b class="outline">${tid ? "" : name}</b><span>${desc}</span></div><button class="btn small st-go"><span>${tid && own[tid] ? "已拥有" : "兑换"}</span><small>积攒 ${cost}</small></button></div>`).join("")}</div></div>`;
+    <div class="st-sub o1">${ssrDone() ? "SSR 收齐后每抽到 1 张 SSR 积攒 1 点" : `<b class="st-prog">SSR 收集 ${ssrOwned()}，收齐后开始积攒</b>`} · 当前 <b class="st-n">${n}</b> 点 · 兑换卡也可换 1 点</div>
+    <div class="st-list">${rows.map(([what, r, name, desc, cost, kind, tid, cid]) => `<div class="st-it ${tid ? "ttl-row" : r.toLowerCase()}" data-w="${what}">${tid ? "" : `<div class="st-r o1">${r}</div>`}${cid ? `<img class="st-hero" src="assets/head_${cid}.png" alt="">` : ico(kind, r, tid)}<div class="st-tx"><b class="outline">${tid ? "" : name}</b><span>${desc}</span></div><button class="btn small st-go"><span>${tid && own[tid] ? "已拥有" : "兑换"}</span><small>积攒 ${cost}</small></button></div>`).join("")}</div></div>`;
   md.onclick = (e) => e.target === md && md.remove();
   md.querySelectorAll(".st-egg").forEach((c) => drawEgg(c, 0, c.dataset.k));
   const rowOf = (w) => rows.find((r) => r[0] === w);
   const sync = () => md.querySelectorAll(".st-it").forEach((it) => {
     const r = rowOf(it.dataset.w), b = it.querySelector("button");
-    b.disabled = (load().stash || 0) < r[4] || (r[6] && titleState().own[r[6]]);
-    if (r[6] && titleState().own[r[6]]) b.querySelector("span").textContent = "已拥有";
+    const owned = (r[6] && titleState().own[r[6]]) || (r[7] && m.chars.includes(r[7]));
+    b.disabled = (m.stash || 0) < r[4] || !!owned;
+    if (owned) b.querySelector("span").textContent = "已拥有";
   });
   md.querySelectorAll(".st-it").forEach((it) => (it.querySelector("button").onclick = () => {
     const row = rowOf(it.dataset.w), tid = row[6];
+    if (row[7]) {
+      const result = redeemCharacter(row[7]);
+      if (!result.ok) return toast(result.reason);
+      showLobby(row[7]);
+      return;
+    }
     const res = stashExchange(it.dataset.w, tid ? { ...TITLES[tid], owned: !!titleState().own[tid] } : null);
     if (!res.ok) return toast(res.reason);
     if (tid) grantTitle(tid);
     sfx("ssr");
     toast(tid ? `获得${res.name}，在称号面板佩戴` : `获得${res.name}，在宠物仓库使用`);
     md.querySelector(".st-n").textContent = load().stash || 0;
+    const bar = q(".stashbar", uiRoot());
+    if (bar) bar.innerHTML = stashBarContent(m.stash);
+    const lobby = q(".lobby.lb", uiRoot());
+    if (lobby) {
+      lobby._showUnlockGoal(lobby.dataset.cid);
+      const fill = q('.rcard[data-cid="qwen"] .bar i', lobby);
+      if (fill) fill.style.width = Math.round(unlockProgress("qwen") * 100) + "%";
+    }
     sync();
   }));
   sync();

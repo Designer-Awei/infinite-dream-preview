@@ -105,7 +105,7 @@ export const CHARS = {
     lore: "亲切活泼，善于发现队友的需要，是队伍中的日常补给担当。",
   },
   qwen: {
-    name: "九千问", short: "九千问", title: "开源执扇人", role: "回旋射手 / 分路合击", elem: "ink", color: "#868aff",
+    name: "九千问", short: "九千问", title: "开源传奇", role: "回旋射手 / 分路合击", elem: "ink", color: "#868aff",
     hp: 5, shield: 4, speed: 115,
     atk: { name: "问路回锋", dmg: 4, rate: 2.4, spd: 310, range: 220, size: 6, desc: "掷出贯穿月刃，去程造成4点伤害，回程造成3点。移动可改变回刃路线。" },
     passive: "开源共笔｜接回命中过敌人的回刃，获得1枚金羽。最多3枚，每枚为大招增加一把小扇。",
@@ -124,14 +124,15 @@ export const CHARS = {
   },
 };
 export const CHAR_ORDER = ["deepseek", "gpt", "grok", "claude", "doubao", "glm", "qwen"];
-export const START_CHARS = ["deepseek", "gpt", "qwen"];
+export const START_CHARS = ["deepseek", "gpt"];
 
 // unlock conditions (checked against meta stats)
 export const UNLOCKS = {
+  qwen: { text: "用 20 积攒点兑换", exchange: true, need: 20 },
   grok: { text: "累计击败 120 个敌人", stat: "kills", need: 120 },
   doubao: { text: "累计抽卡 10 次", stat: "pulls", need: 10 },
   claude: { text: "累计触发 40 次元素反应", stat: "reactions", need: 40 },
-  glm: { text: "击败首领【幻觉之眼】", stat: "bossKills", need: 1 },
+  glm: { text: "击败首领【幻觉之眼】", stat: "bossKills", need: 1, map: "grass" },
 };
 
 // ---------------------------------------------------------------- enemies

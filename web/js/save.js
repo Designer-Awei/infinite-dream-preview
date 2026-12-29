@@ -47,6 +47,13 @@ export function load() {
   }
   // the starters are always owned (they have no unlock condition)
   if (Array.isArray(mem.chars) && START_CHARS.some((id) => !mem.chars.includes(id))) mem.chars = [...new Set([...START_CHARS, ...mem.chars])];
+  // The previous preview inserted qwen into every save as a free starter.
+  // End that trial without touching XP, equipment, cores or suspended runs.
+  if (mem.chars.includes("qwen") && !mem.redeemedChars?.qwen) {
+    mem.chars = mem.chars.filter(id => id !== "qwen");
+    if (mem.sel === "qwen") mem.sel = START_CHARS[0];
+    save();
+  }
   if (!mem.name) {
     mem.name = "玩家" + Math.floor(1000 + Math.random() * 9000);
     save();
@@ -108,7 +115,7 @@ export function checkUnlocks() {
   for (const id of CHAR_ORDER) {
     if (m.chars.includes(id)) continue;
     const u = UNLOCKS[id];
-    if (u && (m.stats[u.stat] || 0) >= u.need) {
+    if (u?.stat && (m.stats[u.stat] || 0) >= u.need) {
       m.chars.push(id);
       out.push(id);
     }
@@ -118,8 +125,21 @@ export function checkUnlocks() {
 }
 export function unlockProgress(id) {
   const u = UNLOCKS[id];
-  if (!u) return 1;
+  if (!u || load().chars.includes(id)) return 1;
+  if (u.exchange) return Math.min(1, (load().stash || 0) / u.need);
   return Math.min(1, (load().stats[u.stat] || 0) / u.need);
+}
+
+export function redeemCharacter(id) {
+  const m = load(), rule = UNLOCKS[id];
+  if (!rule?.exchange || m.chars.includes(id)) return {ok:false, reason:"不可重复兑换"};
+  if (!Number.isFinite(m.stash) || m.stash < rule.need) return {ok:false, reason:"积攒点不足"};
+  m.stash -= rule.need;
+  (m.redeemedChars ??= {})[id] = true;
+  m.chars.push(id);
+  m.sel = id;
+  save();
+  return {ok:true};
 }
 
 /** what an SSR pull gives once every SSR is maxed */

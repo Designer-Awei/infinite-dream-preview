@@ -21,7 +21,7 @@ try {
  const cases=baseline?[['deepseek',804,360,3],['claude',804,360,3]]:heroes.map(id=>[id,804,360,3]).concat([['deepseek',568,320,2],['gpt',844,390,3],['claude',1280,720,1],['deepseek',1920,1080,2],['doubao',804,360,3,true]]);
  for(const [cid,width,height,dpr,posterOnly] of cases) {
    omitSheet=posterOnly?cid:null;
-   const seed={name:'Title test',sel:cid,chars:heroes,seenUnlock:heroes,tutorialSeen:true,titles:{eq:'novice',own:{novice:1,slayer:1},seen:['novice','slayer']},sound:false,music:false,stats:{runs:1,kills:1000}};
+   const seed={name:'Title test',sel:cid,chars:heroes,redeemedChars:{qwen:true},seenUnlock:heroes,tutorialSeen:true,titles:{eq:'novice',own:{novice:1,slayer:1},seen:['novice','slayer']},sound:false,music:false,stats:{runs:1,kills:1000}};
    const source='localStorage.setItem("ai-girls-dungeon-v1",'+JSON.stringify(JSON.stringify(seed))+');window.__titleDraw=[];const orig=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(im,...v){if(this.canvas.classList?.contains("tc-cv")){window.__titleDraw.push({src:im.dataset?.atlas||im.src||"canvas",w:im.naturalWidth||im.width,h:im.naturalHeight||im.height,args:v,backing:[this.canvas.width,this.canvas.height],smooth:this.imageSmoothingEnabled});if(window.__titleDraw.length>800)window.__titleDraw.splice(0,200);}return orig.call(this,im,...v)}';
    const p=await session.page(url,{width,height,mobile:width<1000,source});await p.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile:width<1000});
    await p.wait('!!document.querySelector(".ttl-entry")');await p.evaluate('document.querySelector(".ttl-entry").click()');
