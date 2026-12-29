@@ -1,3 +1,4 @@
+raise SystemExit("Legacy partial atlas builder retired. Use tools/pack_hero_hd.py to merge approved native 192px frames.")
 # Build web/assets/girls_hd.png + girls_hd.json: 192px hero frames (k=2, drawn at the same world size as the 96px
 # atlas, twice the detail). Girls listed here override their row in girls.json; the rest keep the 96px frames.
 # usage: build_girls_hd.py <work dir with base/{front,back,side}_<cid>.png and out/<cid>/*.png> [clips.json]

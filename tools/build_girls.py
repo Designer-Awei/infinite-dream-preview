@@ -1,3 +1,4 @@
+raise SystemExit("Retired 96px builder; use tools/build_girls_hd.py (native 192px only).")
 # Build web/assets/girls.png + girls.json from the strict pixel base sprites and the PixelLab animation frames.
 # Layout: one row per girl, 96x96 cells: idle front, back, side | run-s x8 | run-e x8 | run-n x8 | dig-side | dig-down
 # Generated frames are snapped back to the girl's base palette where a base colour is close (keeps colours steady

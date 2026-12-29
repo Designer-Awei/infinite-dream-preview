@@ -1,15 +1,15 @@
 # Strict pixel art from the clean cuts: area-downscale on premultiplied colour, hard alpha, a small per-character
-# palette (k-means in Lab), dark 1px silhouette edge, stray-pixel cleanup. Output fits a 64x64 canvas (feet on row 61).
+# palette (k-means in Lab), dark 1px silhouette edge, stray-pixel cleanup. Output fits the native 192x192 canvas (feet on row 172).
 import numpy as np, json, sys
 from PIL import Image
 from scipy import ndimage
 from skimage import color
 from sklearn.cluster import KMeans
 NAMES = ['deepseek','grok','claude','gpt','doubao','glm']
-TH = int(sys.argv[1]) if len(sys.argv) > 1 else 56
-NCOL = int(sys.argv[2]) if len(sys.argv) > 2 else 28
+TH = int(sys.argv[1]) if len(sys.argv) > 1 else 128
+NCOL = int(sys.argv[2]) if len(sys.argv) > 2 else 64
 INK = np.array([26, 16, 32])
-CV, FOOT = 96, 86  # canvas and the row the feet stand on (room for running, digging and effects)
+CV, FOOT = 192, 172  # canvas and the row the feet stand on (room for running, digging and effects)
 def small(img, th):
     # one scale for every view and girl (the sheets share a scale): the tallest cut (502 px) becomes TH
     w, h = img.size; s = th / 502; tw = max(1, round(w * s)); th = max(1, round(h * s))

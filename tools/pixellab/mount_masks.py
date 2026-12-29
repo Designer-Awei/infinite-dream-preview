@@ -2,7 +2,7 @@
 
 A mounted frame is one generated picture of the girl riding her pet, so 异色 recolouring needs to know which pixels
 are the pet. Per (species, girl) pair:
-  1. colour models: the pet's own stage-3 follower frames vs the girl's sprite frames (girls.png / girls_hd.png),
+  1. colour models: the pet's own stage-3 follower frames vs the girl's sprite frames (girls_hd.png),
      5-bit RGB histograms; a pixel's evidence = log P(colour | pet) - log P(colour | girl);
   2. the evidence map is smoothed (Gaussian, sigma 2.5 px) so ambiguous colours (outlines, whites, a girl whose hair
      shares the pet's hue) follow their neighbourhood;
@@ -54,7 +54,7 @@ def pet_pixels(species):
 
 def girl_pixels(cid):
     px = []
-    for name in ["girls.json", "girls_hd.json"]:
+    for name in ["girls_hd.json"]:
         meta = json.loads((ASSETS / name).read_text())
         img = Image.open(ASSETS / name.replace(".json", ".png")).convert("RGBA")
         cw, ch = meta["cw"], meta["ch"] if "ch" in meta else meta["cw"]

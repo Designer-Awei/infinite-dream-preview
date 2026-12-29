@@ -1,3 +1,4 @@
+raise SystemExit("Historical 96px layered rider workflow retired. Use the current native 256px combined mounting recipes.")
 """Generate complete seated character poses from original girl sprites, then animate them."""
 import argparse,base64,hashlib,io,json,os,time
 from concurrent.futures import ThreadPoolExecutor

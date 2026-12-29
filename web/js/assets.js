@@ -1,5 +1,5 @@
 // Loads images and prepares the sprite canvases the renderer draws from.
-import { CHAR_ORDER, ELEM, CHARS, SPR_K } from "./data.js";
+import { CHAR_ORDER, ELEM, CHARS } from "./data.js";
 
 export const A = { girls: {}, critters: {}, portraits: {}, pets: null, mounts: {}, npc: null, ready: false };
 
@@ -54,12 +54,12 @@ function bounds(c) {
 
 export async function loadAll(progress = () => {}) {
   const base = "assets/";
-  const [gj0, gi0, cj, hj, hi] = await Promise.all([json(base + "girls.json"), img(base + "girls.png"), json(base + "critters/critters.json"),
-    json(base + "girls_hd.json").catch(() => null), img(base + "girls_hd.png").catch(() => null)]);
+  // Native 192px hero sprites for EVERY gameplay character; no 96px fallback.
+  const [gj, gi, cj] = await Promise.all([json(base + "girls_hd.json"), img(base + "girls_hd.png"), json(base + "critters/critters.json")]);
+  if (gj.cw !== 192 || gj.ch !== 192 || gj.k !== 2) throw new Error("Invalid native hero atlas");
   progress(0.3);
   for (const id of CHAR_ORDER) {
-    // 192px frames (k=2) override a girl's 96px row when girls_hd has her: same world size, twice the detail
-    const hd = hj && hi && hj.frames[id], gj = hd ? hj : gj0, gi = hd ? hi : gi0;
+    if (!gj.frames[id] || !gj.clips[id]) throw new Error("Missing native HD hero: " + id);
     const fr = gj.frames[id], views = {};
     for (const v of ["front", "back", "side"]) {
       const [x, y, w, h] = fr[v];
@@ -67,20 +67,21 @@ export async function loadAll(progress = () => {}) {
       if (v === "side") views.sideL = crop(gi, x, y, w, h, true);
     }
     const b = bounds(views.front);
-    const set = { w: gj.cw, h: gj.ch, foot: b.y1 + 1, top: b.y0, k: gj.k || SPR_K, views, white: {}, tint: {}, clips: {} };
+    const set = { w: gj.cw, h: gj.ch, foot: b.y1 + 1, top: b.y0, k: gj.k, views, white: {}, tint: {}, clips: {} };
     for (const v of ["front", "back", "side", "sideL"]) {
       set.white[v] = silhouette(views[v], "#ffffff");
       set.tint[v] = silhouette(views[v], ELEM[CHARS[id].elem].glow);
     }
     // animation clips (PixelLab frames): idle / run / attack in 3 directions (+ mirrored west)
     for (const [name, cells] of Object.entries((gj.clips && gj.clips[id]) || {})) {
-      const list = [], flip = [];
+      const list = [], flip = [], mirror = name.endsWith("_e");
       for (const [cx, cy] of cells) {
         list.push(crop(gi, cx, cy, gj.cw, gj.ch));
-        flip.push(crop(gi, cx, cy, gj.cw, gj.ch, true));
+        if (mirror) flip.push(crop(gi, cx, cy, gj.cw, gj.ch, true));
       }
       set.clips[name] = list;
-      set.clips[name + "L"] = flip;
+      // North/south mirrored clips are never consumed. Keep only the west-facing copies.
+      if (mirror) set.clips[name + "L"] = flip;
     }
     A.girls[id] = set;
   }

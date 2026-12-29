@@ -1,3 +1,4 @@
+raise SystemExit("Retired low-resolution hero cutter; use native 192px workflow in docs/rules/ASSETS.md.")
 # Cut the six AI girls out of the 3x2 design sheets, remove the blurred background,
 # and produce game sprites (~38px tall) plus larger portraits.
 import sys, numpy as np

@@ -1,0 +1,1049 @@
+{
+  "version": "2026-12-29",
+  "source_resolution": [
+    192,
+    192
+  ],
+  "world_size": [
+    96,
+    96
+  ],
+  "foot_anchor_world": 86,
+  "sources": [
+    "art/references/characters/sheets/ai-girls-front-3x2-v1.png",
+    "art/references/characters/sheets/ai-girls-side-right-3x2-v1.png",
+    "art/references/characters/sheets/ai-girls-back-3x2-v1.png"
+  ],
+  "method": "Crop clean original reference alpha, preserve old 2x alpha-bounds and foot position; native 192x192 RGB palette 64 plus subtle dark outline; animate-pixminimax with matching native first/last frames; select only clean verified frames; remove isolated alpha specks; copy original HD GPT cells pixel-for-pixel. No 96px source is upscaled as a production frame.",
+  "clips": {
+    "deepseek_idle_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "front view facing viewer. Blue wavy hair, whale fin ears, pale blue and white maid dress/apron, pale whale tail, blue eyes; preserve each exactly, tail flows subtly, no extra feet or fins. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 462367
+      },
+      "reference_sha256": "10d4162b595902c85eb1a116783f27d1729b1d75b1293e6c7d2012e06da6dda5",
+      "raw_sha256": "2f4e40fc61f3166dafacf81e3c2e160aaa29b0dcaf06b1124f4c16deff58a3ab",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Compared with actual 96 source and checked all nine source frames; native 192, preserved appearance, facing, scale and motion. Attack skips streak frame."
+    },
+    "deepseek_idle_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict right-facing side profile. Blue wavy hair, whale fin ears, pale blue and white maid dress/apron, pale whale tail, blue eyes; preserve each exactly, tail flows subtly, no extra feet or fins. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 522795
+      },
+      "reference_sha256": "2a6aece6e02e2360084f12e79f6b5c994aa6543b38f62110a811cc57b0b48140",
+      "raw_sha256": "dc9ba057bbcccd241ede06a499f414e587e714e2279e3580ee3147bddcbce71c",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Compared with actual 96 source and checked all nine source frames; native 192, preserved appearance, facing, scale and motion. Attack skips streak frame."
+    },
+    "deepseek_idle_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict rear view facing away; never turn or display face. Blue wavy hair, whale fin ears, pale blue and white maid dress/apron, pale whale tail, blue eyes; preserve each exactly, tail flows subtly, no extra feet or fins. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 651730
+      },
+      "reference_sha256": "4883339658865bba24d9b2be2df045499a1649502fc02a7e07fa0b225b1d9c0b",
+      "raw_sha256": "6e87c58e8a46dd108b418125b2ae50dbf627a5d319a5385b9043a6840e56a715",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Compared with actual 96 source and checked all nine source frames; native 192, preserved appearance, facing, scale and motion. Attack skips streak frame."
+    },
+    "deepseek_run_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "front view facing viewer. Blue wavy hair, whale fin ears, pale blue and white maid dress/apron, pale whale tail, blue eyes; preserve each exactly, tail flows subtly, no extra feet or fins. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 671300
+      },
+      "reference_sha256": "10d4162b595902c85eb1a116783f27d1729b1d75b1293e6c7d2012e06da6dda5",
+      "raw_sha256": "eb4d445d7988b038c006c262303272ae78166cb9d8e7e69ed859235391f53872",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "Compared with actual 96 source and checked all nine source frames; native 192, preserved appearance, facing, scale and motion. Attack skips streak frame."
+    },
+    "deepseek_run_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict right-facing side profile. Blue wavy hair, whale fin ears, pale blue and white maid dress/apron, pale whale tail, blue eyes; preserve each exactly, tail flows subtly, no extra feet or fins. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 337894
+      },
+      "reference_sha256": "2a6aece6e02e2360084f12e79f6b5c994aa6543b38f62110a811cc57b0b48140",
+      "raw_sha256": "a532b5786354577864c0069a44020df2c1da48ed7d7bdd76a41207825ce174a1",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "Compared with actual 96 source and checked all nine source frames; native 192, preserved appearance, facing, scale and motion. Attack skips streak frame."
+    },
+    "deepseek_run_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict rear view facing away; never turn or display face. Blue wavy hair, whale fin ears, pale blue and white maid dress/apron, pale whale tail, blue eyes; preserve each exactly, tail flows subtly, no extra feet or fins. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 657768
+      },
+      "reference_sha256": "4883339658865bba24d9b2be2df045499a1649502fc02a7e07fa0b225b1d9c0b",
+      "raw_sha256": "9b73f25efede28d627ccc3397d3b2deb1067a0d3463585b00e5554a3001d20fe",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "Compared with actual 96 source and checked all nine source frames; native 192, preserved appearance, facing, scale and motion. Attack skips streak frame."
+    },
+    "deepseek_atk_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "No glowing, no projectiles, no magic circles, no particles, no speed lines, no color trail. Only body and original hands/props move. front view facing viewer. Blue wavy hair, whale fin ears, pale blue and white maid dress/apron, pale whale tail, blue eyes; preserve each exactly, tail flows subtly, no extra feet or fins. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 532994
+      },
+      "reference_sha256": "10d4162b595902c85eb1a116783f27d1729b1d75b1293e6c7d2012e06da6dda5",
+      "raw_sha256": "44935d7a43400b77c24aa84dbe2205c8ede9e321611ee1f2eac4558cee4a8474",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        7
+      ],
+      "review": "Compared with actual 96 source and checked all nine source frames; native 192, preserved appearance, facing, scale and motion. Attack skips streak frame."
+    },
+    "deepseek_atk_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "No glowing, no projectiles, no magic circles, no particles, no speed lines, no color trail. Only body and original hands/props move. strict right-facing side profile. Blue wavy hair, whale fin ears, pale blue and white maid dress/apron, pale whale tail, blue eyes; preserve each exactly, tail flows subtly, no extra feet or fins. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 431233
+      },
+      "reference_sha256": "2a6aece6e02e2360084f12e79f6b5c994aa6543b38f62110a811cc57b0b48140",
+      "raw_sha256": "e0d98774c20e458e591adad234630647219eca07c2b3779cf09b98db46f69269",
+      "indices": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        7
+      ],
+      "review": "Compared with actual 96 source and checked all nine source frames; native 192, preserved appearance, facing, scale and motion. Attack skips streak frame."
+    },
+    "deepseek_atk_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "BACK VIEW only; face is NEVER visible. Camera locked behind character, head and torso remain facing AWAY for EVERY FRAME. Only forearms and cloth/hair tips move; extend arms upward/forward away from camera and retract, a small casting gesture in place. DO NOT TURN the body or head; do not show the face. Absolutely NO visual effects: no light, projectiles, sparkle, aura, particles, streaks, motion blur or shadows. strict rear view facing away; never turn or display face. Blue wavy hair, whale fin ears, pale blue and white maid dress/apron, pale whale tail, blue eyes; preserve each exactly, tail flows subtly, no extra feet or fins. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 652173
+      },
+      "reference_sha256": "4883339658865bba24d9b2be2df045499a1649502fc02a7e07fa0b225b1d9c0b",
+      "raw_sha256": "adbff2353ed69a6c01d7d36f9016980bb39d851b7e894fc7fb509f3d1a26b3fe",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        2,
+        1
+      ],
+      "review": "Only rear-facing clean first half of R2 retained and reversed to return; original rear cast was subtle and no visible face or particle."
+    },
+    "grok_idle_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "front view facing viewer. Pale blonde twin curled ponytails, large black ribbon bows, black Gothic dress, black boots and original face. Preserve exact original hands and dress; do not invent weapons or muzzle flash. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 686323
+      },
+      "reference_sha256": "2b69bb022bb39c4936a5bd17a0c3d474fe5838fa945b8b00134abd6dc5d2547f",
+      "raw_sha256": "b41729102d40a729cd55a0948b329070ae9e68c55cb4a7dbaa7cef75a5fab0a1",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Verified identity and high-res motion compared to original; chosen frames avoid extraneous effects."
+    },
+    "grok_idle_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict right-facing side profile. Pale blonde twin curled ponytails, large black ribbon bows, black Gothic dress, black boots and original face. Preserve exact original hands and dress; do not invent weapons or muzzle flash. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 622410
+      },
+      "reference_sha256": "328ed2744c4245b9090ec92e4634c2cb80a677bbf5187bafed4d1524e8ca710d",
+      "raw_sha256": "3d75be572f72475a338194138f1d95f7be87e60c4a484c3f2e4fe10a9f09980e",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Verified identity and high-res motion compared to original; chosen frames avoid extraneous effects."
+    },
+    "grok_idle_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict rear view facing away; never turn or display face. Pale blonde twin curled ponytails, large black ribbon bows, black Gothic dress, black boots and original face. Preserve exact original hands and dress; do not invent weapons or muzzle flash. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 268804
+      },
+      "reference_sha256": "a4c4616c65feb3df818907f39c055ee3ba7e0173da1d088ba89e24ab2ab0ab7c",
+      "raw_sha256": "9e9c1018b364f10c549f6d45c0186043e43a7478b90479ec64e029c9cb5c7a78",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Verified identity and high-res motion compared to original; chosen frames avoid extraneous effects."
+    },
+    "grok_run_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict right-facing side profile. Pale blonde twin curled ponytails, large black ribbon bows, black Gothic dress, black boots and original face. Preserve exact original hands and dress; do not invent weapons or muzzle flash. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 719008
+      },
+      "reference_sha256": "328ed2744c4245b9090ec92e4634c2cb80a677bbf5187bafed4d1524e8ca710d",
+      "raw_sha256": "3769c0861f0c5cc60a87d34f5e17b4c517e4b01318ae22134e77a9ce238a2077",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "Verified identity and high-res motion compared to original; chosen frames avoid extraneous effects."
+    },
+    "grok_atk_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "No glowing, no projectiles, no magic circles, no particles, no speed lines, no color trail. Only body and original hands/props move. strict right-facing side profile. Pale blonde twin curled ponytails, large black ribbon bows, black Gothic dress, black boots and original face. Preserve exact original hands and dress; do not invent weapons or muzzle flash. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 389918
+      },
+      "reference_sha256": "328ed2744c4245b9090ec92e4634c2cb80a677bbf5187bafed4d1524e8ca710d",
+      "raw_sha256": "75015384cbc1f1939db98c467a5e8435b7cac57046fb846c9c46ed27ea5e271d",
+      "indices": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        7
+      ],
+      "review": "Verified identity and high-res motion compared to original; chosen frames avoid extraneous effects."
+    },
+    "grok_atk_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "BACK VIEW only; face is NEVER visible. Camera locked behind character, head and torso remain facing AWAY for EVERY FRAME. Only forearms and cloth/hair tips move; extend arms upward/forward away from camera and retract, a small casting gesture in place. DO NOT TURN the body or head; do not show the face. Absolutely NO visual effects: no light, projectiles, sparkle, aura, particles, streaks, motion blur or shadows. strict rear view facing away; never turn or display face. Pale blonde twin curled ponytails, large black ribbon bows, black Gothic dress, black boots and original face. Preserve exact original hands and dress; do not invent weapons or muzzle flash. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 701257
+      },
+      "reference_sha256": "a4c4616c65feb3df818907f39c055ee3ba7e0173da1d088ba89e24ab2ab0ab7c",
+      "raw_sha256": "7d58bfe195d4b3f98b2766af7c48f1b0ecb6a3428346f6710eaaa90964c81e9d",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        7
+      ],
+      "review": "Verified identity and high-res motion compared to original; chosen frames avoid extraneous effects."
+    },
+    "grok_run_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "Feet stay hip-width apart, NEVER cross or overlap, each shoe stays on its own side of centerline. March in place: raise one knee vertically, lower to ground, raise the other; feet maintain same horizontal separation throughout, no knees knocking together and no rotation. Two distinct opposite steps, one foot stays planted at y=172. front view facing viewer. Pale blonde twin curled ponytails, large black ribbon bows, black Gothic dress, black boots and original face. Preserve exact original hands and dress; do not invent weapons or muzzle flash. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 746977
+      },
+      "reference_sha256": "2b69bb022bb39c4936a5bd17a0c3d474fe5838fa945b8b00134abd6dc5d2547f",
+      "raw_sha256": "6e8985eb77fdada650e6ae5a35a5a34a859ef02a1fcc36ed938771d0c4bfb5e1",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "R2 checked frame by frame. Distinct left/right raised knee/foot, weight alternates, steadier centerline, preserved costume and native art."
+    },
+    "grok_run_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "Feet stay hip-width apart, NEVER cross or overlap, each shoe stays on its own side of centerline. March in place: raise one knee vertically, lower to ground, raise the other; feet maintain same horizontal separation throughout, no knees knocking together and no rotation. Two distinct opposite steps, one foot stays planted at y=172. strict rear view facing away; never turn or display face. Pale blonde twin curled ponytails, large black ribbon bows, black Gothic dress, black boots and original face. Preserve exact original hands and dress; do not invent weapons or muzzle flash. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 781321
+      },
+      "reference_sha256": "a4c4616c65feb3df818907f39c055ee3ba7e0173da1d088ba89e24ab2ab0ab7c",
+      "raw_sha256": "0181b227112115fe83cc247bd3b8cbaa5d5004a0d7a2cc7e7b8c7434b51196f8",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "R2 checked frame by frame. Distinct left/right raised knee/foot, weight alternates, steadier centerline, preserved costume and native art."
+    },
+    "grok_atk_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "Front facing blonde twin ponytail girl in black Gothic skirt, same original image and pose, small symmetrical cheerful motion. Both hands travel from beside waist to shoulder height with elbows softly bent, eyes briefly close, then both arms lower to their original positions. Feet planted and body centered, hair tips softly bounce. Fixed orthographic view, plain transparent background, unchanged face, hair bows, dress and boots, crisp detailed pixel art. One short full-body loop like a restrained greeting. No new objects or background.",
+        "seed": 213415
+      },
+      "reference_sha256": "2b69bb022bb39c4936a5bd17a0c3d474fe5838fa945b8b00134abd6dc5d2547f",
+      "raw_sha256": "a0a7ab3f23c7b81af6c7759bb0378751592156b2db341ef771ca04e82626cdd1",
+      "indices": [
+        0,
+        1,
+        2,
+        4,
+        6,
+        7
+      ],
+      "review": "R3 matches original symmetric hand raise, natural eyes closing, body/feet planted, neither effects nor invented prop."
+    },
+    "claude_idle_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "front view facing viewer. Long vivid orange hair with flower ornament, black-orange-white dress and original brown book held close to the chest. Keep exact book/grip, no loose papers. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 842737
+      },
+      "reference_sha256": "e5c4451226d492b2a917f77cac00bd0feb0d33edc5e12f9f036059646685c237",
+      "raw_sha256": "2d68b89081f920ab36b9b9f2e279566b7736a8132d1c60cce4ac93a3a840be54",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Verified three-direction idle/run; clear book, hair and costume, subtle motion, alternating feet."
+    },
+    "claude_idle_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict right-facing side profile. Long vivid orange hair with flower ornament, black-orange-white dress and original brown book held close to the chest. Keep exact book/grip, no loose papers. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 643807
+      },
+      "reference_sha256": "857dc5ea30604d4389105951ad4f2d6895e10d12facab012043e1e627d3dee20",
+      "raw_sha256": "3af6fdcf997a07a62f332cbfec222b8be5e8cd4ef9720b2e27265b336d223fe4",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Verified three-direction idle/run; clear book, hair and costume, subtle motion, alternating feet."
+    },
+    "claude_idle_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict rear view facing away; never turn or display face. Long vivid orange hair with flower ornament, black-orange-white dress and original brown book held close to the chest. Keep exact book/grip, no loose papers. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 896329
+      },
+      "reference_sha256": "2835128b2d24dcdbee11c689016f248125babece4ff998a1ddbd1df0d25c1201",
+      "raw_sha256": "309c81c22980b5a480f375bb3f4fd84665e0c289fffe818c57cb579702ca9364",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Verified three-direction idle/run; clear book, hair and costume, subtle motion, alternating feet."
+    },
+    "claude_run_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "front view facing viewer. Long vivid orange hair with flower ornament, black-orange-white dress and original brown book held close to the chest. Keep exact book/grip, no loose papers. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Keep book/grip if present stable; no dropping or page flying. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 355520
+      },
+      "reference_sha256": "e5c4451226d492b2a917f77cac00bd0feb0d33edc5e12f9f036059646685c237",
+      "raw_sha256": "6dc5f8abefd63f93563835de658ced5ea913cd0d54644a1a5a0dd566b2b6c456",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "Verified three-direction idle/run; clear book, hair and costume, subtle motion, alternating feet."
+    },
+    "claude_run_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict right-facing side profile. Long vivid orange hair with flower ornament, black-orange-white dress and original brown book held close to the chest. Keep exact book/grip, no loose papers. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Keep book/grip if present stable; no dropping or page flying. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 958680
+      },
+      "reference_sha256": "857dc5ea30604d4389105951ad4f2d6895e10d12facab012043e1e627d3dee20",
+      "raw_sha256": "6d18b5d0bdbcdb1b7024dc6f99a21f072792a37991515f04b58ea5dcf4846b80",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "Verified three-direction idle/run; clear book, hair and costume, subtle motion, alternating feet."
+    },
+    "claude_run_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict rear view facing away; never turn or display face. Long vivid orange hair with flower ornament, black-orange-white dress and original brown book held close to the chest. Keep exact book/grip, no loose papers. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Keep book/grip if present stable; no dropping or page flying. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 878283
+      },
+      "reference_sha256": "2835128b2d24dcdbee11c689016f248125babece4ff998a1ddbd1df0d25c1201",
+      "raw_sha256": "36e000cd4291791b3e3cc9e89f1c2faa5d22fee37cee5e85027ab92835ef972a",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "Verified three-direction idle/run; clear book, hair and costume, subtle motion, alternating feet."
+    },
+    "claude_atk_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "Book NEVER moves from the original hand, never opens, never disappears; her other hand raises slightly for a restrained cast, no sweeping action. Head, shoulders and hips stay facing precisely the original direction. Simple small free-hand gesture, elbows and book close to torso, then recover. Do NOT draw any effects or trails. No glowing, no projectiles, no magic circles, no particles, no speed lines, no color trail. Only body and original hands/props move. front view facing viewer. Long vivid orange hair with flower ornament, black-orange-white dress and original brown book held close to the chest. Keep exact book/grip, no loose papers. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 675627
+      },
+      "reference_sha256": "e5c4451226d492b2a917f77cac00bd0feb0d33edc5e12f9f036059646685c237",
+      "raw_sha256": "a1b4ff387966a4fd93a38116e7e0c5ce2054120148b251704f3c6f6e484bfea2",
+      "indices": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        7
+      ],
+      "review": "R2 visual comparison passed: original identity, pose/direction and source detail preserved. Selected only clean frames without effects, book retained where visible."
+    },
+    "claude_atk_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "Book NEVER moves from the original hand, never opens, never disappears; her other hand raises slightly for a restrained cast, no sweeping action. Head, shoulders and hips stay facing precisely the original direction. Simple small free-hand gesture, elbows and book close to torso, then recover. Do NOT draw any effects or trails. No glowing, no projectiles, no magic circles, no particles, no speed lines, no color trail. Only body and original hands/props move. strict right-facing side profile. Long vivid orange hair with flower ornament, black-orange-white dress and original brown book held close to the chest. Keep exact book/grip, no loose papers. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 305769
+      },
+      "reference_sha256": "857dc5ea30604d4389105951ad4f2d6895e10d12facab012043e1e627d3dee20",
+      "raw_sha256": "207207144f8ba21b140684c52fd7f561adb6c681f7150d8dd1039eda51be6e90",
+      "indices": [
+        0,
+        4,
+        7
+      ],
+      "review": "R2 visual comparison passed: original identity, pose/direction and source detail preserved. Selected only clean frames without effects, book retained where visible."
+    },
+    "claude_atk_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "Book NEVER moves from the original hand, never opens, never disappears; her other hand raises slightly for a restrained cast, no sweeping action. Head, shoulders and hips stay facing precisely the original direction. Simple small free-hand gesture, elbows and book close to torso, then recover. Do NOT draw any effects or trails. BACK VIEW only; face is NEVER visible. Camera locked behind character, head and torso remain facing AWAY for EVERY FRAME. Only forearms and cloth/hair tips move; extend arms upward/forward away from camera and retract, a small casting gesture in place. DO NOT TURN the body or head; do not show the face. Absolutely NO visual effects: no light, projectiles, sparkle, aura, particles, streaks, motion blur or shadows. strict rear view facing away; never turn or display face. Long vivid orange hair with flower ornament, black-orange-white dress and original brown book held close to the chest. Keep exact book/grip, no loose papers. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 360358
+      },
+      "reference_sha256": "2835128b2d24dcdbee11c689016f248125babece4ff998a1ddbd1df0d25c1201",
+      "raw_sha256": "6faf9f12d58af9aa4c00ae4957e1eb2b40b4cee20780cdae1beb51f715752836",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        2,
+        1
+      ],
+      "review": "R2 visual comparison passed: original identity, pose/direction and source detail preserved. Selected only clean frames without effects, book retained where visible."
+    },
+    "doubao_idle_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "front view facing viewer. Brown short bob, black short-sleeve top, white skirt, black shoes and exact compact proportions; no hat, no invented prop. Hands preserve original shape. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 411051
+      },
+      "reference_sha256": "3241d1afd580f0fbe379f241e45e883120cad3142140c28aa68bac68f92c193a",
+      "raw_sha256": "f0ac9707e2c69b38371561ff33144c6e1c744d2cea38101a3c57eaaba1b3e04c",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Verified against original, clear bob haircut and costume; chosen attack frames no effects."
+    },
+    "doubao_idle_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict right-facing side profile. Brown short bob, black short-sleeve top, white skirt, black shoes and exact compact proportions; no hat, no invented prop. Hands preserve original shape. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 258472
+      },
+      "reference_sha256": "853a9f74c1c75432fd120a27a9a3101d0b8c7f0dade7e066a6f0a6e422730830",
+      "raw_sha256": "9bf2ba739265263c6f5ed6dd084ee5012e6ebf654c6fd1471ef01c46b5a97c9d",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Verified against original, clear bob haircut and costume; chosen attack frames no effects."
+    },
+    "doubao_idle_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict rear view facing away; never turn or display face. Brown short bob, black short-sleeve top, white skirt, black shoes and exact compact proportions; no hat, no invented prop. Hands preserve original shape. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 565828
+      },
+      "reference_sha256": "21298cbbf587df9afdc45e61a770bf3a40bba272c98018129091afb2a2e5da0e",
+      "raw_sha256": "381f15953efe3e032d77088e50e133eb187a9d894e9db85c710de67120a6a27a",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Verified against original, clear bob haircut and costume; chosen attack frames no effects."
+    },
+    "doubao_run_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict right-facing side profile. Brown short bob, black short-sleeve top, white skirt, black shoes and exact compact proportions; no hat, no invented prop. Hands preserve original shape. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 577643
+      },
+      "reference_sha256": "853a9f74c1c75432fd120a27a9a3101d0b8c7f0dade7e066a6f0a6e422730830",
+      "raw_sha256": "d3a5d11b7c47479d5617d95c59ac711d3987cf330d3280de23b0383bb43a84f9",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "Verified against original, clear bob haircut and costume; chosen attack frames no effects."
+    },
+    "doubao_atk_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "No glowing, no projectiles, no magic circles, no particles, no speed lines, no color trail. Only body and original hands/props move. strict right-facing side profile. Brown short bob, black short-sleeve top, white skirt, black shoes and exact compact proportions; no hat, no invented prop. Hands preserve original shape. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 927627
+      },
+      "reference_sha256": "853a9f74c1c75432fd120a27a9a3101d0b8c7f0dade7e066a6f0a6e422730830",
+      "raw_sha256": "88949c5f0e12e3aa3b49798a5129a46997d7fa5f529166b50e3d5bc4811539a5",
+      "indices": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        7
+      ],
+      "review": "Verified against original, clear bob haircut and costume; chosen attack frames no effects."
+    },
+    "doubao_atk_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "BACK VIEW only; face is NEVER visible. Camera locked behind character, head and torso remain facing AWAY for EVERY FRAME. Only forearms and cloth/hair tips move; extend arms upward/forward away from camera and retract, a small casting gesture in place. DO NOT TURN the body or head; do not show the face. Absolutely NO visual effects: no light, projectiles, sparkle, aura, particles, streaks, motion blur or shadows. strict rear view facing away; never turn or display face. Brown short bob, black short-sleeve top, white skirt, black shoes and exact compact proportions; no hat, no invented prop. Hands preserve original shape. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 797655
+      },
+      "reference_sha256": "21298cbbf587df9afdc45e61a770bf3a40bba272c98018129091afb2a2e5da0e",
+      "raw_sha256": "ce66e60f44612db7a369ce425e052d839bf84ddacd0b7398d9325cd46dcfb33b",
+      "indices": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        7
+      ],
+      "review": "Verified against original, clear bob haircut and costume; chosen attack frames no effects."
+    },
+    "doubao_run_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "Feet stay hip-width apart, shoes on opposite sides of the vertical midline. Never cross, touch or overlap. One leg raises vertically, lowers, then other rises, two clean alternating strides. No hip twist. front view facing viewer. Brown short bob, black short-sleeve top, white skirt, black shoes and exact compact proportions; no hat, no invented prop. Hands preserve original shape. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 552678
+      },
+      "reference_sha256": "3241d1afd580f0fbe379f241e45e883120cad3142140c28aa68bac68f92c193a",
+      "raw_sha256": "0f4df991fa6c4f9e13e537e4762ccf91ad28abbda901e1d8bbcf6302ab77b041",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "R2 visual comparison passed: original identity, pose/direction and source detail preserved. Selected only clean frames without effects, book retained where visible."
+    },
+    "doubao_run_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "Feet stay hip-width apart, shoes on opposite sides of the vertical midline. Never cross, touch or overlap. One leg raises vertically, lowers, then other rises, two clean alternating strides. No hip twist. strict rear view facing away; never turn or display face. Brown short bob, black short-sleeve top, white skirt, black shoes and exact compact proportions; no hat, no invented prop. Hands preserve original shape. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 731948
+      },
+      "reference_sha256": "21298cbbf587df9afdc45e61a770bf3a40bba272c98018129091afb2a2e5da0e",
+      "raw_sha256": "44dce5799c224f7a10b352fea2f16a3561cb0d694af9fdb1000a630aa714bc38",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "R2 visual comparison passed: original identity, pose/direction and source detail preserved. Selected only clean frames without effects, book retained where visible."
+    },
+    "doubao_atk_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "Front view, both feet planted, lift both arms symmetrically straight outward away from chest, close eyes briefly with bounce, then lower both arms. Exactly this small cheerful gesture, NOT a swipe or punch. No light beams, glow, particles, projectiles, colored lines or effects. No glowing, no projectiles, no magic circles, no particles, no speed lines, no color trail. Only body and original hands/props move. front view facing viewer. Brown short bob, black short-sleeve top, white skirt, black shoes and exact compact proportions; no hat, no invented prop. Hands preserve original shape. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 562525
+      },
+      "reference_sha256": "3241d1afd580f0fbe379f241e45e883120cad3142140c28aa68bac68f92c193a",
+      "raw_sha256": "26a6db59f96e3d4d1b7f9f796d542bb4f2c43ef3bae7321dec312b7176e029e5",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        2,
+        7
+      ],
+      "review": "R2 visual comparison passed: original identity, pose/direction and source detail preserved. Selected only clean frames without effects, book retained where visible."
+    },
+    "glm_idle_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "front view facing viewer. Preserve exact hair and head accessory, ink-scholar dress, original book in the same hands or original held prop; no floating papers or invented objects. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 655335
+      },
+      "reference_sha256": "fdf9017b14d1dba9c85af73f0561753b87f7e8afb1b1d85b5392b5788c4e5043",
+      "raw_sha256": "4a7265866ff40d795881c17f8999333d20a83598d7db0ac41a33a2dbc2aecdbf",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Verified native HD original hat, book, robe, hair and facing; retained clear movement and excluded frames with generated effects."
+    },
+    "glm_idle_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict right-facing side profile. Preserve exact hair and head accessory, ink-scholar dress, original book in the same hands or original held prop; no floating papers or invented objects. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 822415
+      },
+      "reference_sha256": "55bd54f042e757db7ee94b2eae489e9e15d3c80a0fe2d3bdddb8fa473207573a",
+      "raw_sha256": "94ecb6b3ec79303d973f3e810b0b3cb31cf23cd2f2a40fbf4a4fbf6653adeb34",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Verified native HD original hat, book, robe, hair and facing; retained clear movement and excluded frames with generated effects."
+    },
+    "glm_idle_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict rear view facing away; never turn or display face. Preserve exact hair and head accessory, ink-scholar dress, original book in the same hands or original held prop; no floating papers or invented objects. Gentle breathing loop, both feet firmly planted at the same ground height, subtle hair/cloth/accessory movement, occasional natural blink if face visible, no drifting. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 951012
+      },
+      "reference_sha256": "15ffc7ca1bc87e1d834f027cde3571ebde91ba8534816172837a8714242f50a1",
+      "raw_sha256": "bcd4ceb2b7b2b73f3098cb968f447def39f2b1d23624fbe091273f6f0cfbea8d",
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "review": "Verified native HD original hat, book, robe, hair and facing; retained clear movement and excluded frames with generated effects."
+    },
+    "glm_run_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "front view facing viewer. Preserve exact hair and head accessory, ink-scholar dress, original book in the same hands or original held prop; no floating papers or invented objects. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Keep book/grip if present stable; no dropping or page flying. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 813261
+      },
+      "reference_sha256": "fdf9017b14d1dba9c85af73f0561753b87f7e8afb1b1d85b5392b5788c4e5043",
+      "raw_sha256": "42f4d1b89d51366ab403c539bb3f6488a5706304cbc5321bdb4d330a09c8d9ca",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "Verified native HD original hat, book, robe, hair and facing; retained clear movement and excluded frames with generated effects."
+    },
+    "glm_run_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "strict right-facing side profile. Preserve exact hair and head accessory, ink-scholar dress, original book in the same hands or original held prop; no floating papers or invented objects. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Keep book/grip if present stable; no dropping or page flying. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 691522
+      },
+      "reference_sha256": "55bd54f042e757db7ee94b2eae489e9e15d3c80a0fe2d3bdddb8fa473207573a",
+      "raw_sha256": "61014ddad034c25c2e624963d083f3c816386f950360d95664db36c121ca34d8",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "Verified native HD original hat, book, robe, hair and facing; retained clear movement and excluded frames with generated effects."
+    },
+    "glm_atk_s": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "south",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "No glowing, no projectiles, no magic circles, no particles, no speed lines, no color trail. Only body and original hands/props move. front view facing viewer. Preserve exact hair and head accessory, ink-scholar dress, original book in the same hands or original held prop; no floating papers or invented objects. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 712281
+      },
+      "reference_sha256": "fdf9017b14d1dba9c85af73f0561753b87f7e8afb1b1d85b5392b5788c4e5043",
+      "raw_sha256": "58032d4fb476515cda3f5c02263a592c302d4904434d4bdc6308094350e08ebe",
+      "indices": [
+        0,
+        2,
+        5,
+        7
+      ],
+      "review": "Verified native HD original hat, book, robe, hair and facing; retained clear movement and excluded frames with generated effects."
+    },
+    "glm_atk_e": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "east",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "No glowing, no projectiles, no magic circles, no particles, no speed lines, no color trail. Only body and original hands/props move. strict right-facing side profile. Preserve exact hair and head accessory, ink-scholar dress, original book in the same hands or original held prop; no floating papers or invented objects. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 992457
+      },
+      "reference_sha256": "55bd54f042e757db7ee94b2eae489e9e15d3c80a0fe2d3bdddb8fa473207573a",
+      "raw_sha256": "d136f7aafc5630af76b4c2ef50bbf170942c7828604eb4eee5778daf39de3c68",
+      "indices": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        7
+      ],
+      "review": "Verified native HD original hat, book, robe, hair and facing; retained clear movement and excluded frames with generated effects."
+    },
+    "glm_atk_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "BACK VIEW only; face is NEVER visible. Camera locked behind character, head and torso remain facing AWAY for EVERY FRAME. Only forearms and cloth/hair tips move; extend arms upward/forward away from camera and retract, a small casting gesture in place. DO NOT TURN the body or head; do not show the face. Absolutely NO visual effects: no light, projectiles, sparkle, aura, particles, streaks, motion blur or shadows. strict rear view facing away; never turn or display face. Preserve exact hair and head accessory, ink-scholar dress, original book in the same hands or original held prop; no floating papers or invented objects. One clear attack casting gesture: windup, decisive extension of the original attack hand in the facing direction, recover to original pose, both feet planted. Use only the original hand or object, no added projectile, magical glow, sparks, particles, motion streaks or effect; game separately draws effects. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 770232
+      },
+      "reference_sha256": "15ffc7ca1bc87e1d834f027cde3571ebde91ba8534816172837a8714242f50a1",
+      "raw_sha256": "ec1b19fcba15664aba8f4f2b0cb091e03c6267a92ed6b5b4d5c77917f2e7e142",
+      "indices": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        7
+      ],
+      "review": "Rear direction maintained; slight arm raise and recovery, no visual effects."
+    },
+    "glm_run_n": {
+      "endpoint": "animate-pixminimax",
+      "request": {
+        "frame_count": 8,
+        "direction": "north",
+        "no_background": true,
+        "view": "side",
+        "enhance_prompt": false,
+        "description": "Original book stays closed and pressed to chest, completely hidden behind her hair from the rear throughout. Arms stay still, never swing out. Animate only alternating legs below hem and hair tips. No floating book, pages or new props. strict rear view facing away; never turn or display face. Preserve exact hair and head accessory, ink-scholar dress, original book in the same hands or original held prop; no floating papers or invented objects. One full seamless running cycle IN PLACE. Distinct alternating left/right strides, one foot planted as other lifts, knees and feet do not cross inward, feet maintain ground contact, no hopping. Hair, cloth and tail naturally follow momentum. Keep book/grip if present stable; no dropping or page flying. Fixed orthographic camera; keep exactly the same character design, hair, face, head angle, original colors, clothes, props, body ratio, pixel-art outline, center, and scale. Original transparent background, no shadows. Start and return to the supplied exact pose. No extra limbs, no perspective changes.",
+        "seed": 236515
+      },
+      "reference_sha256": "15ffc7ca1bc87e1d834f027cde3571ebde91ba8534816172837a8714242f50a1",
+      "raw_sha256": "30a3334b40aca85b8677acfcaeda7ad749de0cf04c9c68c6d84b19b220313eec",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "review": "R2 visual comparison passed: original identity, pose/direction and source detail preserved. Selected only clean frames without effects, book retained where visible."
+    }
+  }
+}
