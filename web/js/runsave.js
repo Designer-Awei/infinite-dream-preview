@@ -8,7 +8,7 @@ import { uiRoot, btn } from "./ui.js";
 const KEY = "ai-girls-dungeon-run-v1";
 // what is carried over: the run's own state on the game and on the player (everything else is rebuilt by the room)
 const G_KEYS = ["roomIdx", "route", "runStats", "seen", "killedTypes", "curiosFound", "raresSeen", "curseHp", "curses", "time"];
-const P_KEYS = ["hp", "maxHp", "shield", "maxShield", "core", "st", "cards", "fusions", "links", "coins", "cubes", "ult", "revives", "kills", "reactions", "feathers", "orbs", "barrier", "startCards"];
+const P_KEYS = ["hp", "maxHp", "shield", "maxShield", "core", "st", "cards", "fusions", "links", "coins", "cubes", "ult", "revives", "kills", "reactions", "orbs", "barrier", "startCards"];
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
 
 /** may this run be checkpointed? (solo PVE only: not online, the arena or the pet trial) */
@@ -44,7 +44,7 @@ export function clearRun() {
 export function restoreRun(app, d) {
   const g = app.game, p = app.me;
   Object.assign(g, JSON.parse(JSON.stringify(d.game)));
-  Object.assign(p, JSON.parse(JSON.stringify(d.player)));
+  Object.assign(p, JSON.parse(JSON.stringify(pick(d.player, P_KEYS))));
   app.riftLoot = d.riftLoot || null;
   app.petGranted = d.petGranted || 0;
   const idx = g.roomIdx;

@@ -640,17 +640,6 @@ export class Renderer {
     g.fillRect(x, y, w, 4);
     g.fillStyle = col;
     g.fillRect(x, y, Math.round(w * clamp(p.hp / p.maxHp)), 4);
-    if (p.cid === "qwen" && p === me && !p.mounted) {
-      for (let i=0;i<3;i++){
-        const px=Math.round(p.x)+22+i*6,py=Math.round(y)+2;
-        g.fillStyle="#201857";
-        g.fillRect(px-2,py-2,5,5);
-        g.fillStyle=i<(p.feathers||0)?"#ffcd50":"#67628c";
-        g.fillRect(px-1,py-1,3,3);
-        g.fillStyle=i<(p.feathers||0)?"#fff8da":"#393254";
-        g.fillRect(px,py,1,1);
-      }
-    }
     if (p.shield > 0) {
       g.fillStyle = "#c8dcff";
       g.fillRect(x, y + 4, Math.round(w * clamp(p.shield / Math.max(1, p.maxShield))), 1);

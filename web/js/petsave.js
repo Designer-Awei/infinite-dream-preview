@@ -1,5 +1,5 @@
 import { load, save, mineState } from "./save.js";
-import { PETS, PET_ORDER, PET_COST, PET_EVOLVE, PET_MAX_XP, QUALITY, FUSE, fuseOdds, RELEASE_KEEP, INJECT_STEP, SKIN_POOL, TRAITS, rollTraits, newUid, EGGS, PET_ITEMS, SPEED_STARS, DEX_REWARDS, skinsOf, normalizePets, rollPet, rainbowChance, petQuality, isRainbow, traitCap } from "./petdata.js";
+import { PETS, PET_ORDER, PET_COST, PET_EVOLVE, PET_MAX_XP, QUALITY, FUSE, fuseOdds, RELEASE_KEEP, INJECT_STEP, SKIN_POOL, TRAITS, rollTraits, newUid, EGGS, PET_ITEMS, SPEED_STARS, SPEED_MINUTES, DEX_REWARDS, skinsOf, normalizePets, rollPet, rainbowChance, petQuality, isRainbow, traitCap } from "./petdata.js";
 
 // 宠物仓库存档操作。ref = a pet's uid, or a kind id (then the pet `owned` maps that kind to).
 export function petState() {
@@ -203,7 +203,8 @@ export function releasePet(uid) {
 
 // ---------------------------------------------------------------- 孵化槽
 export const slotLeft = (sl, now = Date.now()) => (sl ? Math.max(0, sl.t0 + sl.dur - now) : 0);
-export const speedCost = (sl) => Math.max(1, Math.ceil(slotLeft(sl) / 60000)) * SPEED_STARS;
+const starsForTime = ms => Math.ceil(ms * SPEED_STARS / (SPEED_MINUTES * 60000));
+export const speedCost = (sl, now = Date.now()) => starsForTime(slotLeft(sl, now));
 /** put an egg of a kind into the first free 孵化槽 */
 export function incubate(kind) {
   const state = petState(), i = state.slots.findIndex((x) => !x);
@@ -217,20 +218,21 @@ export function incubate(kind) {
 /** 加速: pay 星砂 for the minutes left, the egg is ready at once */
 export function speedSlot(i) {
   const state = petState(), sl = state.slots[i], ms = mineState();
-  if (!sl || !slotLeft(sl)) return { ok: false, reason: "已经可以孵化了" };
-  const cost = speedCost(sl);
-  if (ms.stars < cost) return { ok: false, reason: `星砂不足（需要 ${cost}）` };
+  const now = Date.now(), cost = speedCost(sl, now);
+  if (!cost) return { ok: false, reason: "已经可以孵化了" };
+  if (!Number.isFinite(ms.stars) || ms.stars < cost) return { ok: false, reason: `星砂不足（需要 ${cost}）` };
   ms.stars -= cost;
-  sl.t0 = Date.now() - sl.dur;
+  sl.t0 = now - sl.dur;
   save();
   return { ok: true, cost };
 }
-/** 直接孵化 costs 星砂 for the egg's whole incubation time (minutes × SPEED_STARS) */
-export const hatchNowCost = (kind) => EGGS[kind].min * SPEED_STARS;
+/** 直接孵化 costs 星砂 for the egg's whole incubation time */
+export const hatchNowCost = (kind) => starsForTime(EGGS[kind].min * 60000);
 export function hatchNow(kind) {
-  const state = petState(), ms = mineState(), cost = hatchNowCost(kind);
+  const state = petState(), ms = mineState();
   if (!EGGS[kind] || state.eggs[kind] <= 0) return { ok: false, reason: "没有这种蛋" };
-  if (ms.stars < cost) return { ok: false, reason: `星砂不足（需要 ${cost}）` };
+  const cost = hatchNowCost(kind);
+  if (!Number.isFinite(ms.stars) || ms.stars < cost) return { ok: false, reason: `星砂不足（需要 ${cost}）` };
   ms.stars -= cost;
   state.eggs[kind]--;
   const p = rollPet(PET_ORDER[Math.floor(Math.random() * PET_ORDER.length)], Math.random, { rainbow: rollRainbow(state), floor: EGGS[kind].floor });

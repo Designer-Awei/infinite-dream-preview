@@ -3,7 +3,7 @@
 // 出战 / 进化 / 注入经验 / 融合 / 详情 / 放生。孵蛋与融合在面板内揭晓：蛋摇晃、裂开、宠物现身。图鉴按种类列出原色与各异色。点面板外关闭。
 import { PETS, PET_ORDER, PET_STAGES, PET_EVOLVE, PET_MAX_XP, TRAITS, QUALITY, FUSE, fuseOdds, EGGS, EGG_KINDS, PET_ITEMS, DEX_REWARDS, petQuality, petScore, petPortrait, skinsOf, rainbowChance, eggCount, traitCap, traitBand } from "./petdata.js";
 import { PET_SKINS, skinnedFrame } from "./petskins.js";
-import { petState, findPet, equipPet, injectXP, injectNext, toggleLock, releasePet, releaseXP, fusePets, spendable, itemFor, useItem, incubate, hatchNow, hatchNowCost, hatchSlot, slotLeft, dexCount, dexClaimable, claimDex } from "./petsave.js";
+import { petState, findPet, equipPet, injectXP, injectNext, toggleLock, releasePet, releaseXP, fusePets, spendable, itemFor, useItem, incubate, hatchNow, hatchNowCost, hatchSlot, slotLeft, speedSlot, speedCost, dexCount, dexClaimable, claimDex } from "./petsave.js";
 import { mineState } from "./save.js";
 import { uiRoot, btn, toast } from "./ui.js";
 import { el } from "./util.js";
@@ -282,7 +282,43 @@ export function showWarehouse(onClose) {
     b.appendChild(rel);
   };
   // ---- 孵化槽: three slots above the grid; an egg counts down in real time, 加速 pays 星砂, a ready one hatches on tap
-  const mmss = (ms) => `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+  function mmss(ms) {
+    const sec = Math.ceil(ms / 1000);
+    return [Math.floor(sec / 60), sec % 60].map(n => String(n).padStart(2, "0")).join(":");
+  }
+  let updateQuote;
+  function speedAsk(i, slot) {
+    if (md.querySelector(".wh-ask")) return;
+    const ov = el("div", "modal wh-ask");
+    ov.innerHTML = `<div class="panel wh-askp"><canvas></canvas><div class="wh-askt">
+      <b class="outline">${EGGS[slot.kind].name}</b><span class="o1">每 15 分钟 50 星砂，按剩余时间折算</span>
+      <p class="o1"></p></div><div class="wh-btns"></div></div>`;
+    drawEgg(ov.querySelector("canvas"), 0, slot.kind);
+    const close = () => { updateQuote = null; ov.remove(); };
+    const confirm = btn("加速孵化", "small", () => {
+      if (!ov.isConnected) return;
+      const sl = petState().slots[i];
+      if (!sl || sl.t0 !== slot.t0 || sl.kind !== slot.kind) return close();
+      if (slotLeft(sl)) {
+        const result = speedSlot(i);
+        if (!result.ok) return toast(result.reason);
+      }
+      close();
+      const r = hatchSlot(i);
+      refresh();
+      if (r) reveal(r.pet, false, r.kind);
+    });
+    updateQuote = () => {
+      const now = Date.now(), cost = speedCost(slot, now), stars = mineState().stars;
+      ov.querySelector("p").textContent = cost ? `剩余 ${mmss(slotLeft(slot, now))} · 需要 ${cost} 星砂（持有 ${stars}）` : "已可免费孵化";
+      confirm.disabled = cost > stars;
+      confirm.textContent = !cost ? "孵化" : cost > stars ? "星砂不足" : "加速孵化";
+    };
+    ov.onclick = e => e.target === ov && close();
+    ov.querySelector(".wh-btns").append(btn("取消", "small gray", close), confirm);
+    md.appendChild(ov);
+    updateQuote();
+  }
   const slots = () => {
     const st = petState(), box = $(".wh-slots");
     box.replaceChildren();
@@ -292,16 +328,21 @@ export function showWarehouse(onClose) {
       else {
         c.innerHTML = `<canvas></canvas><div class="wh-sl-t"><b class="o1">${left ? mmss(left) : "可孵化"}</b><i><u style="width:${Math.round((1 - left / sl.dur) * 100)}%"></u></i></div>`;
         drawEgg(c.querySelector("canvas"), left ? 0 : 1, sl.kind);
-        if (!left) c.onclick = () => {
+        if (left) {
+          c.title = "点击加速孵化";
+          c.onclick = () => speedAsk(i, sl);
+        } else c.onclick = () => {
           const r = hatchSlot(i);
           if (r) reveal(r.pet, false, r.kind);
         };
       }
       box.appendChild(c);
     });
+    updateQuote?.();
   };
   // tapping an egg in the grid: put it in a 孵化槽, or hatch it right away for 星砂
   const eggAsk = (k) => {
+    if (md.querySelector(".wh-ask")) return;
     const st = petState(), free = st.slots.some((x) => !x), cost = hatchNowCost(k), stars = mineState().stars, E = EGGS[k];
     const ov = el("div", "modal wh-ask");
     ov.innerHTML = `<div class="panel wh-askp"><canvas></canvas><div class="wh-askt"><b class="outline">${E.name}</b><span class="o1">孵化出${QUALITY[E.floor].name}或更高品质</span>
@@ -310,6 +351,7 @@ export function showWarehouse(onClose) {
     ov.onclick = (e) => e.target === ov && ov.remove();
     const bb = ov.querySelector(".wh-btns");
     const put = btn("放入槽位", "small blue", () => {
+      if (!ov.isConnected) return;
       const r = incubate(k);
       if (!r.ok) return toast(r.reason);
       ov.remove();
@@ -318,6 +360,7 @@ export function showWarehouse(onClose) {
     });
     put.disabled = !free;
     const now = btn("直接孵化", "small", () => {
+      if (!ov.isConnected) return;
       const r = hatchNow(k);
       if (!r.ok) return toast(r.reason);
       ov.remove();

@@ -59,12 +59,12 @@ export const RELEASE_XP = 400;
 // 宠物蛋：three kinds that only differ in the lowest quality they hatch (the top is the same for all)
 // min = minutes in a 孵化槽 before it hatches
 export const EGGS = {
-  base: { name: "宠物蛋", floor: 0, min: 3 },
-  ur: { name: "UR 宠物蛋", floor: 2, cost: 2, min: 5 },
-  hur: { name: "HUR 宠物蛋", floor: 3, cost: 5, min: 8 },
+  base: { name: "宠物蛋", floor: 0, min: 15 },
+  ur: { name: "UR 宠物蛋", floor: 2, cost: 2, min: 30 },
+  hur: { name: "HUR 宠物蛋", floor: 3, cost: 5, min: 60 },
 };
-// 孵化槽：eggs wait here in real time; 星砂 speeds one up (per minute left)
-export const SLOTS = 3, SPEED_STARS = 4;
+// 孵化槽：eggs wait here in real time; 50 星砂 per 15 minutes, prorated to the remaining time
+export const SLOTS = 3, SPEED_STARS = 50, SPEED_MINUTES = 15;
 // 矿场: a safe extraction finds a 宠物蛋 with this chance
 export const MINE_EGG_CHANCE = 0.35;
 // 图鉴收集奖励: claimed once each when that many entries are collected

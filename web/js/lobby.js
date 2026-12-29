@@ -99,7 +99,7 @@ function islandCanvas(elemColor) {
 }
 
 // ------------------------------------------------------------------ lobby
-export function showLobby(unlocked = null) {
+export function showLobby() {
   clear();
   document.body.classList.remove("ingame");
   playMusic("lobby");
@@ -298,14 +298,15 @@ export function showLobby(unlocked = null) {
   // tap the hero: one of three drawn reaction clips, picked at random but never the same twice in a row
   q(".lb-hero", s).onclick = () => heroReact(s);
   const fresh = m.chars.filter((c) => !START_CHARS.includes(c) && !m.seenUnlock.includes(c));
-  if (fresh.includes(unlocked)) showUnlock(unlocked);
-  else if (fresh.length) setTimeout(() => s.isConnected && showUnlock(fresh[0]), 900);
+  if (fresh.length) setTimeout(() => {
+    if (s.isConnected && !m.seenUnlock.includes(fresh[0])) showUnlock(fresh[0]);
+  }, 900);
 }
 
 // ------------------------------------------------------------------ lobby hero: summon entrance + tap reactions
 let lastReact = -1;
 // Let the wrist turn twice before she opens her eyes and returns to idle.
-const FAN_CYCLE = [0,1,2,3,4,5,6,7,6,5,4,5,6,7,1,0];
+const FAN_CYCLE = [0,1,2,3,4,5,4,3,2,3,4,5,6,7,1,0];
 // lobby hero animation sheets (PixelLab): 256 px cells, one row per clip, 8 frames each
 const LB_CLIPS = ["idle", "wave", "joy", "cast"], LB_FPS = { idle: 6, wave: 10, joy: 10, cast: 10 };
 /** the hero on the island plays her idle loop; a reaction clip plays once, then back to idle. Every 6~11 s one
@@ -331,7 +332,7 @@ function heroAnim(s, id) {
       if (h.__anim !== st || !cv.isConnected) return;
       if (st.clip === "idle" && now >= st.next && !document.hidden && !h.dataset.busy) heroReact(s, false);
       const fan = id === "qwen" && st.clip === "wave";
-      const fps = fan ? 13 : LB_FPS[st.clip];
+      const fps = fan ? 11 : LB_FPS[st.clip];
       let k = Math.max(0, Math.floor(((now - st.t0) / 1000) * fps));
       if (st.clip !== "idle" && k >= (fan ? FAN_CYCLE.length : 8)) {
         st.clip = "idle";
@@ -489,7 +490,7 @@ function renderHero(s, id, swap) {
       ${bar("火力", dps, 16, "linear-gradient(90deg,#ffe36a,#ff9a2e)")}
     </div>
     <div class="li-skills o1">
-      ${[["J", c.atk.name, c.passive], ["K", c.skill.name, c.skill.desc + `（冷却${c.skill.cd}秒）`], ["L", c.ult.name, c.ult.desc]]
+      ${[["J", c.atk.name, c.atk.desc || c.passive], ["K", c.skill.name, c.skill.desc + `（冷却${c.skill.cd}秒）`], ["L", c.ult.name, c.ult.desc]]
         .map(([k, n, d]) => `<div class="sk"><div class="sk-ic"><img src="${iconURL(skillIcon(id, k === "J" ? "atk" : k === "K" ? "skill" : "ult"), 2)}" alt=""><i>${k}</i></div><div class="sk-tx"><b>${n}</b><span title="${d}">${d}</span></div></div>`)
         .join("")}
     </div>
@@ -503,20 +504,21 @@ function renderHero(s, id, swap) {
 
 // ------------------------------------------------------------------ character detail (everything that doesn't fit the card)
 export function showCharDetail(id) {
-  const m = load(), c = CHARS[id], e = ELEM[c.elem], open = m.chars.includes(id), core = !!(m.cores || {})[id];
+  const m = load(), c = CHARS[id], e = ELEM[c.elem], core = !!(m.cores || {})[id];
   const xp = characterProgress(id);
   const reacts = Object.entries(REACTIONS).filter(([k]) => k === "bubble" || k.split("+").includes(c.elem));
   const md = el("div", "modal cd-modal");
   md.innerHTML = `<div class="panel cd-panel">
     <div class="kit-head"><img class="kit-face" src="assets/head_${id}.png" alt=""><div class="cd-identity"><div class="cd-nrow"><h2 class="outline${core ? " core-name" : ""}">${c.name}</h2><div class="char-xp-detail o1">Lv.${xp.level} · ${xp.maxed ? '已满级 <i class="level-star" aria-label="满级"></i>' : `经验 ${xp.current} / ${xp.need}`}</div></div><div class="kit-sub o1">${c.title} · ${e.name}元素 · ${c.role}</div></div><button class="btn gray small x-btn">关闭</button></div>
     <div class="cd-body">
-      <div class="cd-sec">${[["普攻 J", "atk", c.atk.name, c.atk.desc || c.passive], ...(c.atk.desc ? [["被动", "passive", c.passive.split("｜")[0], c.passive.split("｜")[1]]] : []), ["小技能 K", "skill", c.skill.name, c.skill.desc + `（冷却 ${c.skill.cd} 秒）`], ["大招 L", "ult", c.ult.name, c.ult.desc]]
+      <div class="cd-sec">${[["普攻 J", "atk", c.atk.name, c.atk.desc || c.passive], ["小技能 K", "skill", c.skill.name, c.skill.desc + `（冷却 ${c.skill.cd} 秒）`], ["大招 L", "ult", c.ult.name, c.ult.desc]]
         .map(([k, slot, n, d]) => `<div class="cd-sk"><img src="${iconURL(skillIcon(id, slot), 2)}" alt=""><div><b class="o1">${n} <small>${k}</small></b><p>${d}</p></div></div>`).join("")}
         <div class="cd-h o1" style="margin-top:2px">设定</div><p class="cd-lore">${c.lore}</p>
-        ${open || !UNLOCKS[id] ? "" : `<div class="cd-h o1" style="margin-top:2px">解锁条件</div><p class="cd-lore">${UNLOCKS[id].text}（进度 ${Math.round(unlockProgress(id) * 100)}%）</p>`}</div>
+      </div>
       <div class="cd-sec"><div class="cd-h o1">元素反应（${e.name}元素参与）</div><div class="cd-res">${reacts
         .map(([k, r]) => `<div class="cd-re"><span class="chip">${k === "bubble" ? (c.elem === "bubble" ? "泡 + 任意元素" : "泡 + " + e.name) : k.split("+").map((x) => ELEM[x].name).join(" + ")}</span><b>${r.name}</b><span>${r.desc}</span></div>`).join("")}</div>
-        <div class="cd-h o1">梦核${core ? ` <span class="core-name">已激活</span>` : "（未获得）"}</div><p class="cd-lore">${CORE_FX[id]}：${CORE_DETAIL[id]}${core ? "" : "可在梦境工坊用星砂兑换，获得后名字变为流彩。"}</p></div>
+        <div class="cd-h o1">梦核${core ? ` <span class="core-name">已激活</span>` : "（未获得）"}</div><p class="cd-lore">${CORE_FX[id]}：${CORE_DETAIL[id]}${core ? "" : "在梦境工坊用星砂兑换。"}</p>
+      </div>
     </div></div>`;
   uiRoot().appendChild(md);
   q(".x-btn", md).onclick = () => md.remove();
@@ -1483,7 +1485,7 @@ function showStash() {
     if (row[7]) {
       const result = redeemCharacter(row[7]);
       if (!result.ok) return toast(result.reason);
-      showLobby(row[7]);
+      showLobby();
       return;
     }
     const res = stashExchange(it.dataset.w, tid ? { ...TITLES[tid], owned: !!titleState().own[tid] } : null);

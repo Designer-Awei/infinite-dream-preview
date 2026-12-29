@@ -140,7 +140,7 @@ function fly(P, q, t) {
     if (f < 0) break;
     const [a, b] = pt(f),
       w = 1 - j / 19;
-    P.circle(a, b, (big ? 8 : 3) * w, q.type === "merge" ? violet : blue, w * 0.56);
+    P.circle(a, b, (big ? 8 : 3) * w, q.echo ? gold : q.type === "merge" ? violet : blue, w * 0.56);
     P.line(a, b, ...pt(f + 0.018), j < 7 ? ivory : sky, w);
     if (!(j % 4)) P.circle(a + sin(j) * 4, b + cos(j) * 6, 1.5, gold, w);
   }

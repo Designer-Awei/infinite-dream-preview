@@ -133,28 +133,31 @@ function drawThumb(cv, t, fr, dark) {
   const d = ENEMIES[t], s = d && A.critters[d.sprite];
   if (!s) return;
   // fit the frame's opaque box (cached per sprite) into the canvas, whole pixels
-  const bb = s.__bb || (s.__bb = frameBox(s));
-  const k = Math.max(1, Math.floor(Math.min((W - 10) / bb.w, (H - 10) / bb.h) * 2) / 2);
+  // Bosses may reuse a regular enemy's strip. Their full motion must fit
+  // independently of which card was rendered first.
+  const bb = d.boss ? (s.__bossBox ??= frameBox(s, true)) : (s.__bb ??= frameBox(s, false));
+  const fit = Math.min((W - 10) / bb.w, (H - 10) / bb.h);
+  const k = fit < 1 ? fit : Math.floor(fit * 2) / 2;
   const dw = s.w * k, dh = s.h * k, dx = Math.round(W / 2 - (bb.x + bb.w / 2) * k), dy = Math.round(H / 2 - (bb.y + bb.h / 2) * k);
   g.save();
   if (dark) g.filter = "brightness(0) opacity(.55)";
   g.drawImage(s.img, (fr % s.n) * s.w, 0, s.w, s.h, dx, dy, dw, dh);
   g.restore();
 }
-function frameBox(s) {
+function frameBox(s, boss) {
   // the body's box over a few frames: solid pixels only, and rows / columns with a few of them (dust, sparks and
   // shadows around the strips would otherwise shrink the creature to a dot)
   const c = document.createElement("canvas");
   c.width = s.w;
   c.height = s.h;
   const g = c.getContext("2d"), cols = new Uint16Array(s.w), rows = new Uint16Array(s.h);
-  for (const f of [0, Math.floor(s.n / 2)]) {
+  for (const f of boss ? Array.from({length:s.n}, (_,i) => i) : [0, Math.floor(s.n / 2)]) {
     g.clearRect(0, 0, s.w, s.h);
     g.drawImage(s.img, f * s.w, 0, s.w, s.h, 0, 0, s.w, s.h);
     const px = g.getImageData(0, 0, s.w, s.h).data;
     for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (px[(y * s.w + x) * 4 + 3] > 180) cols[x]++, rows[y]++;
   }
-  const lim = (a) => Math.max(2, Math.max(...a) * 0.12);
+  const lim = (a) => boss ? 1 : Math.max(2, Math.max(...a) * 0.12);
   const cl = lim(cols), rl = lim(rows);
   let x0 = cols.findIndex((v) => v >= cl), x1 = s.w - 1 - [...cols].reverse().findIndex((v) => v >= cl);
   let y0 = rows.findIndex((v) => v >= rl), y1 = s.h - 1 - [...rows].reverse().findIndex((v) => v >= rl);

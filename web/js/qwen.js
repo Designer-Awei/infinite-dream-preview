@@ -13,16 +13,7 @@ function visual(g, v) {
     g.emit({ t: "qfan", fx, enemy: e?.id, player: e?.kind === "player" });
   }
 }
-function collect(g, p, n) {
-  if (p.cid !== "qwen" || !n) return;
-  const k = p.feathers || 0;
-  p.feathers = Math.min(k + n, 3);
-  if (p.feathers > k) {
-    g.text(p.x, p.y - 72, "金羽 +" + (p.feathers - k), "#ffef85", 1, 0.66);
-    visual(g, { type: "star", x: p.x, y: p.y - 34, dur: 0.35 });
-  }
-}
-// A blade can hit once per leg. Only a successful catch grants a stack.
+// A blade can hit once per leg.
 export function blade(g, b, dt) {
   const p = g.player(b.owner);
   if (!ok(p) || b.t > 3) return true;
@@ -50,10 +41,7 @@ export function blade(g, b, dt) {
       const dx = p.x - b.x,
         dy = p.y - 20 - b.y,
         r = Math.hypot(dx, dy);
-      if (r <= Math.max(6, d * 1.35)) {
-        if (g.host && b.returnHit && !b.fusion) collect(g, p, 1);
-        return true;
-      }
+      if (r <= Math.max(6, d * 1.35)) return true;
       b.vx = (dx / r) * b.speedQ * 1.35;
       b.vy = (dy / r) * b.speedQ * 1.35;
     }
@@ -78,8 +66,7 @@ export function blade(g, b, dt) {
       )
         continue;
       b.hits.add(e.id);
-      const loss = g.hit(e, b.dmg * (b.back ? 0.75 : 1), { p, elem: b.elem, x: nx, y: ny });
-      if (b.back && loss > 0) b.returnHit = true;
+      g.hit(e, b.dmg * (b.back ? 0.75 : 1), { p, elem: b.elem, x: nx, y: ny });
       visual(g, { type: "star", x: nx, y: ny, dur: 0.18 });
     }
     if (!b.back && b.travel >= b.rangeQ) {
@@ -96,22 +83,29 @@ export function unfold(g, p, a, pw) {
     half = Math.PI / 3;
   visual(g, { type: "fan", x, y, r, a, half, dur: 0.56 });
   if (!g.host) return;
+  const cos = Math.cos(a), sin = Math.sin(a), edge = Math.cos(half);
+  function inside(tx, ty, radius, groundY) {
+    const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy);
+    return d <= r + radius && dx * cos + dy * sin >= d * edge &&
+      los(g.map, x, y + 16, tx, groundY);
+  }
+  // Intercept close shots immediately and incoming shots as the fan fully opens.
+  function sweep() {
+    let sparks = 0;
+    g.bullets = g.bullets.filter(b => {
+      const hostile = b.side === "e" || (g.pvp && b.side === "p" && b.owner != null && b.owner !== p.id);
+      if (!hostile || !inside(b.x, b.y, 0, b.y + (b.h || 0))) return true;
+      if (++sparks <= 10) visual(g, { type: "star", x: b.x, y: b.y, dur: 0.22 });
+      return false;
+    });
+  }
+  sweep();
   g.after(0.18, () => {
     if (!ok(p)) return;
-    let n = 0;
+    sweep();
     for (const e of foes(g, p)) {
-      const dx = e.x - x,
-        dy = e.y - e.r - y,
-        d = Math.hypot(dx, dy);
-      if (
-        !alive(e) ||
-        d > r + e.r ||
-        dx * Math.cos(a) + dy * Math.sin(a) < d * Math.cos(half) ||
-        !los(g.map, x, y + 16, e.x, e.y)
-      )
-        continue;
+      if (!alive(e) || !inside(e.x, e.y - e.r, e.r, e.y)) continue;
       if (!g.hit(e, 12 * pw, { p, elem: "ink", x, y })) continue;
-      n++;
       if (e.kind === "player") e.buff.slow = 2;
       else {
         e.slowT = 2;
@@ -119,7 +113,6 @@ export function unfold(g, p, a, pw) {
       }
       visual(g, { type: "star", x: e.x, y: e.y - e.r, dur: 0.26 });
     }
-    collect(g, p, n);
   });
 }
 export function canDive(g, p) {
@@ -129,10 +122,9 @@ export function canDive(g, p) {
 export function summit(g, p) {
   const targets = reach(g, p, 285).sort((a, b) => a.hp - b.hp || a.id - b.id);
   if (!targets.length) return;
-  const count = 3 + (p.feathers || 0),
+  const count = 6,
     x = p.x,
     y = p.y - 30;
-  p.feathers = 0;
   const routes = Array.from({ length: count }, (_, i) => {
     const e = targets[i % targets.length],
       bend = (i - (count - 1) / 2) * 26;
@@ -158,7 +150,7 @@ export function summit(g, p) {
   });
   g.after(0.9, () => {
     if (!ok(p)) return;
-    const e = reach(g, p, 285).sort((a, b) => b.hp - a.hp || a.id - b.id)[0];
+    const e = strongest(g, p);
     if (!e) return;
     const cx = e.x - Math.sign(e.x - p.x || 1) * 38,
       cy = e.y - e.r - 86;
@@ -168,23 +160,33 @@ export function summit(g, p) {
     }
     g.after(0.38, () => {
       if (!ok(p)) return;
-      const target = alive(e) ? e : reach(g, p, 285).sort((a, b) => b.hp - a.hp)[0];
-      if (!target) return;
-      const [tx, ty] = point(target);
-      visual(g, { type: "dive", x: cx, y: cy, end: [tx, ty], e: target, dur: 0.54, bend: 0 });
-      g.after(0.54, () => {
-        if (!ok(p) || !g.host) return;
-        const r = p.core ? 64 : 48,
-          px = target.x,
-          py = target.y;
-        for (const t of reach(g, p, r, px, py)) g.hit(t, p.core ? 40 : 30, { p, elem: "ink", noUltGain: true });
-        g.shake = Math.max(g.shake, 5);
-        visual(g, { type: "burst", x: px, y: py - target.r, r, dur: 0.56 });
-        g.vfx("impacts/crit-hit", px, py - target.r, {
-          life: 0.32,
-          palette: ["#472467", "#a45639", "#e88332", "#ffb93e", "#ffe779", "#fffbd3", "#ffffff"],
-        });
-      });
+      const target = alive(e) ? e : strongest(g, p);
+      if (target) strike(g, p, target, cx, cy, false);
     });
+  });
+}
+
+function strongest(g, p) {
+  return reach(g, p, 285).sort((a, b) => b.hp - a.hp || a.id - b.id)[0];
+}
+
+function strike(g, p, target, x, y, echo) {
+  const dur = echo ? 0.42 : 0.54;
+  visual(g, { type: "dive", x, y, end: point(target), e: target, dur, bend: 0, echo });
+  g.after(dur, () => {
+    if (!ok(p) || !g.host) return;
+    const r = p.core ? 64 : 48, damage = p.core && !echo ? 40 : 30;
+    const px = target.x, py = target.y;
+    for (const t of reach(g, p, r, px, py)) g.hit(t, damage, { p, elem: "ink", noUltGain: true });
+    g.shake = Math.max(g.shake, 5);
+    visual(g, { type: "burst", x: px, y: py - target.r, r, dur: 0.56 });
+    g.vfx("impacts/crit-hit", px, py - target.r, {
+      life: 0.32,
+      palette: ["#472467", "#a45639", "#e88332", "#ffb93e", "#ffe779", "#fffbd3", "#ffffff"],
+    });
+    if (p.core && !echo) {
+      const next = strongest(g, p);
+      if (next) strike(g, p, next, next.x + Math.sign(next.x - p.x || 1) * 38, point(next)[1] - 74, true);
+    }
   });
 }

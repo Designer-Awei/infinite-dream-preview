@@ -62,8 +62,8 @@ with sync_playwright() as w:
     page.wait_for_timeout(750)
     page.screenshot(path=str(out/'lobby.png'))
     page.click('.li-more')
-    assert page.locator('.cd-sk').count()==4
-    assert '大扇' in page.locator('.cd-modal').inner_text()
+    assert page.locator('.cd-sk').count()==3
+    assert '大扇' in page.locator('.cd-modal').inner_text() and '被动' not in page.inner_text('.cd-modal')
     page.wait_for_timeout(350)
     page.screenshot(path=str(out/'detail.png'))
     page.click('.cd-modal .x-btn')
@@ -91,10 +91,19 @@ with sync_playwright() as w:
     page.keyboard.down('j')
     page.wait_for_function('__app.me.atkCount===1')
     page.keyboard.up('j')
-    page.wait_for_function('__app.me.feathers===1')
+    page.wait_for_function("!__app.game.bullets.some(b=>b.kind==='qwen')")
+    page.evaluate("""()=>{
+      const {game:g,me:p}=__app;
+      for(const [dx,dy,label] of [[80,0,'inside'],[-60,0,'behind'],[187,0,'far'],[30,85,'side']]){
+        const shot=g.mkBullet(null,{side:'e',x:p.x+dx,y:p.y-16+dy,h:16,a:0,spd:0,dmg:1,life:6});
+        shot.label=label;g.bullets.push(shot)
+      }
+    }""")
     page.keyboard.press('k')
-    page.wait_for_function('__app.me.feathers===3')
-    page.wait_for_timeout(430)
+    page.wait_for_function('__app.me.skillCd>0')
+    page.wait_for_timeout(360)
+    assert page.evaluate("__app.game.bullets.filter(b=>b.label).map(b=>b.label)")==['behind','far','side']
+    assert page.evaluate("__app.game.enemies[0].slowT>0")
     page.keyboard.press('l')
     page.wait_for_function("__app.game.quills?.some(q=>q.type==='seek')")
     results=page.evaluate("""()=>{
@@ -110,13 +119,13 @@ with sync_playwright() as w:
         render.follow(g,p,1/60,true);render.draw(g,p,1/60);
         phases[name]=document.querySelector('#view').toDataURL().split(',')[1];
       }
-      return {phases,locked:new Set(fans.map(q=>q.e.id)).size,spent:p.feathers,loss:g.enemies.map((e,i)=>initial[i]-e.hp)};
+      return {phases,locked:new Set(fans.map(q=>q.e.id)).size,count:fans.length,stack:"feathers" in p,loss:g.enemies.map((e,i)=>initial[i]-e.hp)};
     }""")
     import base64
     for name,img in results.pop('phases').items():(out/(name+'.png')).write_bytes(base64.b64decode(img))
     results.update(chrome=b.version,errors=errors,coldWebP=first,reloaded=requests[first:])
     print(results)
-    assert not errors and results['locked']==6 and results['spent']==0 and results['loss']==[9,9,9,39,9,9]
+    assert not errors and results['locked']==6 and results['count']==6 and not results['stack'] and results['loss']==[9,9,9,39,9,9]
     (out/'game-check.json').write_text(json.dumps(results,indent=1))
     b.close()
 server.shutdown()

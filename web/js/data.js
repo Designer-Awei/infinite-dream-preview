@@ -107,11 +107,10 @@ export const CHARS = {
   qwen: {
     name: "九千问", short: "九千问", title: "开源传奇", role: "回旋射手 / 分路合击", elem: "ink", color: "#868aff",
     hp: 5, shield: 4, speed: 115,
-    atk: { name: "问路回锋", dmg: 4, rate: 2.4, spd: 310, range: 220, size: 6, desc: "掷出贯穿月刃，去程造成4点伤害，回程造成3点。移动可改变回刃路线。" },
-    passive: "开源共笔｜接回命中过敌人的回刃，获得1枚金羽。最多3枚，每枚为大招增加一把小扇。",
-    skill: { name: "一扇百解", cd: 7, desc: "展开折扇造成12点伤害，减速40%持续2秒。每命中一个敌人获得1枚金羽。" },
-    ult: { name: "万答登峰", need: 220, desc: "消耗全部金羽，放出3至6把小扇分头锁敌，每把造成9点伤害。合成大扇追击生命最高的敌人，造成30点范围伤害。" },
-    lore: "她带着九千道难题走遍梦境。每解开一题，就把解法写在扇面上，留半面空白给后来的人。山顶那道题，她还在等你落笔。",
+    atk: { name: "问路回锋", dmg: 4, rate: 2.4, spd: 310, range: 220, size: 6, desc: "掷出贯穿敌人的月刃，走位可改变回刃路线。" },
+    skill: { name: "一扇百解", cd: 7, desc: "扇开前方敌弹，击伤并减速扇形内的敌人。" },
+    ult: { name: "万答登峰", need: 220, desc: "六把小扇分头锁敌，合成大扇追击生命最高的敌人，重创周围敌群。" },
+    lore: "她把解法写在扇上，留半面给后来人。",
   },
   glm: {
     name: "吉拉姆", short: "吉拉姆", title: "玄墨学者", role: "阵法师 / 控制法师", elem: "ink", color: "#7b6cff",
@@ -487,7 +486,7 @@ export const START_TOKENS = 300;
 
 /** 梦核 (from 梦境工坊): each girl's ult gets stronger in its own way */
 export const CORE_FX = {
-  qwen: "合扇伤害更高、范围更大",
+  qwen: "合扇二连击",
   deepseek: "大招持续 8 秒、范围更大",
   gpt: "大招持续 9 秒、冲击更广",
   grok: "大招散射收束、副弹更痛",
@@ -497,7 +496,7 @@ export const CORE_FX = {
 };
 /** the same, with the numbers (character detail) */
 export const CORE_DETAIL = {
-  qwen: "万答登峰的合扇伤害 30 → 40，半径 48 → 64。",
+  qwen: "合扇更强、范围更广，落下后再次锁敌追击。",
   deepseek: "鲸落潮域持续 5 → 8 秒，范围半径 72 → 90。",
   gpt: "白龙觉醒持续 6 → 9 秒，击退冲击半径 90 → 130。",
   grok: "大招期间两侧副弹从大角度散射收拢到准星附近，伤害 50% → 80%。",

@@ -37,8 +37,8 @@
       "strip": "work/iterations/lobby-idle-r10.png",
       "first_last": "references/lobby.png"
     },
-    "+lobby-wave-r22": {
-      "job": "adf1de85-ac69-4e70-ae9c-e069aedb9c64",
+    "+lobby-wave-r25": {
+      "job": "5dc6f554-cb66-4220-b936-fa3f6c2b5f7f",
       "spec": {
         "request": {
           "frame_count": 8,
@@ -46,14 +46,14 @@
           "no_background": true,
           "view": "side",
           "enhance_prompt": false,
-          "description": "She gently fans herself. Fixed front camera, planted feet. Only her right wrist (screen left) moves. With fingers gripping the gold pivot she flexes her wrist to tilt the open fan FORWARD in depth, its top rim tipping towards the viewer, so we see its foreshortened surface almost edge-on as a thin horizontal strip. Then it swings back upright to cool her cheeks. Keep the grip in the same spot, elbow still and arm relaxed. The fan stays open throughout. Smile softly with eyes happily shut at mid gesture. Keep full natural neck length, level eyes and upright stance throughout. Exact same silhouette, hair, round blue and gold badge, handbag in left hand, blue fan, colors, crisp clean pixel art. No sideways wave, no head tilt, no bow, no particles or motion lines. Clean background. Perfect loop.",
-          "seed": 354544
+          "description": "A charming lively summer idle: she enjoys cooling HERSELF. With a warm closed eye smile, she gently sways her torso and pushes her weight onto one hip. Long lavender curls, skirt hem and the handbag trail her turn with soft follow-through, her hair flutters in the breeze toward screen right. She lifts her chin and leans slightly away from the fan. She folds her elbow in and lifts the open blue fan close below her own cheek. Bent wrist flicks the fan IN toward her own cheek, then eases back. Fan pivots like a paddle angled toward her chin, alternate between full fan and half-width tilted fan as her wrist rolls in depth. Keep the open fan clearly visible, never a thin line. Tall neck, level shoulders, planted feet. No greeting, no bow or shrug, no reaching at camera. Preserve round blue pin, face, braided hair and costume. Front fixed camera. No drawn wind, lines or effects. Ease back to starting pose.",
+          "seed": 355507
         },
         "endpoint": "animate-pixminimax",
         "ref": "work/lobby.png",
         "sha256": "187c6af69054b988255ae60b39d2f140ea863be0a72b5bdb1724af409daf5e22"
       },
-      "sha256": "bbb0d5780a67e6b2773046e767c3e0c073ef74a527bb8d4fd17de205e0ca9f3f",
+      "sha256": "f2d9fefe44b1e3933dd9c6d9d8e5779de0ec21126d0d11f9eb8fbe6b1bb20c20",
       "count": 9,
       "usage": null,
       "indices": [
@@ -66,7 +66,7 @@
         6,
         7
       ],
-      "strip": "work/iterations/lobby-wave-r22.png",
+      "strip": "work/iterations/lobby-wave-r25.png",
       "first_last": "references/lobby.png"
     },
     "lobby-joy": {
@@ -526,21 +526,6 @@
         }
       },
       "index": 3
-    },
-    "passive": {
-      "spec": {
-        "endpoint": "generate-image-v2",
-        "request": {
-          "description": "A single bright golden four pointed star inside a gold circular knot seal with an amethyst center. Dynamic action silhouette, sharply swept curves. Polished vibrant fantasy RPG skill icon, native 64x64 pixel art. Brilliant gold and violet-blue with icy white gleams, crisp dark purple outline, high contrast, deliberate shaded clusters. Isolated centered complete object. No frame, no text, no tile or background. Keep 4px clear space all sides.",
-          "image_size": {
-            "width": 64,
-            "height": 64
-          },
-          "no_background": true,
-          "seed": 292019
-        }
-      },
-      "index": 7
     }
   }
 }
