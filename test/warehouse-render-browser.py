@@ -31,12 +31,10 @@ with sync_playwright() as w:
         page.tap('.lb-pet');page.wait_for_selector('.wh-card[data-uid]');page.wait_for_timeout(1200)
         if os.getenv('CPU_RATE'):page.context.new_cdp_session(page).send('Emulation.setCPUThrottlingRate',{'rate':float(os.environ['CPU_RATE'])})
         page.evaluate("""()=>{window.__whStartCount=window.__whCanvasCount;window.__oldEggs=[...document.querySelectorAll('.wh-egg')];window.__oldPets=[...document.querySelectorAll('.wh-grid [data-uid]')];window.__deltas=[];window.__measure=true;let last=performance.now();function loop(t){if(!window.__measure)return;window.__deltas.push(t-last);last=t;requestAnimationFrame(loop)}requestAnimationFrame(loop)}""")
-        if n==22:
-            page.tap('.wh-egg.e-hur');page.get_by_role('button',name='放入槽位').tap()
-            assert page.inner_text('.wh-egg.e-hur .wh-n')=='×35'
-        else:
-            page.tap('.wh-egg.e-hur')
-            assert not page.locator('.wh-ask').count()
+        page.tap('.wh-egg.e-hur')
+        assert page.get_by_role('button',name='直接孵化').is_disabled()==(n==27)
+        page.get_by_role('button',name='放入槽位').tap()
+        assert page.inner_text('.wh-egg.e-hur .wh-n')=='×35'
         for i in range(18):
             # Touch selection of visible cards repeatedly; avoid needing scroll/re-layout for test.
             page.locator('.wh-grid [data-uid]').nth(i%5).tap()
@@ -57,8 +55,8 @@ with sync_playwright() as w:
         if not baseline:
             assert metrics['gridCanvases']==0 and metrics['slotCanvases']==0 and metrics['stableEggs'] and metrics['stablePets'],metrics
             assert metrics['allocations']<=12,metrics
-            if n==22:
-                ready=page.evaluate("""()=>{let a=JSON.parse(localStorage.getItem('ai-girls-dungeon-v1'));return a.pets.slots[0].kind==='hur'&&a.pets.list.length===22}""")
+            if n in (22,27):
+                ready=page.evaluate("""()=>{let a=JSON.parse(localStorage.getItem('ai-girls-dungeon-v1'));return a.pets.slots[0].kind==='hur'&&a.pets.list.length===COUNT}""".replace("COUNT",str(n)))
                 assert ready
         page.close()
     b.close()

@@ -215,8 +215,8 @@ export function showLobby() {
   // Otherwise rotate the existing daily, egg and gameplay tips.
   const goal = q(".lb-goal", s);
   {
-    const ps = petState(), space = warehouseSpace(ps), ready = Math.min(space.free,readySlots(ps)), stock = eggCount(ps), free = space.available && ps.slots.some((x) => !x);
-    const msg = ready ? `${ready} 颗蛋可以孵化了` : stock && free ? `${stock} 颗宠物蛋待孵化` : "";
+    const ps = petState(), space = warehouseSpace(ps), ready = Math.min(space.free,readySlots(ps)), stock = eggCount(ps), free = ps.slots.some((x) => !x);
+    const msg = ready ? `${ready} 颗蛋可以开蛋了` : stock && free ? `${stock} 颗宠物蛋待孵化` : "";
     const slides = [];
     if (!checkedToday()) {
       const dd = dailyOf(), sk = streakNow();

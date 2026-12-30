@@ -25,16 +25,25 @@ for(const n of [26,27,28,2500]){
  importSave(code);assert.equal(load().pets.pool,expected);
  console.log('PASS warehouse migration',n,'->',state.list.length,'pool',expected);
 }
+// Full or nearly full: timer slots never reserve physical pet places.
 seed(26);assert.equal(warehouseSpace().available,1);
-assert(incubate('ur').ok);assert.equal(warehouseSpace().available,0);
-assert(!incubate('base').ok&&!hatchNow('hur').ok&&hatchEgg('base')===null);
-assert.equal(petState().eggs.base,5);assert.equal(load().mine.stars,500);
-assert(speedSlot(0).ok);assert(hatchSlot(0));assert.equal(petState().list.length,27);
-assert.equal(hatchSlot(0),null);assert(!hatchNow('base').ok);assert.equal(load().mine.stars,400);
-seed(27,[{kind:'base',t0:1,dur:1},{kind:'ur',t0:1,dur:1}]);
-assert.equal(hatchSlot(0),null);assert.equal(hatchSlot(1),null);
-assert(releasePet('pa').ok);assert(hatchSlot(1));assert.equal(petState().list.length,27);assert(petState().slots[0]);
-assert.equal(hatchSlot(0),null);
+assert(incubate('ur').ok&&incubate('base').ok&&incubate('hur').ok);
+assert.equal(warehouseSpace().available,1);assert.equal(warehouseSpace().pending,3);
+assert(!incubate('base').ok);assert(hatchNow('base').ok);
+assert.equal(petState().list.length,27);assert.equal(load().mine.stars,450);
+assert(!hatchNow('base').ok&&hatchEgg('base')===null);
+seed(27);assert(incubate('base').ok&&incubate('ur').ok&&incubate('hur').ok);
+assert.equal(warehouseSpace().pending,3);assert.equal(warehouseSpace().free,0);
+const blocked=structuredClone(petState()),stars=load().mine.stars;
+assert(!incubate('base').ok&&!hatchNow('base').ok&&hatchEgg('base')===null);
+assert.deepEqual(petState(),blocked);assert.equal(load().mine.stars,stars);
+for(let i=0;i<3;i++){assert(speedSlot(i).ok);assert.equal(hatchSlot(i),null)}
+assert.equal(load().mine.stars,150);assert.equal(petState().list.length,27);
+const fullSaved=exportSave();importSave(fullSaved);
+assert.equal(petState().slots.filter(Boolean).length,3);assert.equal(petState().list.length,27);
+assert(releasePet('pa').ok);assert(hatchSlot(1));assert.equal(petState().list.length,27);
+assert.equal(hatchSlot(1),null);assert.equal(hatchSlot(0),null);assert.equal(hatchSlot(2),null);
+assert(petState().slots[0]&&petState().slots[2]);assert.equal(load().mine.stars,150);
 const known=saveManager.export().snapshot;
 const extra=structuredClone(known);extra.modules.future={version:1,data:{items:[1]}};
 assert.throws(()=>saveManager.prepare(encodeSave(extra).code),e=>e.code==='VERSION');
@@ -55,4 +64,4 @@ assert.deepEqual(JSON.parse(records.get('ai-girls-dungeon-world-v1')).mats,[3,4,
 assert.equal(load().pets.list.length,27);
 console.log('PASS prior preview recognized character, materials and capped warehouse');
 
-console.log('PASS reservations, cap, existing eggs, release, no duplicate payouts, unsupported new module & corrupt pet IDs');
+console.log('PASS independent incubation slots, cap, existing eggs, release, no duplicate payouts, unsupported new module & corrupt pet IDs');

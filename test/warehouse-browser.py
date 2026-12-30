@@ -80,21 +80,56 @@ with sync_playwright() as pw:
     page.locator('.wh-ask button').first.evaluate('b=>{b.click();b.click()}')
     assert saved()['pets']['eggs']['ur']==0 and layout()['first']==first
     assert page.locator('.wh-egg.e-ur.none').count()==1
-    shot('last-spot-reserved')
-    page.click('.wh-egg.e-hur')
-    assert not page.locator('.wh-ask').count()
+    shot('last-spot-unreserved')
+    for kind in ('hur','base'):
+        page.click('.wh-egg.e-'+kind)
+        assert page.get_by_role('button',name='直接孵化').is_enabled()
+        page.get_by_role('button',name='放入槽位').click()
+    assert len([x for x in saved()['pets']['slots'] if x])==3
     page.locator('.wh-slot').first.click()
     page.locator('.wh-ask button').last.evaluate('b=>{b.click();b.click()}')
     assert saved()['mine']['stars']==300 and len(saved()['pets']['list'])==27
     page.wait_for_selector('.wh-tap:not(:empty)')
     page.click('.wh-hatch')
     assert page.inner_text('.wh-cap')=='27/27'
+    # At full inventory all three timers may start, but neither direct hatch
+    # nor claiming an already-ready egg may create a 28th pet.
+    inventory(27,[2,2,2])
+    for kind in ('base','ur','hur'):
+        page.click('.wh-egg.e-'+kind)
+        assert page.get_by_role('button',name='直接孵化').is_disabled()
+        page.get_by_role('button',name='放入槽位').click()
+    assert len(saved()['pets']['list'])==27 and all(saved()['pets']['slots'])
+    page.click('.wh-egg.e-base')
+    assert page.get_by_role('button',name='放入槽位').is_disabled()
+    assert page.get_by_role('button',name='直接孵化').is_disabled()
+    page.locator('.wh-ask').click(position={'x':5,'y':5})
+    page.locator('.wh-slot').first.click()
+    assert page.get_by_role('button',name='加速完成').is_enabled()
+    page.get_by_role('button',name='加速完成').evaluate('b=>{b.click();b.click()}')
+    assert saved()['mine']['stars']==350 and len(saved()['pets']['list'])==27
+    assert page.locator('.wh-slot').first.inner_text()=='待空位'
+    assert not page.locator('.wh-hatch').count()
+    s=saved()
+    page.locator('.wh-slot').first.click()
+    assert saved()==s
+    shot('full-three-slots')
+    page.reload(timeout=120000);open_bag()
+    assert saved()['pets']==s['pets'] and saved()['mine']['stars']==350
+    page.locator('.wh-card[data-uid="pet10"]').click()
+    page.locator('.wh-detail .wh-rel').click();page.locator('.wh-detail .wh-rel').click()
+    page.wait_for_function("document.querySelector('.wh-cap').textContent==='26/27'")
+    page.locator('.wh-slot').first.click()
+    assert len(saved()['pets']['list'])==27 and saved()['pets']['slots'][0] is None and all(saved()['pets']['slots'][1:])
+    assert saved()['mine']['stars']==350
     inventory(28,[1,0,1],True)
     s=saved()
     assert s['pets']['equipped'] is None and s['pets']['pool']==1000100
     assert sum(p['q']==5 for p in s['pets']['list'])==5
     page.locator('.wh-slot').first.click()
     page.click('.wh-egg.e-base')
+    assert page.get_by_role('button',name='放入槽位').is_enabled() and page.get_by_role('button',name='直接孵化').is_disabled()
+    page.locator('.wh-ask').click(position={'x':5,'y':5})
     assert not page.locator('.wh-ask,.wh-hatch').count()
     assert saved()['pets']==s['pets'] and saved()['mine']['stars']==400
     shot('full')
@@ -109,6 +144,6 @@ with sync_playwright() as pw:
     assert len(saved()['pets']['list'])==27 and saved()['pets']['slots'][0] is None
     assert saved()['pets']['pool']==1000405 and saved()['mine']['stars']==400
     assert not errors and not bad,(errors,bad)
-    print('PASS',url,'26/27/28, five rainbows, 0/1 eggs, reservation, double clicks, full, reload, release and claim',flush=True)
+    print('PASS',url,'26/27/28, five rainbows, 0/1 eggs, three independent incubation slots, double clicks, full, reload, release and claim',flush=True)
     browser.close()
 server.shutdown()

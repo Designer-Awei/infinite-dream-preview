@@ -11,16 +11,15 @@ export function petState() {
 export function findPet(ref, state = petState()) {
   return state.list.find((p) => p.uid === ref) || state.owned[ref] || null;
 }
-// A timed egg owns a place until claimed. Historical overbooking blocks
-// new acquisitions, but a ready egg may take the next physical vacancy.
+// Incubation slots are independent of the 27-pet warehouse. Only a pet entering inventory uses a physical vacancy.
 export function warehouseSpace(st = petState()) {
   const used = st.list.length;
   const pending = st.slots.filter(Boolean).length;
   const free = Math.max(0,PET_CAPACITY-used);
-  return {used, pending, free, available:Math.max(0,free-pending)};
+  return {used, pending, free, available:free};
 }
 export function capacityReason(st) {
-  return warehouseSpace(st).free ? "剩余位置已为孵化中的蛋预留" : "宠物仓库已满，请先融合或放生";
+  return "宠物仓库已满，请先融合或放生";
 }
 const atCapacity = st => ({ok:false,reason:capacityReason(st)});
 const addPet = (state, p, hatched = false) => {
@@ -222,7 +221,6 @@ export const speedCost = (sl, now = Date.now()) => starsForTime(slotLeft(sl, now
 export function incubate(kind) {
   const state = petState(), i = state.slots.findIndex((x) => !x);
   if (!Object.hasOwn(EGGS,kind) || !state.eggs[kind]) return { ok: false, reason: "没有这种蛋" };
-  if (!warehouseSpace(state).available) return atCapacity(state);
   if (i < 0) return { ok: false, reason: "孵化槽已满" };
   state.eggs[kind]--;
   state.slots[i] = { kind, t0: Date.now(), dur: EGGS[kind].min * 60000 };
@@ -234,7 +232,6 @@ export function speedSlot(i) {
   const state = petState(), sl = state.slots[i], ms = mineState();
   const now = Date.now(), cost = speedCost(sl, now);
   if (!cost) return { ok: false, reason: "已经可以孵化了" };
-  if (warehouseSpace(state).free <= readySlots(state)) return atCapacity(state);
   if (!Number.isFinite(ms.stars) || ms.stars < cost) return { ok: false, reason: `星砂不足（需要 ${cost}）` };
   ms.stars -= cost;
   sl.t0 = now - sl.dur;

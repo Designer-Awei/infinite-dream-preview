@@ -3,7 +3,7 @@
 // 出战 / 进化 / 注入经验 / 融合 / 详情 / 放生。孵蛋与融合在面板内揭晓：蛋摇晃、裂开、宠物现身。图鉴按种类列出原色与各异色。点面板外关闭。
 import { PETS, PET_ORDER, PET_CAPACITY, PET_STAGES, PET_EVOLVE, PET_MAX_XP, TRAITS, QUALITY, FUSE, fuseOdds, EGGS, EGG_KINDS, PET_ITEMS, DEX_REWARDS, petQuality, petScore, petPortrait, skinsOf, rainbowChance, eggCount, traitCap, traitBand } from "./petdata.js";
 import { PET_SKINS } from "./petskins.js";
-import { warehouseSpace, capacityReason, readySlots, petState, findPet, equipPet, injectXP, injectNext, toggleLock, releasePet, releaseXP, fusePets, spendable, itemFor, useItem, incubate, hatchNow, hatchNowCost, hatchSlot, slotLeft, speedSlot, speedCost, dexCount, dexClaimable, claimDex } from "./petsave.js";
+import { warehouseSpace, capacityReason, petState, findPet, equipPet, injectXP, injectNext, toggleLock, releasePet, releaseXP, fusePets, spendable, itemFor, useItem, incubate, hatchNow, hatchNowCost, hatchSlot, slotLeft, speedSlot, speedCost, dexCount, dexClaimable, claimDex } from "./petsave.js";
 import { mineState } from "./save.js";
 import { uiRoot, btn, toast } from "./ui.js";
 import { el } from "./util.js";
@@ -125,7 +125,7 @@ export function showWarehouse(onClose) {
     const space = warehouseSpace(st);
     const cap = $(".wh-cap");
     cap.textContent = Math.min(space.used,PET_CAPACITY) + "/" + PET_CAPACITY;
-    cap.title = space.pending ? "孵化预留 " + space.pending + " 个位置" : "宠物数量 / 仓库容量";
+    cap.title = "宠物数量 / 仓库容量 · 孵化槽 " + space.pending + "/3（不占仓库）";
     const rc = rainbowChance(st.rb) * 100;
     const items = Object.entries(PET_ITEMS).filter(([k]) => st.items[k] > 0).map(([k, it]) => `<span>${it.name} <b>${st.items[k]}</b></span>`).join("");
     $(".wh-wallet").innerHTML = `${items}<span>经验池 <b>${st.pool}</b></span><span>星砂 <b>${mineState().stars}</b></span><span title="每次孵化或融合没出流彩，下次概率 +0.05%，最高 5%；出了流彩后回到 0.2%">流彩 <b class="wh-rc">${rc.toFixed(rc < 1 ? 2 : 1)}%</b></span>`;
@@ -317,17 +317,19 @@ export function showWarehouse(onClose) {
       if (slotLeft(sl)) {
         const result = speedSlot(i);
         if (!result.ok) return toast(result.reason);
-      }
+      } else if (!warehouseSpace().free) return toast(capacityReason());
       close();
       const r = hatchSlot(i);
       refresh();
       if (r) reveal(r.pet, false, r.kind);
+      else toast("孵化完成，腾出仓库空位后开蛋");
     });
     updateQuote = () => {
       const now = Date.now(), cost = speedCost(slot, now), stars = mineState().stars;
-      ov.querySelector("p").textContent = cost ? `剩余 ${mmss(slotLeft(slot, now))} · 需要 ${cost} 星砂（持有 ${stars}）` : "已可免费孵化";
-      confirm.disabled = cost > stars;
-      confirm.textContent = !cost ? "孵化" : cost > stars ? "星砂不足" : "加速孵化";
+      const canOpen = warehouseSpace().free > 0;
+      ov.querySelector("p").textContent = cost ? `剩余 ${mmss(slotLeft(slot, now))} · 需要 ${cost} 星砂（持有 ${stars}）${canOpen ? "" : " · 满仓只加速"}` : canOpen ? "已可免费开蛋" : "孵化完成，腾出空位后开蛋";
+      confirm.disabled = cost > stars || (!cost && !canOpen);
+      confirm.textContent = !cost ? (canOpen ? "开蛋" : "仓库已满") : cost > stars ? "星砂不足" : canOpen ? "加速孵化" : "加速完成";
     };
     ov.onclick = e => e.target === ov && close();
     ov.querySelector(".wh-btns").append(btn("取消", "small gray", close), confirm);
@@ -335,7 +337,7 @@ export function showWarehouse(onClose) {
     updateQuote();
   }
   const slots = (st = petState()) => {
-    const box = $(".wh-slots"), {free} = warehouseSpace(st), ready = readySlots(st);
+    const box = $(".wh-slots"), {free} = warehouseSpace(st);
     st.slots.forEach((sl, i) => {
       const left = slotLeft(sl), key = sl ? `${sl.kind}:${sl.t0}:${sl.dur}` : "empty";
       let c = box.children[i];
@@ -350,19 +352,20 @@ export function showWarehouse(onClose) {
       if (!sl) return;
       const im = c.querySelector("img"), src = eggImage(sl.kind, !left);
       if (im.getAttribute("src") !== src) im.src = src;
-      c.querySelector(".wh-sl-t b").textContent = left ? mmss(left) : free ? "可孵化" : "待空位";
+      c.querySelector(".wh-sl-t b").textContent = left ? mmss(left) : free ? "可开蛋" : "待空位";
       c.querySelector(".wh-sl-t u").style.width = Math.round(sl.dur ? (1 - left / sl.dur) * 100 : 100) + "%";
-      if (!free || (left && ready >= free)) {
+      if (!left && !free) {
         c.title = capacityReason(st);
         c.onclick = () => toast(c.title);
       } else if (left) {
         c.title = "点击加速孵化";
         c.onclick = () => speedAsk(i, sl);
       } else {
-        c.title = "点击孵化";
+        c.title = "点击开蛋";
         c.onclick = () => {
           const r = hatchSlot(i);
           if (r) reveal(r.pet, false, r.kind);
+          else { toast(capacityReason()); refresh(); }
         };
       }
     });
@@ -372,10 +375,10 @@ export function showWarehouse(onClose) {
   const eggAsk = (k) => {
     if (md.querySelector(".wh-ask")) return;
     const st = petState(), free = st.slots.some((x) => !x), cost = hatchNowCost(k), stars = mineState().stars, E = EGGS[k];
-    if (!warehouseSpace(st).available) return toast(capacityReason(st));
+    const canOpen = warehouseSpace(st).free > 0;
     const ov = el("div", "modal wh-ask");
     ov.innerHTML = `<div class="panel wh-askp"><canvas></canvas><div class="wh-askt"><b class="outline">${E.name}</b><span class="o1">孵化出${QUALITY[E.floor].name}或更高品质</span>
-      <p class="o1">放入槽位：${E.min} 分钟后可孵化${free ? "" : "（孵化槽已满）"}</p><p class="o1">直接孵化：消耗星砂 ${cost}（当前 ${stars}）</p></div><div class="wh-btns"></div></div>`;
+      <p class="o1">放入槽位：${E.min} 分钟后可开蛋${free ? "" : "（孵化槽已满）"}</p><p class="o1">直接孵化：${canOpen ? `消耗星砂 ${cost}（当前 ${stars}）` : "仓库已满，腾出空位后开蛋"}</p></div><div class="wh-btns"></div></div>`;
     drawEgg(ov.querySelector("canvas"), 0, k);
     ov.onclick = (e) => e.target === ov && ov.remove();
     const bb = ov.querySelector(".wh-btns");
@@ -396,7 +399,7 @@ export function showWarehouse(onClose) {
       refresh();
       reveal(r.pet, false, k);
     });
-    now.disabled = stars < cost;
+    now.disabled = !canOpen || stars < cost;
     bb.append(put, now);
     md.appendChild(ov);
   };
