@@ -34,7 +34,13 @@ with sync_playwright() as w:
                 return result;
               };
             }""",stress)
-        page.evaluate("""()=>{window.worldLoad={samples:[],start:performance.now(),invariants:[]};let previous=0;
+        page.evaluate("""()=>{window.worldLoad={samples:[],start:performance.now(),invariants:[],heroAlpha:[]};let previous=0;
+        const R=__dbg.renderer,draw=R.drawHero;
+        R.drawHero=function(ctx,p,me,g,dt){
+          const native=ctx.drawImage, observed=[];
+          ctx.drawImage=function(img,...args){if(img.width===192&&img.height===192&&args.length===8)observed.push(this.globalAlpha);return native.call(this,img,...args)};
+          try{return draw.call(this,ctx,p,me,g,dt)}finally{ctx.drawImage=native;if(g.world&&p===__app.me&&!document.querySelector('.doors')&&p.worldEntryGuard>0&&observed.length)worldLoad.heroAlpha.push(...observed);}
+        };
         function snapshot(a){const {game:g,me:p}=a;return {x:p.x,y:p.y,hp:p.hp,shield:p.shield,ult:p.ult,time:g.time,coins:p.coins,mats:g.ws.mats.slice(),opened:g.ws.opened.size,gates:g.ws.gates.size,progress:a.progressSession.seconds};}
         function frame(now){const a=__app, d=document.querySelector('.doors'), data=worldLoad;
           if(a.game?.world){const mode=!d?'visible':d.classList.contains('open')?'opening':'hidden';
@@ -52,11 +58,13 @@ with sync_playwright() as w:
         page.wait_for_function('worldLoad.done',timeout=120000)
         data=page.evaluate("({...worldLoad,warmup:__app.lastWorldWarmup})")
         assert data['initial'] and data['inputTried'] and not data['invariants'],data.get('invariants',[])[:3]
-        gate=data['warmup'];assert gate['maxTravel']>24,gate
+        assert len(data['heroAlpha'])>=10 and min(data['heroAlpha'])>.99,data['heroAlpha']
+        assert page.evaluate("document.querySelector('#view').width===1809 && document.querySelector('#view').height===810")
+        gate=data['warmup'];assert gate['maxTravel']>24 and gate['scale']==2.25,gate
         assert gate['reason'] in ('stable','deadline') and gate['elapsed']<9000,gate
         if gate['reason']=='stable':assert gate['stable'] and gate['n']>=28,gate
-        if stress>=10000:assert gate['reason']=='deadline' and not gate['stable'] and gate['scale']==1 and gate['lite'],gate
-        elif stress>=4000:assert gate['reason']=='stable' and gate['scale']==1 and gate['elapsed']>=4500,gate
+        if stress>=10000:assert gate['reason']=='deadline' and not gate['stable'] and gate['scale']==2.25 and gate['lite'],gate
+        elif stress>=4000:assert gate['reason']=='stable' and gate['scale']==2.25 and gate['lite'] and gate['elapsed']>=4500,gate
         assert not errors,errors
         assert page.evaluate("!__app.worldWarmup && !__app.paused && !__app.me.mounted && __app.game.time>0 && !document.querySelector('.doors')")
         live=[v for t,v,mode in data['samples'] if mode=='visible'];live.sort()
@@ -66,6 +74,7 @@ with sync_playwright() as w:
         page.screenshot(path=str(out/f'world-entry-{rate}.png'))
         if os.getenv('CHECK_CANCEL'):
             page.evaluate('__app.toLobby()');page.wait_for_selector('.play-btn')
+            assert page.evaluate("document.querySelector('#view').width===1608 && document.querySelector('#view').height===720")
             page.eval_on_selector('.lm-tab[data-g=world]','b=>b.click()')
             page.eval_on_selector('.play-btn','b=>b.click()');page.wait_for_function("__app.worldWarmup?.phase==='probe'")
             page.evaluate('__app.toLobby()')

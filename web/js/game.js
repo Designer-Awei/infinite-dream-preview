@@ -142,6 +142,7 @@ export class Game {
     for (const p of this.players) {
       p.downed = p.dead = false;
       p.invuln = 1;
+      p.worldEntryGuard = 1; // spawn protection is real, but must not blink when the loading door opens
       resetPet(this, p);
       this.fx.spawn("arcane/magic-circle-cast", p.x, p.y + 4, { palette: ELEM[CHARS[p.cid].elem].ramp, speed2: 1.8 });
     }
@@ -1883,6 +1884,7 @@ export class Game {
     p.animT += dt;
     for (const k in p.buff) if (p.buff[k] > 0) p.buff[k] -= dt;
     p.invuln -= dt;
+    if (p.worldEntryGuard > 0) p.worldEntryGuard = Math.max(0, p.worldEntryGuard - dt);
     p.hurtT -= dt;
     p.recoil = Math.max(0, p.recoil - dt * 30);
     p.dodgeCrit -= dt;

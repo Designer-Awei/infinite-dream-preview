@@ -30,14 +30,28 @@ import { warmMount, warmWorldPetFrames } from "./pets.js";
 const canvas = document.getElementById("view");
 const uiRoot = document.getElementById("ui");
 let fx = null, renderer = null;
+// 192px heroes draw into 96 world px; 256px mounts occupy >=115.2 world px.
+// A 2.25x world canvas preserves both native sheets without changing their on-screen size.
+const WORLD_RS = 2.25;
+let worldQuality = null;
+function enterWorldQuality() {
+  if (!worldQuality) worldQuality = {scale: RS, lite: !!fx.lite};
+  if (RS !== WORLD_RS) { setRS(WORLD_RS); resize(); }
+}
+function leaveWorldQuality() {
+  if (!worldQuality) return;
+  const old = worldQuality; worldQuality = null;
+  setRS(old.scale); fx.setLite(old.lite); resize();
+}
 
 function resize() {
   const W = innerWidth, H = innerHeight, aspect = W / H;
   const vw = Math.max(560, Math.min(820, Math.round((VIEW_H * aspect) / 2) * 2));
-  if (vw !== VIEW_W || !fx || canvas.width !== vw * RS) {
+  const bw = Math.round(vw * RS), bh = Math.round(VIEW_H * RS);
+  if (vw !== VIEW_W || !fx || canvas.width !== bw || canvas.height !== bh) {
     setViewW(vw);
-    canvas.width = vw * RS;
-    canvas.height = VIEW_H * RS;
+    canvas.width = bw;
+    canvas.height = bh;
     // A render-scale change leaves world pixels unchanged. Keep active warnings,
     // particle state and warm sprite caches instead of rebuilding them mid-fight.
     if (!fx || fx.w !== vw) {
@@ -186,6 +200,7 @@ export const app = {
   /** start a run (solo, host or client). cfg: {mode, pvp, seed, players:[{id,cid,name}], myId} */
   begin(cfg) {
     restoreBossQuality();
+    if (cfg.opt?.world) enterWorldQuality(); else leaveWorldQuality();
     consume("mount");
     UI.closeCards();
     const g = new Game({ mode: cfg.mode, pvp: cfg.pvp, seed: cfg.seed, fx, opt: cfg.opt || {} });
@@ -476,6 +491,7 @@ export const app = {
   },
   // ---------------------------------------------------------- 梦境矿场
   startDive({ shovel }) {
+    restoreBossQuality(); leaveWorldQuality();
     const m = load(), ms = mineState();
     if (!ms.shovels[shovel]) return;
     ms.shovels[shovel]--;
@@ -577,6 +593,7 @@ export const app = {
       w?.resolve?.();this.worldWarmup=null;this.enteringWorld=null;
     }
     restoreBossQuality();
+    leaveWorldQuality();
     this.petTrial = null;
     this.game = null;
     this.me = null;
@@ -705,11 +722,9 @@ function worldWarmFrame(w, now, dt) {
     finally{g.players[i]=me;}
     const m=w.gate.step(now,performance.now()-started,!!w.reduced);
     w.set(.80+.18*Math.min(1,m.elapsed/6000));
-    if(!app.fixedQ&&m.elapsed>3000&&!m.stable&&!w.reduced&&RS>1){
-      setRS(1);resize();w.reduced=true;w.gate.reset(now);return;
-    }
-    if(!app.fixedQ&&m.elapsed>3000&&!m.stable&&!w.reduced&&RS<=1){w.reduced=true;w.gate.reset(now);return;}
-    if(!app.fixedQ&&m.elapsed>5000&&!fx.lite&&!m.stable){
+    // Shed expensive effects before allowing the relaxed frame window, never
+    // downsample the high-resolution character/mount layer to 1x on the continent.
+    if(!app.fixedQ&&m.elapsed>3000&&!m.stable&&!w.reduced){
       fx.setLite(true);w.reduced=true;w.gate.reset(now);return;
     }
     // Require all four movement directions and a sustained measured window.
@@ -784,7 +799,13 @@ function frame(now) {
   const adaptive = !frozen && !app.fixedQ && now > (app.qualityHold || 0);
   app.slowT = adaptive && app.ft > 24 ? (app.slowT || 0) + (fightingBoss ? wallDt : dt) : 0;
   const severe = fightingBoss && app.ft > 32;
-  if (RS > 1 && app.slowT > (severe ? 0.8 : 3)) {
+  if (g.world) {
+    // World art can reduce FX, but the native character pixels are never discarded.
+    if (!fx.lite && app.slowT > (severe ? 0.8 : 2)) {
+      if (fightingBoss) bossQuality = { scale: RS, lite: false, stable: 0 };
+      fx.setLite(true); app.slowT = 0;
+    }
+  } else if (RS > 1 && app.slowT > (severe ? 0.8 : 3)) {
     if (fightingBoss) bossQuality = { scale: RS, lite: !!fx.lite, stable: 0 };
     setRS(1);
     resize();

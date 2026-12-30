@@ -114,7 +114,8 @@ const mcells = new Map(), mbuf = document.createElement("canvas"), mlay = docume
 function mountCell(skinId, img, mask, sx, sy, w, h) {
   const key = `${skinId}|${img.src || img.width}|${sx}|${sy}`;
   let c = mcells.get(key);
-  if (c) return c;
+  if (c && ![c,c.pet].some(b => b.getContext("2d").isContextLost?.())) return c;
+  mcells.delete(key);
   c = document.createElement("canvas");
   c.width = w; c.height = h;
   const g = c.getContext("2d", { willReadFrequently: true });
@@ -134,17 +135,23 @@ function mountCell(skinId, img, mask, sx, sy, w, h) {
   pg.drawImage(c, 0, 0);
   c.pet = pm;
   c.edges = topEdges(pg.getImageData(0, 0, w, h));
-  mcells.set(key, c);
+  // A memory-pressure context loss can invalidate an otherwise cached frame.
+  // The next draw must recrop rather than reuse a restored/empty canvas.
+  const invalidate = () => { if (mcells.get(key) === c) mcells.delete(key); };
+  c.addEventListener("contextlost", invalidate);
+  pm.addEventListener("contextlost", invalidate);
+  if (!g.isContextLost?.() && !pg.isContextLost?.()) mcells.set(key, c);
   return c;
 }
 /** build (and cache) one skinned mounted cell ahead of use: pets.js warms a rider's frames in idle slices */
 export function warmMountCell(skinId, img, mask, sx, sy, w, h) { mountCell(skinId, img, mask, sx, sy, w, h); }
-/** a skinned mounted frame: rider untouched, pet recoloured (流彩: rainbow over the pet only) */
-export function skinnedMountFrame(skinId, img, mask, sx, sy, w, h, t = 0) {
-  const cell = mountCell(skinId, img, mask, sx, sy, w, h);
-  if (!PET_SKINS[skinId]?.flow) return cell;
-  for (const b of [mbuf, mlay]) if (b.width !== w || b.height !== h) (b.width = w), (b.height = h);
-  const L = mlay.getContext("2d"), grad = L.createLinearGradient(w * 0.2, h * 0.2, w * 0.8, h * 0.8), o = (t * 90) % 360;
+// Prepare only the pet-only overlay. Do not make the gameplay renderer rely
+// on this transient canvas for the entire rider silhouette.
+function flowMountLayer(cell, w, h, t) {
+  if (mlay.width !== w || mlay.height !== h) (mlay.width = w), (mlay.height = h);
+  const L = mlay.getContext("2d");
+  if (L.isContextLost?.() || cell.pet.getContext("2d").isContextLost?.()) return null;
+  const grad = L.createLinearGradient(w * 0.2, h * 0.2, w * 0.8, h * 0.8), o = (t * 90) % 360;
   for (let i = 0; i <= 12; i++) grad.addColorStop(i / 12, `hsl(${(o + i * 60) % 360} 95% 60%)`);
   L.globalCompositeOperation = "source-over";
   L.clearRect(0, 0, w, h);
@@ -154,13 +161,31 @@ export function skinnedMountFrame(skinId, img, mask, sx, sy, w, h, t = 0) {
   L.fillRect(0, 0, w, h);
   L.globalCompositeOperation = "destination-in";
   L.drawImage(cell.pet, 0, 0);
+  L.globalCompositeOperation = "source-over";
+  mlay.edges = cell.edges;
+  return L.isContextLost?.() ? null : mlay;
+}
+export function skinnedMountOverlay(skinId, img, mask, sx, sy, w, h, t = 0) {
+  const cell = mountCell(skinId, img, mask, sx, sy, w, h);
+  return flowMountLayer(cell, w, h, t);
+}
+/** a skinned mounted frame: rider untouched, pet recoloured. Used for translucent
+ *  riders/afterimages, where applying opacity once preserves the original visual. */
+export function skinnedMountFrame(skinId, img, mask, sx, sy, w, h, t = 0) {
+  const cell = mountCell(skinId, img, mask, sx, sy, w, h);
+  if (cell.getContext("2d").isContextLost?.()) return null;
+  if (!PET_SKINS[skinId]?.flow) return cell;
+  const layer = flowMountLayer(cell, w, h, t);
+  if (!layer) return null;
+  if (mbuf.width !== w || mbuf.height !== h) (mbuf.width = w), (mbuf.height = h);
   const g = mbuf.getContext("2d");
+  if (g.isContextLost?.()) return null;
   g.globalCompositeOperation = "source-over";
   g.clearRect(0, 0, w, h);
   g.drawImage(cell, 0, 0);
-  g.drawImage(mlay, 0, 0);
+  g.drawImage(layer, 0, 0);
   mbuf.edges = cell.edges;
-  return mbuf;
+  return g.isContextLost?.() ? null : mbuf;
 }
 /** silhouette points whose pixel above is empty: where flames / frost / sparks rise from (at most 28, evenly spread) */
 function topEdges(d) {
