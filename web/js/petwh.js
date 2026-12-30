@@ -2,7 +2,7 @@
 // 左侧是选中宠物：动画（左上角上锁按钮）、名字旁的异色 / 品质标签、词条（数值与范围）、经验条，以及
 // 出战 / 进化 / 注入经验 / 融合 / 详情 / 放生。孵蛋与融合在面板内揭晓：蛋摇晃、裂开、宠物现身。图鉴按种类列出原色与各异色。点面板外关闭。
 import { PETS, PET_ORDER, PET_CAPACITY, PET_STAGES, PET_EVOLVE, PET_MAX_XP, TRAITS, QUALITY, FUSE, fuseOdds, EGGS, EGG_KINDS, PET_ITEMS, DEX_REWARDS, petQuality, petScore, petPortrait, skinsOf, rainbowChance, eggCount, traitCap, traitBand } from "./petdata.js";
-import { PET_SKINS, skinnedFrame } from "./petskins.js";
+import { PET_SKINS } from "./petskins.js";
 import { warehouseSpace, capacityReason, readySlots, petState, findPet, equipPet, injectXP, injectNext, toggleLock, releasePet, releaseXP, fusePets, spendable, itemFor, useItem, incubate, hatchNow, hatchNowCost, hatchSlot, slotLeft, speedSlot, speedCost, dexCount, dexClaimable, claimDex } from "./petsave.js";
 import { mineState } from "./save.js";
 import { uiRoot, btn, toast } from "./ui.js";
@@ -51,20 +51,19 @@ export function drawEgg(c, crack = 0, kind = "base") {
   }
 }
 let lastScore = { uid: null, v: 0 }, scoreRaf = 0, injected = null;
-/** a pet's portrait into a box: the stage art, recoloured for an 异色 */
+/** Warehouse cards use pre-rendered lossless stills, not persistent canvas layers.
+ *  tools/render_warehouse_icons.py uses the original drawEgg/skinnedFrame pixel code. */
+const eggImage = (kind, ready = false) => `assets/warehouse/egg-${kind}-${ready ? 1 : 0}.png`;
 function portrait(box, p) {
+  const src = p.skin ? `assets/warehouse/${p.id}-${p.stage}-${p.skin}.webp` : petPortrait(p.id, p.stage);
+  if (box.dataset.portrait === src && box.firstElementChild?.tagName === "IMG") return;
   const im = new Image();
-  im.src = petPortrait(p.id, p.stage);
-  if (!p.skin) return box.replaceChildren(im);
-  const c = document.createElement("canvas");
-  box.replaceChildren(c);
-  const go = () => {
-    const cell = skinnedFrame(p.skin, im, 0, 0, im.naturalWidth, im.naturalHeight, 1.5);
-    c.width = cell.width;
-    c.height = cell.height;
-    c.getContext("2d").drawImage(cell, 0, 0);
-  };
-  im.complete && im.naturalWidth ? go() : (im.onload = go);
+  im.alt = "";
+  im.decoding = "async";
+  if (p.skin) im.onerror = () => { im.onerror = null; im.src = petPortrait(p.id, p.stage); };
+  im.src = src;
+  box.dataset.portrait = src;
+  box.replaceChildren(im);
 }
 const order = (st) => [...st.list].sort((a, b) => (b.lock - a.lock) || ((b.uid === st.equipped) - (a.uid === st.equipped)) || (!!b.skin - !!a.skin) || (b.stage - a.stage) || (petQuality(b) - petQuality(a)) || (b.t - a.t));
 /** one trait row: name, value, where it sits in its quality's range, and that range (流彩 shows the 150% cap too) */
@@ -122,8 +121,7 @@ export function showWarehouse(onClose) {
     $(".wh-hbtn").appendChild(b);
   }
 
-  const wallet = () => {
-    const st = petState();
+  const wallet = (st = petState()) => {
     const space = warehouseSpace(st);
     const cap = $(".wh-cap");
     cap.textContent = Math.min(space.used,PET_CAPACITY) + "/" + PET_CAPACITY;
@@ -132,27 +130,38 @@ export function showWarehouse(onClose) {
     const items = Object.entries(PET_ITEMS).filter(([k]) => st.items[k] > 0).map(([k, it]) => `<span>${it.name} <b>${st.items[k]}</b></span>`).join("");
     $(".wh-wallet").innerHTML = `${items}<span>经验池 <b>${st.pool}</b></span><span>星砂 <b>${mineState().stars}</b></span><span title="每次孵化或融合没出流彩，下次概率 +0.05%，最高 5%；出了流彩后回到 0.2%">流彩 <b class="wh-rc">${rc.toFixed(rc < 1 ? 2 : 1)}%</b></span>`;
   };
-  const grid = () => {
-    const st = petState(), g = $(".wh-grid");
-    g.replaceChildren();
-    // Empty egg stacks keep their place and use the existing muted card style.
+  const grid = (st = petState()) => {
+    const g = $(".wh-grid"), old = new Map([...g.children].map(c => [c.dataset.key, c])), next = [];
+    // Keep each inventory node and its image across selection, incubation and periodic slot updates.
     for (const k of EGG_KINDS) {
-      const n = st.eggs[k];
-      const fl = EGGS[k].floor, egg = el("button", `wh-card wh-egg e-${k}` + (n ? "" : " none"), `<canvas></canvas><b class="o1">${QUALITY[fl].name}</b><i class="wh-n o1">×${n}</i>`);
-      drawEgg(egg.querySelector("canvas"), 0, k);
+      const n = st.eggs[k], key = "egg:" + k, fl = EGGS[k].floor;
+      let egg = old.get(key);
+      if (!egg) {
+        egg = el("button", `wh-card wh-egg e-${k}`, `<img src="${eggImage(k)}" alt=""><b class="o1">${QUALITY[fl].name}</b><i class="wh-n o1"></i>`);
+        egg.dataset.key = key;
+      }
+      egg.classList.toggle("none", !n);
+      egg.querySelector(".wh-n").textContent = "×" + n;
       egg.title = n ? `${EGGS[k].name}：放入孵化槽，${EGGS[k].min} 分钟后孵化出${QUALITY[fl].name}或更高品质` : "击败首领、矿场撤离可获得宠物蛋，积攒也可兑换";
       egg.onclick = () => (n ? (sfx("click"), eggAsk(k)) : toast("击败首领、矿场撤离可获得宠物蛋，积攒也可兑换"));
-      g.appendChild(egg);
+      next.push(egg);old.delete(key);
     }
     const A = fuseA && findPet(fuseA, st);
     for (const p of order(st)) {
-      const q = petQuality(p), mate = A && p !== A && spendable(p, st);
-      const c = el("button", "wh-card" + (p.uid === sel ? " on" : "") + (p.skin ? (p.skin === "flow" ? " rainbow" : " shiny") : "") + (A ? (p === A ? " fuse-a" : mate ? " fuse-ok" : " fuse-no") : ""), `<span class="wh-pic"></span><i class="wh-q" style="background:${qBar(q)}"></i><span class="wh-st o1">${PET_STAGES[p.stage - 1]}</span>`);
+      const q = petQuality(p), mate = A && p !== A && spendable(p, st), key = "pet:" + p.uid;
+      let c = old.get(key);
+      if (!c) {
+        c = el("button", "wh-card", `<span class="wh-pic"></span><i class="wh-q"></i><span class="wh-st o1"></span><i class="wh-lock" hidden>🔒</i><i class="wh-on o1" hidden>出战</i>`);
+        c.dataset.key = key;
+        c.dataset.uid = p.uid;
+      }
+      c.className = "wh-card" + (p.uid === sel ? " on" : "") + (p.skin ? (p.skin === "flow" ? " rainbow" : " shiny") : "") + (A ? (p === A ? " fuse-a" : mate ? " fuse-ok" : " fuse-no") : "");
       c.style.setProperty("--pc", PETS[p.id].color);
-      c.dataset.uid = p.uid;
+      c.querySelector(".wh-q").style.background = qBar(q);
+      c.querySelector(".wh-st").textContent = PET_STAGES[p.stage - 1];
+      c.querySelector(".wh-lock").hidden = !p.lock;
+      c.querySelector(".wh-on").hidden = p.uid !== st.equipped;
       portrait(c.querySelector(".wh-pic"), p);
-      if (p.lock) c.insertAdjacentHTML("beforeend", `<i class="wh-lock">🔒</i>`);
-      if (p.uid === st.equipped) c.insertAdjacentHTML("beforeend", `<i class="wh-on o1">出战</i>`);
       c.onclick = () => {
         if (A) {
           if (p === A) return cancelFuse();
@@ -166,11 +175,14 @@ export function showWarehouse(onClose) {
         injected = null;
         refresh();
       };
-      g.appendChild(c);
+      next.push(c);old.delete(key);
     }
+    // Remove only departed pets and move only changed positions; never rebuild the grid for a tap.
+    for (const c of old.values()) c.remove();
+    next.forEach((node, i) => { if (g.children[i] !== node) g.insertBefore(node, g.children[i] || null); });
   };
-  const detail = () => {
-    const st = petState(), p = sel && findPet(sel, st), box = $(".wh-detail");
+  const detail = (st = petState()) => {
+    const p = sel && findPet(sel, st), box = $(".wh-detail");
     if (!p) {
       canvas = null;
       box.innerHTML = `<div class="wh-empty o1"><canvas></canvas><p>${eggCount(st) ? "点右侧的宠物蛋孵化你的第一只宠物。" : "还没有宠物。击败首领可获得宠物蛋，也可以在扭蛋机用积攒兑换。"}</p></div>`;
@@ -187,7 +199,8 @@ export function showWarehouse(onClose) {
     }
     // tap the pet on the stage: its detail panel (skills, demos)
     box.querySelector(".wh-anim").onclick = () => (sfx("click"), md.remove(), showPetDetail(p.uid, () => showWarehouse(onClose)));
-    setPetPreview(canvas, { id: p.id, stage: p.stage, skin: p.skin });
+    const previewKey = `${p.id}:${p.stage}:${p.skin || ""}`;
+    if (canvas.dataset.petKey !== previewKey) { canvas.dataset.petKey = previewKey; setPetPreview(canvas, { id: p.id, stage: p.stage, skin: p.skin }); }
     box.style.setProperty("--pc", d.color);
     box.querySelector(".wh-name").textContent = d.name;
     box.querySelector(".wh-name").style.color = d.color;
@@ -277,7 +290,6 @@ export function showWarehouse(onClose) {
       toast(`经验池 +${r.xp}`);
       sel = petState().equipped || order(petState())[0]?.uid || null;
       confirmRelease = false;
-      canvas = null;
       refresh();
     });
     rel.disabled = p.lock || carried;
@@ -322,27 +334,37 @@ export function showWarehouse(onClose) {
     md.appendChild(ov);
     updateQuote();
   }
-  const slots = () => {
-    const st = petState(), box = $(".wh-slots"), {free} = warehouseSpace(st);
-    box.replaceChildren();
+  const slots = (st = petState()) => {
+    const box = $(".wh-slots"), {free} = warehouseSpace(st), ready = readySlots(st);
     st.slots.forEach((sl, i) => {
-      const left = slotLeft(sl), c = el("div", "wh-slot" + (!sl ? " empty" : left ? "" : " ready"));
-      if (!sl) c.innerHTML = `<span class="o1">孵化槽</span>`;
-      else {
-        c.innerHTML = `<canvas></canvas><div class="wh-sl-t"><b class="o1">${left ? mmss(left) : free ? "可孵化" : "待空位"}</b><i><u style="width:${Math.round((1 - left / sl.dur) * 100)}%"></u></i></div>`;
-        drawEgg(c.querySelector("canvas"), left ? 0 : 1, sl.kind);
-        if (!free || (left && readySlots(st) >= free)) {
-          c.title = capacityReason(st);
-          c.onclick = () => toast(c.title);
-        } else if (left) {
-          c.title = "点击加速孵化";
-          c.onclick = () => speedAsk(i, sl);
-        } else c.onclick = () => {
+      const left = slotLeft(sl), key = sl ? `${sl.kind}:${sl.t0}:${sl.dur}` : "empty";
+      let c = box.children[i];
+      if (!c || c.dataset.key !== key) {
+        const node = el("div", "wh-slot");
+        node.dataset.key = key;
+        node.innerHTML = sl ? `<img alt=""><div class="wh-sl-t"><b class="o1"></b><i><u></u></i></div>` : '<span class="o1">孵化槽</span>';
+        if (c) c.replaceWith(node); else box.appendChild(node);
+        c = node;
+      }
+      c.className = "wh-slot" + (!sl ? " empty" : left ? "" : " ready");
+      if (!sl) return;
+      const im = c.querySelector("img"), src = eggImage(sl.kind, !left);
+      if (im.getAttribute("src") !== src) im.src = src;
+      c.querySelector(".wh-sl-t b").textContent = left ? mmss(left) : free ? "可孵化" : "待空位";
+      c.querySelector(".wh-sl-t u").style.width = Math.round(sl.dur ? (1 - left / sl.dur) * 100 : 100) + "%";
+      if (!free || (left && ready >= free)) {
+        c.title = capacityReason(st);
+        c.onclick = () => toast(c.title);
+      } else if (left) {
+        c.title = "点击加速孵化";
+        c.onclick = () => speedAsk(i, sl);
+      } else {
+        c.title = "点击孵化";
+        c.onclick = () => {
           const r = hatchSlot(i);
           if (r) reveal(r.pet, false, r.kind);
         };
       }
-      box.appendChild(c);
     });
     updateQuote?.();
   };
@@ -378,9 +400,12 @@ export function showWarehouse(onClose) {
     bb.append(put, now);
     md.appendChild(ov);
   };
-  const tickSlots = setInterval(() => (md.isConnected ? petState().slots.some((x) => x) && slots() : clearInterval(tickSlots)), 1000);
-  const refresh = () => (wallet(), slots(), grid(), detail(), dexDot());
-  const dexDot = () => $(".wh-dexbtn")?.classList.toggle("dot", dexClaimable().length > 0);
+  const tickSlots = setInterval(() => {
+    if (!md.isConnected) return clearInterval(tickSlots);
+    const st = petState(); if (st.slots.some(Boolean)) slots(st);
+  }, 1000);
+  const refresh = () => { const st = petState(); wallet(st); slots(st); grid(st); detail(st); dexDot(st); };
+  const dexDot = (st = petState()) => $(".wh-dexbtn")?.classList.toggle("dot", dexClaimable(st).length > 0);
 
   // ---- hatching / fusion, revealed over the panel: shake, three cracks, the pet appears (异色 gold, 流彩 rainbow)
   const reveal = (p, again, kind = "base") => {
@@ -408,7 +433,7 @@ export function showWarehouse(onClose) {
         const head = Q.rainbow ? `<div class="wh-shiny rainbow outline">流彩！</div>` : p.skin ? `<div class="wh-shiny outline">异色 · ${PET_SKINS[p.skin].name}！</div>` : "";
         ov.querySelector(".wh-hinfo").innerHTML = `${head}<div class="wh-head"><b class="outline" style="color:${PETS[p.id].color}">${PETS[p.id].name}</b><span class="wh-tags o1">${tags(p)}</span><span class="wh-rscore${Q.rainbow ? " rb" : ""}" style="--qc:${Q.col}"><i>评分</i><b>${petScore(p)}</b></span></div><div class="wh-traits o1">${p.traits.map(traitLine(p)).join("")}</div>`;
         // tap anywhere to go back (after a short beat, so the tap that hatched it can't skip the reveal)
-        const done = () => (ov.remove(), (sel = p.uid), (canvas = null), refresh());
+        const done = () => (ov.remove(), (sel = p.uid), refresh());
         setTimeout(() => {
           if (!ov.isConnected) return;
           ov.querySelector(".wh-tap").textContent = "点击任意处返回";

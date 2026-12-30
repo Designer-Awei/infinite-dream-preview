@@ -14,7 +14,7 @@ import { load, save, mineState, grantCharacterXP } from "./save.js";
 import { grantEggs, petState, addPool } from "./petsave.js";
 import { ENEMIES } from "./data.js";
 import { grantTitle, TITLES } from "./titles.js";
-import { layoutHome, homeState, homeTick, updatePasture, pastureSprites, BUILD } from "./home.js";
+import { layoutHome, homeState, homeTick, updatePasture, pastureSprites, pastureActors, BUILD } from "./home.js";
 import { questsFor, questBump, questText, eventsUpdate, eventSprites, tradeBuy, dirName } from "./worldevents.js";
 
 export const WORLD_W = 256, WORLD_H = 256, CHUNK = 16, WORLD_SEED = 20261122;
@@ -675,7 +675,7 @@ function tileAtCache(m, cx, cy) {
   }
   return c;
 }
-let prefetching = false;
+let prefetching = null;
 /** draw the ground under the camera (2–4 cached tiles); the ring around them is drawn ahead in idle time */
 export function drawWorldGround(g, m, cx, cy) {
   const a0 = Math.max(0, Math.floor(cx / CPX)), a1 = Math.min(m.W / CHUNK - 1, Math.floor((cx + VIEW_W) / CPX));
@@ -684,9 +684,11 @@ export function drawWorldGround(g, m, cx, cy) {
   if (prefetching) return;
   for (let b = b0 - 1; b <= b1 + 1; b++) for (let a = a0 - 1; a <= a1 + 1; a++) {
     if (a < 0 || b < 0 || a >= m.W / CHUNK || b >= m.H / CHUNK || tiles.has(a + "," + b)) continue;
-    prefetching = true;
+    const task={map:m};
+    prefetching=task;
     const go = () => {
-      prefetching = false;
+      if(prefetching!==task)return;
+      prefetching=null;
       if (!tiles.has(a + "," + b)) tileAtCache(m, a, b);
     };
     (window.requestIdleCallback || ((f) => setTimeout(f, 30)))(go, { timeout: 200 });
@@ -694,9 +696,20 @@ export function drawWorldGround(g, m, cx, cy) {
   }
 }
 export const worldTileCount = () => tiles.size; // (tests)
+/** Only visual/ephemeral state is prepared: nearby residents and pasture actors.
+ * No worldUpdate: no resource pickups, gate discovery, quests, XP, timers, or autosave. */
+export function warmWorldActors(g, dt=0) {
+  if (!g.ws || !g.players?.length) return [];
+  if (!g.ws.warmResidents) {
+    residents(g, g.ws, g.map, g.alivePlayers());
+    g.ws.warmResidents = true;
+  }
+  updatePasture(g.map,dt,g.ws.home);
+  return pastureActors();
+}
 /** behind the loading doors: draw the ground round where you start (the view and a chunk past every edge), so the first
  *  seconds in the world need no tile painting; onProgress(0..1) */
-export async function warmWorldGround(m, me, onProgress) {
+export async function warmWorldGround(m, me, onProgress, cancelled=()=>false) {
   const a0 = Math.max(0, Math.floor((me.x - VIEW_W / 2) / CPX) - 1), a1 = Math.min(m.W / CHUNK - 1, Math.floor((me.x + VIEW_W / 2) / CPX) + 1);
   const b0 = Math.max(0, Math.floor((me.y - VIEW_H / 2) / CPX) - 1), b1 = Math.min(m.H / CHUNK - 1, Math.floor((me.y + VIEW_H / 2) / CPX) + 1);
   const all = [];
@@ -704,6 +717,7 @@ export async function warmWorldGround(m, me, onProgress) {
   all.sort(([a, b], [c, d]) => Math.hypot(a - (a0 + a1) / 2, b - (b0 + b1) / 2) - Math.hypot(c - (a0 + a1) / 2, d - (b0 + b1) / 2));
   const list = all.slice(0, 20); // (the cache keeps 24)
   for (let k = 0; k < list.length; k++) {
+    if(cancelled())return;
     tileAtCache(m, ...list[k]);
     onProgress && onProgress((k + 1) / list.length);
     await new Promise((r) => setTimeout(r, 0));
@@ -714,6 +728,7 @@ export function worldImagesReady() {
   return Promise.all([...Object.values(HOME_IMG), ...MAT_IMG].filter(Boolean).map((im) => (im.decode ? im.decode().catch(() => {}) : Promise.resolve())));
 }
 export function invalidateWorldTiles() {
+  prefetching=null; // old callbacks must not insert tiles from an earlier visit
   for (const c of tiles.values()) spare.push(c);
   tiles.clear();
 }

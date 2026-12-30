@@ -65,6 +65,19 @@ export class Renderer {
     this.grassTick = 0;
     this.t = 0;
   }
+  async warmHeroMovement(cid) {
+    const set=A.girls[cid], seen=new Set(), frames=[];
+    for(const [name,clip] of Object.entries(set?.clips||{})){
+      if(!/^(idle|run)_/.test(name))continue;
+      for(const c of clip)if(!seen.has(c)){seen.add(c);frames.push(c);}
+    }
+    for(let i=0;i<frames.length;){
+      const end=performance.now()+5;
+      do { const c=frames[i++]; c.__w ||= silhouette(c,"#ffffff"); c.__t ||= silhouette(c,ELEM[CHARS[cid].elem].glow); }
+      while(i<frames.length&&performance.now()<end);
+      if(i<frames.length)await new Promise(r=>setTimeout(r,0));
+    }
+  }
   follow(game, p, dt, snap = false) {
     if (!game.map) return;
     let tx = p ? p.x : game.map.pxW / 2, ty = p ? p.y - 24 : game.map.pxH / 2;

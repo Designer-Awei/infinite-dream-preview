@@ -322,6 +322,8 @@ function heroAnim(s, id) {
     h.classList.add("anim");
     const frame = (now) => {
       if (h.__anim !== st || !cv.isConnected) return;
+      // The warehouse is opaque and full-screen; do not animate the hero underneath it.
+      if (document.hidden || document.querySelector(".wh-modal")) { requestAnimationFrame(frame); return; }
       if (st.clip === "idle" && now >= st.next && !document.hidden && !h.dataset.busy) heroReact(s, false);
       const fan = id === "qwen" && st.clip === "wave";
       const fps = fan ? 11 : LB_FPS[st.clip];

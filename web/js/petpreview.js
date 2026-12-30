@@ -1,3 +1,4 @@
+import {PET_PREVIEW_BOUNDS} from "./petpreview-bounds.js";
 // Shared authored atlas animation for the lobby and the pet cards.
 import { A } from './assets.js';
 import { drawPetFields } from './pets.js';
@@ -23,8 +24,9 @@ export function setPetPreview(c,{id,stage,clip,skin}={}){
 }
 function draw(now){
   frame=0;
+  const warehouse=document.querySelector(".wh-modal"), reveal=warehouse?.querySelector(".wh-hatch");
   for(const v of live){
-    if(!v.c.isConnected){live.delete(v);continue;}if(document.hidden||!A.pets)continue;
+    if(!v.c.isConnected){live.delete(v);continue;}if(document.hidden||!A.pets||(warehouse&&!warehouse.contains(v.c))||(reveal&&!reveal.contains(v.c)))continue;
     const age=Math.max(0,now-v.start)/1000,phase=age%11,clip=v.clip==='lobby'?(phase>=9&&phase<10.333?'cast':'idle'):v.clip;
     const clipAge=v.clip==='lobby'&&phase>=9?(phase<10.333?phase-9:phase-10.333):age;
     const {meta}=A.pets,key=`${v.id}-${v.stage}`,list=meta.clips[key]?.[clip+'_e'];if(!list)continue;
@@ -64,8 +66,17 @@ function draw(now){
 function boxOf(key,tag,fx,poses,page){
   const cache=key+tag+(fx?'fx':'');let box=bounds.get(cache);if(box)return box;
   const {meta}=A.pets,actor=meta.actors[key],cw=actor.cw||meta.cw,ch=actor.ch||meta.ch,image=A.pets.images?.[page??actor.page??0]||A.pets.image;
-  const c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d',{willReadFrequently:true});let x0=cw,y0=ch,x1=0,y1=0;
-  for(const [sx,sy] of poses){g.clearRect(0,0,cw,ch);g.drawImage(image,sx,sy,cw,ch,0,0,cw,ch);const a=g.getImageData(0,0,cw,ch).data;for(let n=3;n<a.length;n+=4)if(a[n]>32){const q=(n-3)/4,px=q%cw,py=Math.floor(q/cw);x0=Math.min(x0,px);y0=Math.min(y0,py);x1=Math.max(x1,px+1);y1=Math.max(y1,py+1);}}
+  let x0=cw,y0=ch,x1=0,y1=0;
+  const saved=PET_PREVIEW_BOUNDS[key+tag], idx=page??actor.page??0;
+  const sig=(meta.pages?.[idx]?.sha256||meta.sha256)+'|'+cw+'|'+ch+'|'+poses.flat().join(',');
+  if(saved?.sig===sig){
+    const b=saved.box;x0=b[0];y0=b[1];x1=x0+b[2];y1=y0+b[3];
+  }else{
+    // New/changed animation content retains the original exact pixel scan as fallback.
+    const c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d',{willReadFrequently:true});
+    for(const [sx,sy] of poses){g.clearRect(0,0,cw,ch);g.drawImage(image,sx,sy,cw,ch,0,0,cw,ch);const a=g.getImageData(0,0,cw,ch).data;for(let n=3;n<a.length;n+=4)if(a[n]>32){const q=(n-3)/4,px=q%cw,py=Math.floor(q/cw);x0=Math.min(x0,px);y0=Math.min(y0,py);x1=Math.max(x1,px+1);y1=Math.max(y1,py+1);}}
+    c.width=c.height=0;
+  }
   if(fx){const f=fx;x0=Math.min(x0,f.x-(f.kind==='fire'?0:f.r));x1=Math.max(x1,f.x+(f.kind==='fire'?f.length:f.r));y0=Math.min(y0,f.y-(f.kind==='fire'?f.width:f.r));y1=Math.max(y1,f.y+(f.kind==='fire'?f.width:f.r));}
   box=[x0,y0,x1-x0,y1-y0];bounds.set(cache,box);return box;
 }

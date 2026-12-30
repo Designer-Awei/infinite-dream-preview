@@ -1,6 +1,6 @@
 // Host-authoritative companions; clients render plain snapshot state.
 import { PETS, validPet, FOX_RIDE_RANGE, PHOENIX_STORM_RADIUS, DRAGON_FIREBALL, DRAGON_TORNADO } from './petdata.js';
-import { PET_SKINS, skinnedFrame, skinnedMountFrame, drawAura, warmMountCell, petTint, skinPalette } from './petskins.js';
+import { PET_SKINS, skinnedFrame, skinnedMountFrame, drawAura, warmMountCell, skinnedCell, petTint, skinPalette } from './petskins.js';
 // pixelfx fire-breath / fire-tornado's own palette, recoloured for a 异色 dragon
 export const PET_FIRE_PAL=["#4a1712","#8a1f17","#c9281f","#f2561d","#ff8a2a","#ffc23d","#ffe26b","#fff3a6","#ffffff"];
 import { A } from './assets.js';
@@ -338,27 +338,56 @@ export function drawPet(ctx,player,time,ride=false) {
 }
 // Each sheet already contains only this rider. Warm the skin in small idle
 // batches without downloading, decoding and cropping another atlas.
-const idle=(f)=>(window.requestIdleCallback||((g)=>setTimeout(g,16)))(f);
+const idle=(f)=>(window.requestIdleCallback||((g)=>setTimeout(g,16)))(f,{timeout:100});
 export function warmMount(player){
   const q=player.pet;
   if(!q||q.stage!==3||!q.skin||!PET_SKINS[q.skin])return;
   const mount=A.mounts[q.id]?.riders[player.cid];
   if(!mount)return;
   const {image,mask,meta}=mount, skin=q.skin;
-  const warmed=mount.warmed??=new Set();
+  const warmed=mount.warmed??=new Set(), pending=mount.warming??=new Map();
   if(warmed.has(skin))return;
-  warmed.add(skin);
+  if(pending.has(skin))return pending.get(skin);
   const actor=meta.actors[player.cid];
   const cells=actor.shared_flight_cycle ? actor.idle_e : [...actor.idle_e,...actor.move_e,...actor.cast_e];
   let i=0;
-  const step=deadline=>{
-    for(let n=0;i<cells.length&&(n<2||deadline?.timeRemaining?.()>4);n++,i++){
-      const [x,y]=cells[i];
-      warmMountCell(skin,image,mask,x,y,meta.cw,meta.ch);
+  const task=new Promise(resolve=>{
+    const step=()=>{
+      try {
+        const end=performance.now()+5;
+        do { const [x,y]=cells[i++]; warmMountCell(skin,image,mask,x,y,meta.cw,meta.ch); }
+        while(i<cells.length&&performance.now()<end);
+        if(i<cells.length)idle(step);
+        else { warmed.add(skin); pending.delete(skin); resolve(); }
+      } catch (err) { pending.delete(skin); console.warn("mount warmup", err); resolve(); }
+    };
+    idle(step);
+  });
+  pending.set(skin,task);
+  return task;
+}
+/** Prepare the actual idle and movement skins shown in the starting meadow.
+ * Skip duplicate species/stage/skin and clip cells; yield every short slice. */
+export async function warmWorldPetFrames(actors) {
+  const seen=new Set(),jobs=[];
+  for(const p of actors){
+    const q=p.pet,assets=A.pets;
+    if(!q?.skin||!PET_SKINS[q.skin]||!assets)continue;
+    const id=q.id+"-"+q.stage,actor=assets.meta.actors[id],clips=assets.meta.clips[id];
+    if(!actor||!clips)continue;
+    const img=assets.images?.[actor.page||0]||assets.image;
+    const cw=actor.cw||assets.meta.cw,ch=actor.ch||assets.meta.ch;
+    for(const [x,y] of [...(clips.idle_e||[]),...(clips.move_e||[])]){
+      const key=`${q.skin}|${img.src||img.width}|${x}|${y}`;
+      if(seen.has(key))continue;
+      seen.add(key);jobs.push(()=>skinnedCell(q.skin,img,x,y,cw,ch));
     }
-    if(i<cells.length)idle(step);
-  };
-  idle(step);
+  }
+  for(let i=0;i<jobs.length;){
+    const end=performance.now()+6;
+    do{jobs[i++]();}while(i<jobs.length&&performance.now()<end);
+    if(i<jobs.length)await new Promise(r=>setTimeout(r,0));
+  }
 }
 export function drawMountedPet(ctx,player,time,shadow=true) {
   const mount=mountAsset(player),actor=mount?.meta.actors[player.cid];if(!actor)return false;

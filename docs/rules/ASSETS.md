@@ -21,3 +21,9 @@
 - 原有大厅与称号256px动画、骑乘256px合成帧、约440px立绘及128/150px UI头像保持原有专用规格，不因战斗帧升级而降级或改变显示尺寸；真正的玩法人物不用UI头像替代。
 - `tools/pack_hero_hd.py` 按清单只写指定角色的 `web/assets/heroes/<cid>/`。目录内独立保存 `hero.json`、`battle.webp`、`lobby.webp` 和每种坐骑的 `<species>.webp`、`<species>-mask.webp`。WebP 必须使用 lossless 和 exact 模式，解码后逐像素核对 RGBA，包括完全透明像素。单边不超过 4096。禁止将不同角色的动画放进同一个图集，加入新角色时不得重打包无关角色。
 - `hero.json` 记录三视图、三个方向的待机、跑动、攻击帧和骑乘锚点，每张图的哈希独立。侧面按需镜像。使用 `python test/hero-hd-assets.py` 和 `node test/hero-hd-browser.mjs` 做素材与场景回归。骑乘配方同步更新 `docs/references/pet-animation-recipes.json`。构建后核对 `docs/update.json` 中旧角色对应的文件哈希，仅升级有变化的文件。
+
+## 仓库静态宠物图标
+
+- 蛋卡及孵化槽使用原 24×30 像素蛋（普通、稀有、史诗，完整/裂纹）；异色库存头像沿用 96px 宠物静态原画和原皮肤规则、固定流彩相位 1.5；不涉及192px人物战斗资源。
+- 修改蛋画法、宠物肖像或配色方案时运行 `python tools/render_warehouse_icons.py`，生成 assets/warehouse 中 6 张 PNG 和 45 张逐像素核验的无损 WebP；游戏仓库、图鉴、融合卡避免每次交互重新分配画布。
+- 宠物动画图集或动作表变化时同时运行 `python tools/pet_preview_bounds.py`，更新54组预览裁切边界；边界签名与图集哈希或动作坐标不匹配时自动回退原像素扫描，不改变旧预览尺度。

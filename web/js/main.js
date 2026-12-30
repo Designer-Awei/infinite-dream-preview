@@ -24,6 +24,8 @@ import { grantPetXP, grantEggs, petState, findPet, addPool } from "./petsave.js"
 import { dailyOf, applyBlessing, finishDaily } from "./daily.js";
 import { showEvent } from "./routeui.js";
 import { worldSaveNow, explored } from "./world.js";
+import { WorldFrameGate } from "./worldwarmup.js";
+import { warmMount, warmWorldPetFrames } from "./pets.js";
 
 const canvas = document.getElementById("view");
 const uiRoot = document.getElementById("ui");
@@ -127,8 +129,11 @@ export const app = {
   async beginLoading(cfg) {
     const c = CHARS[cfg.players.find((p) => p.id === cfg.myId)?.cid || "deepseek"];
     const o = cfg.opt || {};
+    if(o.world && this.enteringWorld)return;
+    const entry=o.world?(this.enteringWorld={}):null;
     const where = cfg.pvp ? "竞技场 · " + (PVP_MODES[o.pvpMode] || PVP_MODES.brawl).name : o.world ? "梦境大陆" : o.endless ? "无尽回廊" : (MAPS[o.map] || MAPS.grass).name;
     const d = await this.closeDoors();
+    if(entry){entry.door=d;if(entry.cancelled){d.remove();return;}}
     d.querySelector(".el-t").textContent = where;
     d.querySelector(".el-s").textContent = `${c.short} · ${c.title}`;
     d.querySelector(".el-tip").textContent = TIPS[(Math.random() * TIPS.length) | 0];
@@ -136,24 +141,46 @@ export const app = {
     const bar = d.querySelector(".ld-bar i");
     requestAnimationFrame(() => (bar.style.width = "45%"));
     await new Promise((r) => setTimeout(r, 120));
+    if(entry?.cancelled)return;
     try {
       this.begin(cfg);
-      // 梦境大陆: rather a longer wait behind the doors than a stutter after them — paint the ground round the start,
-      // the world map's art, wait for the home's pictures, and let the first frames run (residents wake, sprites decode)
+      // All first-use assets and a measured real-frame motion probe stay behind the door.
       if (o.world && this.game?.ws) {
-        const W = await import("./world.js"), A = await import("./worldatlas.js"), g = this.game, set = (f) => (bar.style.width = `${Math.round(45 + f * 55)}%`);
-        await W.warmWorldGround(g.map, this.me, (f) => set(f * 0.45));
-        await A.buildAtlas(g.map, (n) => set(0.45 + Math.min(0.35, n * 0.02)));
-        set(0.8);
-        await W.worldImagesReady();
-        set(0.9);
-        await new Promise((r) => setTimeout(r, 700));
+        const g=this.game, me=this.me;
+        const warm=this.worldWarmup={g,me,phase:"prepare",originalScale:RS,originalLite:!!fx.lite};
+        this.lastWorldWarmup=null;
+        const W=await import("./world.js"), atlas=await import("./worldatlas.js"), set=f=>bar.style.width=`${Math.round(45+f*55)}%`;
+        await W.warmWorldGround(g.map, me, f=>set(f*.4),()=>entry.cancelled);
+        if(entry.cancelled)return;
+        await atlas.buildAtlas(g.map);
+        if(entry.cancelled)return;
+        set(.60);
+        // Failed/slow network image decodes cannot trap the user. Frames are still measured afterwards.
+        await Promise.race([W.worldImagesReady(),new Promise(r=>setTimeout(r,3000))]);
+        if(entry.cancelled)return;
+        const actors=W.warmWorldActors(g);
+        await Promise.all([warmWorldPetFrames([...g.players,...actors]),warmMount(me),renderer.warmHeroMovement(me.cid)]);
+        if(!entry.cancelled&&this.game===g){
+          set(.80);
+          d.querySelector(".el-tip").textContent="正在检测场景流畅度…";
+          await new Promise(resolve=>{
+            Object.assign(warm,{phase:"probe",W,resolve,set,elapsed:0,flowT:0,probe:{...me,target:null,input:{...me.input},pet:me.pet?{...me.pet}:null}});
+          });
+        }
       }
     } finally {
+      if(entry?.cancelled){d.remove();return;}
       uiRoot.appendChild(d); // keep the doors on top of the freshly built HUD
       bar.style.width = "100%";
-      setTimeout(() => (d.classList.remove("info"), d.classList.remove("shut"), d.classList.add("open"), sfx("portal"), (this.qualityHold = performance.now() + 5000), (this.slowT = 0)), 520);
-      setTimeout(() => d.remove(), 1200);
+      setTimeout(() => {
+        if(entry?.cancelled)return;
+        d.classList.remove("info");d.classList.remove("shut");d.classList.add("open");sfx("portal");
+        this.qualityHold=performance.now()+5000;this.slowT=0;
+      },520);
+      setTimeout(() => {
+        d.remove();
+        if(entry && this.enteringWorld===entry){ this.worldWarmup=null;this.enteringWorld=null;this.hudT=0;this.ft=16;this.lastNow=performance.now(); }
+      }, 1200);
     }
   },
   /** start a run (solo, host or client). cfg: {mode, pvp, seed, players:[{id,cid,name}], myId} */
@@ -542,6 +569,13 @@ export const app = {
     MUI.showMineResult(res, again, () => MUI.showMineHub());
   },
   toLobby() {
+    if(this.enteringWorld){
+      this.enteringWorld.cancelled=true;
+      (this.enteringWorld.door||uiRoot.querySelector(".doors"))?.remove();
+      const w=this.worldWarmup;
+      if(w?.reduced){setRS(w.originalScale);fx.setLite(w.originalLite);resize();}
+      w?.resolve?.();this.worldWarmup=null;this.enteringWorld=null;
+    }
     restoreBossQuality();
     this.petTrial = null;
     this.game = null;
@@ -617,7 +651,7 @@ export const app = {
   },
 };
 window.__app = app;
-import { flowField, flowDir } from "./map.js";
+import { flowField, flowDir, moveCircle } from "./map.js";
 window.__dbg = { input, flowField, flowDir, UI, get renderer() { return renderer; } };
 
 const TIPS = ["小提示：护盾受击后几秒会自动回满，生命不会", "小提示：躲进草丛，敌人就找不到你", "小提示：不同元素先后命中同一敌人会触发元素反应", "小提示：炸药桶会伤到所有人，包括敌人", "小提示：大招靠造成伤害充能，蓄满会发光", "小提示：融合卡能借用其他角色的子弹"];
@@ -646,6 +680,48 @@ function restoreBossQuality() {
   resize();
 }
 
+// Render a disposable moving actor over the real scene. No input or simulation of
+// pickups/XP/quests/cooldowns; the live player and its companion never move behind the door.
+function worldWarmFrame(w, now, dt) {
+  for(const key of ["pause","skill","ult","dash","mount"])consume(key);
+  if(w.phase==="prepare"||document.hidden)return;
+  const {g,me,probe}=w;
+  if(app.game!==g){ w.resolve?.();return; }
+  const started=performance.now();
+  if(w.phase==="probe"){
+    w.gate ||= new WorldFrameGate(now);
+    w.elapsed+=dt;
+    const dir=Math.floor(w.elapsed/.65)%4, mx=[1,0,-1,0][dir],my=[0,1,0,-1][dir];
+    probe.face=Math.atan2(my,mx);probe.animT+=dt;probe.input.mx=mx;probe.input.my=my;probe.moving=true;
+    moveCircle(g.map,probe,mx*100*dt,my*100*dt);
+    if(probe.pet){const q=probe.pet;q.anim+=dt;q.walkT+=dt;q.moving=true;q.face=probe.face;q.x=probe.x-mx*20;q.y=probe.y-my*20+12;}
+    w.maxTravel=Math.max(w.maxTravel||0,Math.hypot(probe.x-me.x,probe.y-me.y));
+    w.W.warmWorldActors(g,dt);
+    fx.update(dt);
+    if((w.flowT-=dt)<=0){w.flow=flowField(g.map,[probe],w.flow);w.flowT=.3;}
+    const i=g.players.indexOf(me);
+    g.players[i]=probe;
+    try{renderer.follow(g,probe,dt);renderer.draw(g,probe,dt);if((w.hudT=(w.hudT||0)-dt)<=0){w.hudT=.06;UI.updateHud(g,probe);}}
+    finally{g.players[i]=me;}
+    const m=w.gate.step(now,performance.now()-started,!!w.reduced);
+    w.set(.80+.18*Math.min(1,m.elapsed/6000));
+    if(!app.fixedQ&&m.elapsed>3000&&!m.stable&&!w.reduced&&RS>1){
+      setRS(1);resize();w.reduced=true;w.gate.reset(now);return;
+    }
+    if(!app.fixedQ&&m.elapsed>3000&&!m.stable&&!w.reduced&&RS<=1){w.reduced=true;w.gate.reset(now);return;}
+    if(!app.fixedQ&&m.elapsed>5000&&!fx.lite&&!m.stable){
+      fx.setLite(true);w.reduced=true;w.gate.reset(now);return;
+    }
+    // Require all four movement directions and a sustained measured window.
+    if((w.elapsed>=2.6&&m.stable)||m.elapsed>=8000){
+      app.lastWorldWarmup={...m,reason:m.stable?"stable":"deadline",scale:RS,lite:!!fx.lite,maxTravel:w.maxTravel};
+      w.phase="settle";
+      renderer.follow(g,me,0,true);
+      g.flow=flowField(g.map,[me],g.flow);g.flowT=.3;
+      w.resolve();
+    }
+  } else { renderer.follow(g,me,0,true);renderer.draw(g,me,dt);UI.updateHud(g,me); }
+}
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
@@ -664,6 +740,7 @@ function frame(now) {
     return;
   }
   const me = app.me;
+  if(app.worldWarmup)return worldWarmFrame(app.worldWarmup,now,dt);
   if (consume("pause")) app.pauseMd ? null : app.pause();
   const frozen = app.paused || (app.cardOpen && !app.net);
   if (me && !frozen) {
@@ -782,6 +859,15 @@ async function boot() {
   renderer = new Renderer(canvas, fx);
   addEventListener("resize", resize);
   document.addEventListener("visibilitychange", () => {
+    if(app.worldWarmup){
+      const w=app.worldWarmup, now=performance.now();
+      if(document.hidden)w.hiddenAt=now;
+      else if(w.hiddenAt!=null){
+        if(w.gate){w.gate.start+=now-w.hiddenAt;w.gate.reset(now);}
+        w.hiddenAt=null;
+      }
+      return;
+    }
     if (document.hidden && app.game && !app.net && !app.ended && !app.cardOpen) app.pause();
   });
   const m = load();

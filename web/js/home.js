@@ -136,6 +136,8 @@ export function layoutHome(m, sx, sy) {
 
 // ---------------------------------------------------------------- the pasture: your pets wander inside the fence
 const roam = new Map();
+let roamHome = null, roamList = [], refreshPasture = 0;
+export const pastureActors = () => [...roam.values()];
 /** the pets shown in the pasture: dispatched ones first, then the rest of the warehouse (not the 出战 one), up to 6 */
 function pasturePets(h) {
   const st = petState(), out = [], seen = new Set();
@@ -146,7 +148,10 @@ function pasturePets(h) {
 export function updatePasture(m, dt, h) {
   const pen = m.home?.pen;
   if (!pen) return;
-  const list = pasturePets(h), live = new Set();
+  // petState normalises the whole warehouse; no need to do it 60 times/sec for six decorative animals.
+  refreshPasture -= dt;
+  if (roamHome !== h || refreshPasture <= 0) { roamHome = h; roamList = pasturePets(h); refreshPasture = .25; }
+  const list = roamList, live = new Set();
   for (const [p, s] of list) {
     live.add(p.uid);
     let r = roam.get(p.uid);

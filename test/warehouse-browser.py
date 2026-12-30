@@ -8,7 +8,7 @@ repo=Path(__file__).resolve().parents[1]
 out=Path(os.getenv('QA_OUT',repo/'.cache/warehouse'))
 out.mkdir(parents=True,exist_ok=True)
 class Handler(SimpleHTTPRequestHandler):
-    def __init__(self,*a,**kw):super().__init__(*a,directory=str(repo/'docs'),**kw)
+    def __init__(self,*a,**kw):super().__init__(*a,directory=str(repo/os.getenv('WAREHOUSE_ROOT','docs')),**kw)
     def log_message(self,*a):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -44,7 +44,7 @@ def inventory(n,eggs,ready=False):
     assert page.locator('.wh-egg').evaluate_all("""cards=>cards.map((e,i)=>{
       const gray=e.classList.contains('none');
       if (e.parentElement.children[i]!==e || gray!==getComputedStyle(e).filter.includes('grayscale') ||
-        gray!==(getComputedStyle(e.querySelector('canvas')).animationName==='none'))throw Error('egg style');
+        getComputedStyle(e.querySelector('img')).animationName!=='none')throw Error('egg style');
       return gray;
     })""")==[not x for x in eggs]
 def shot(label):
