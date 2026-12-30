@@ -105,7 +105,7 @@ export const CHARS = {
     lore: "亲切活泼，善于发现队友的需要，是队伍中的日常补给担当。",
   },
   qwen: {
-    name: "九千问", short: "九千问", title: "开源传奇", role: "回旋射手 / 分路合击", elem: "ink", color: "#868aff",
+    name: "九千问", short: "九千问", title: "开源大师", role: "回旋射手 / 分路合击", elem: "ink", color: "#868aff",
     hp: 5, shield: 4, speed: 115,
     atk: { name: "问路回锋", dmg: 4, rate: 2.4, spd: 310, range: 220, size: 6, desc: "掷出贯穿敌人的月刃，走位可改变回刃路线。" },
     skill: { name: "一扇百解", cd: 7, desc: "扇开前方敌弹，击伤并减速扇形内的敌人。" },

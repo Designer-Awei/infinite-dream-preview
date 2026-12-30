@@ -140,7 +140,7 @@ with sync_playwright() as w:
     page.wait_for_selector('.rcard.sel',timeout=180000)
     page.wait_for_timeout(1150)
     inspect('qwen')
-    assert '开源传奇' in page.inner_text('.lb-name')
+    assert '开源大师' in page.inner_text('.lb-name')
     assert page.locator('.play-btn').is_enabled()
     save=page.evaluate("JSON.parse(localStorage.getItem('ai-girls-dungeon-v1'))")
     assert save['chars'].count('qwen')==1 and save['stash']==25 and save['characterXP']['qwen']==46

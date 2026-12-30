@@ -35,7 +35,7 @@ def inspect_cards(active):
         assert ('已激活' in content)==active
         if cid=='glm' and not active: shot('glm')
         if cid=='qwen':
-            assert '开源传奇' in content and not re.search(r'\d+点',content)
+            assert '开源大师' in content and not re.search(r'\d+点',content)
             shot('detail-core' if active else 'detail-locked')
         for a,b in [(804,360),(667,375),(568,320),(720,360),(740,333),(812,375),
                     (844,390),(896,414),(932,430),(667,451),(1024,460),(1024,768),(1280,720)]:

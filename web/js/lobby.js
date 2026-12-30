@@ -211,16 +211,9 @@ export function showLobby() {
   prow.append(pk, pb);
   play.appendChild(prow);
   play.appendChild(el("div", "lb-stats o1", `击败 ${m.stats.kills} · 反应 ${m.stats.reactions} · 通关 ${m.stats.bossKills} · 最远 ${m.stats.best}/7`));
-  // next goal (like Brawl Stars' trophy road progress): one slim line
-  const next = CHAR_ORDER.find((id) => !m.chars.includes(id));
+  // Only the currently selected unowned hero may pin an unlock notice.
+  // Otherwise rotate the existing daily, egg and gameplay tips.
   const goal = q(".lb-goal", s);
-  if (next) {
-    const u = UNLOCKS[next], pr = unlockProgress(next);
-    goal.innerHTML = `<img src="assets/portrait_${next}.png" alt=""><div class="g-tx"><b>下一个目标：解锁 ${CHARS[next].short}</b><div class="g-bar"><i style="width:${Math.round(pr * 100)}%"></i></div></div><small>${Math.round(pr * u.need)}/${u.need}</small>`;
-    goal.title = u.text;
-  } else goal.innerHTML = `<div class="g-tx"><b>全部角色已解锁 🎉</b></div><small>通关 ${m.stats.bossKills} 次</small>`;
-  // the notice bar. 每日梦境 not checked in yet: its notice comes first, stays 12 s and comes back between every other
-  // slide (tap: the carousel slides to its card). Then eggs to hatch, else the goal above, and short tips, 6 s each
   {
     const ps = petState(), space = warehouseSpace(ps), ready = Math.min(space.free,readySlots(ps)), stock = eggCount(ps), free = space.available && ps.slots.some((x) => !x);
     const msg = ready ? `${ready} 颗蛋可以孵化了` : stock && free ? `${stock} 颗宠物蛋待孵化` : "";
@@ -236,7 +229,6 @@ export function showLobby() {
       slides.push({ egg: [ready ? 1 : 0, readyKind || ["hur", "ur", "base"].find((k) => ps.eggs[k] > 0) || "base"], cls: "egg-note", title: "宠物仓库",
         html: `<div class="g-tx"><b>${msg}</b></div><small class="g-go">去仓库 ▶</small>`, click: () => (sfx("click"), showPets(() => showLobby())) });
     } else {
-      slides.push({ html: goal.innerHTML, title: goal.title });
       for (const t of TIPS.slice().sort(() => Math.random() - 0.5))
         slides.push({ cls: "tip-note", title: t[1], html: `<i class="g-tag o1">小知识</i><div class="g-tx"><b>${t[0]}</b></div><small class="g-go"><span class="g-gl">${t[1]} </span>▶</small>`, click: () => (sfx("click"), t[2]()) });
     }
@@ -266,13 +258,13 @@ export function showLobby() {
       if (!pinned) return show(seq[k]);
       const amount = u.exchange ? m.stash : m.stats[u.stat];
       const label = u.exchange ? "积攒点" : ({
-        kills:"击败敌人", reactions:"元素反应", pulls:"累计扭蛋", bossKills:"击败幻觉之眼"
-      })[u.stat];
+        kills:"击败敌人", reactions:"元素反应", pulls:"累计抽卡", bossKills:"击败幻觉之眼"
+      })[u.stat] || u.text;
       const action = u.exchange ? "去兑换" : u.stat === "pulls" ? "去扭蛋" : u.map ? "去草原" : "去冒险";
       const progress = u.map ? "" : ` ${Math.min(amount || 0, u.need)}/${u.need}`;
       show({
-        cls:"unlock-note", title: u.text,
-        html: `<div class="g-tx"><b>${label}${progress}</b></div><small class="g-go">${action} ▶</small>`,
+        cls:"unlock-note", title: "解锁：" + u.text,
+        html: `<div class="g-tx"><b>解锁：${label}${progress}</b></div><small class="g-go">${action} ▶</small>`,
         click: () => {
           sfx("click");
           if (u.exchange) return showStash();
