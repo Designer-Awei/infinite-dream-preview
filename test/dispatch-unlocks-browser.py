@@ -39,6 +39,9 @@ with sync_playwright() as w:
             page.locator('.hm-add').first.click();page.locator('.hm-card').first.click()
             assert page.evaluate('__app.game.ws.home.slots[0].mat')==0
             assert page.locator('.hm-m.locked').count()==6
+            assert page.locator('.hm-lock-mark').count()==0
+            assert page.locator('.hm-m.locked img').first.evaluate("e=>getComputedStyle(e).filter")=='grayscale(1)'
+            assert page.locator('.hm-m:not(.locked) img').first.evaluate("e=>getComputedStyle(e).filter")=='none'
             # locked click does not change the slot even with empty materials.
             page.locator('.hm-m[data-j="2"]').click(force=True)
             assert page.evaluate('__app.game.ws.home.slots[0].mat')==0
@@ -53,6 +56,9 @@ with sync_playwright() as w:
             assert page.evaluate('__app.game.ws.home.slots[0].mat')==2
         else:
             assert page.locator('.hm-m.locked').count()==6
+            assert page.locator('.hm-lock-mark').count()==0
+            assert page.locator('.hm-m.locked img').first.evaluate("e=>getComputedStyle(e).filter")=='grayscale(1)'
+            assert page.locator('.hm-m:not(.locked) img').first.evaluate("e=>getComputedStyle(e).filter")=='none'
             assert '待首通 · 暂停' in page.inner_text('.hm-disp')
             assert page.evaluate('__app.game.ws.home.slots[0].acc')==7.5
             page.screenshot(path=str(out/'locked-legacy.png'))
