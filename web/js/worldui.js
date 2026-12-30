@@ -7,10 +7,10 @@ import { el } from "./util.js";
 import { btn, toast, uiRoot, bgClose, showGuide } from "./ui.js";
 import { sfx } from "./audio.js";
 import { ENEMIES } from "./data.js";
-import { baseMap, fogMap, FOG, dayKey, bossRespawnIn, explored, worldTeleport, placeFlag, inCombat, BIOMES, MATS, matSrc, WORKSHOP, workshopBuy, quest, claimQuest, questText, worldTrade, LOOT_NAME } from "./world.js";
+import { baseMap, fogMap, FOG, dayKey, bossRespawnIn, explored, worldTeleport, placeFlag, inCombat, BIOMES, MATS, matSrc, WORKSHOP, workshopBuy, quest, claimQuest, questText, worldTrade, LOOT_NAME, worldSaveNow } from "./world.js";
 import { drawEgg } from "./petwh.js";
 import { worldAtlas } from "./worldatlas.js";
-import { BUILD, BUILD_ORDER, TOWER_REGIONS, DISPATCH_BASE_RATE, slotCount, capHours, petRate, homeTick, homeSave, harvest, build, canBuild, petLabel, qualityOf } from "./home.js";
+import { BUILD, BUILD_ORDER, TOWER_REGIONS, DISPATCH_BASE_RATE, slotCount, capHours, petRate, homeTick, homeSave, harvest, canDispatchMaterial, build, canBuild, petLabel, qualityOf } from "./home.js";
 import { petState, findPet } from "./petsave.js";
 import { petPortrait, PET_STAGES } from "./petdata.js";
 import { load } from "./save.js";
@@ -464,32 +464,34 @@ export function showDispatch(game, me, app) {
   if (!ws || document.querySelector(".hm-disp")) return;
   const P = panel(app, "hm-disp", "派遣", matChips(ws, true));
   const render = () => {
-    homeTick(H);
+    homeTick(H, Date.now(), ws.bossDay);
+    const unlocked = MATS.map((_, j) => j).filter(j => canDispatchMaterial(ws.bossDay, j));
     const st = petState(), n = slotCount(H), cap = capHours(H);
     let total = 0;
-    for (const sl of H.slots) total += petRate(findPet(sl.uid, st), H);
+    for (const sl of H.slots) if (canDispatchMaterial(ws.bossDay, sl.mat)) total += petRate(findPet(sl.uid, st), H);
     P.chips.innerHTML = matChips(ws, true); // (icon + count only: seven materials fit the header without scrolling)
-    P.sub.innerHTML = `派遣的宠物住进家园牧场，按小时采集所选材料（离线也算）· 合计 <b>${total.toFixed(1)}</b> 个/小时 · 最多存 <b>${cap}</b> 小时`;
+    P.sub.innerHTML = `首通区域首领后解锁派遣（离线也算）· 合计 <b>${total.toFixed(1)}</b> 个/小时 · 最多存 <b>${cap}</b> 小时`;
     const rows = [];
     for (let k = 0; k < 5; k++) {
       const sl = H.slots[k];
       if (k >= n) { rows.push(`<div class="st-it hm-row lock"><i class="hm-pic"></i><div class="st-tx"><b class="outline">未解锁</b><span>宠物牧场 Lv.${k} 解锁这个栏位</span></div></div>`); continue; }
-      if (!sl) { rows.push(`<div class="st-it hm-row" data-k="${k}"><i class="hm-pic empty"></i><div class="st-tx"><b class="outline">空栏位</b><span>挑一只宠物住进牧场</span></div><button class="btn blue small st-go hm-add"><span>派遣</span></button></div>`); continue; }
-      const p = findPet(sl.uid, st), q = qualityOf(p), rate = petRate(p, H), stored = Math.floor(sl.acc || 0), full = sl.acc >= rate * cap - 0.01;
-      rows.push(`<div class="st-it hm-row" data-k="${k}"><img class="hm-pic" src="${petPortrait(p.id, p.stage)}" alt=""><div class="st-tx"><b class="outline" style="color:${q.col}">${petLabel(p)}</b><span>${q.name} · ${PET_STAGES[p.stage - 1]} · ${rate.toFixed(1)}/时</span></div>
-        <div class="hm-mat">${MATS.map((t, j) => `<button class="hm-m${sl.mat === j ? " on" : ""}" data-j="${j}" title="${t.name}"><img class="mat-ic" src="${matSrc(j)}" alt=""></button>`).join("")}</div>
+      if (!sl) { rows.push(`<div class="st-it hm-row" data-k="${k}"><i class="hm-pic empty"></i><div class="st-tx"><b class="outline">空栏位</b><span>${unlocked.length ? "挑一只宠物住进牧场" : "击败任一区域首领后解锁"}</span></div><button class="btn blue small st-go hm-add"${unlocked.length ? "" : " disabled"}><span>派遣</span></button></div>`); continue; }
+      const p = findPet(sl.uid, st), q = qualityOf(p), rate = petRate(p, H), active = canDispatchMaterial(ws.bossDay, sl.mat), stored = Math.floor(sl.acc || 0), full = sl.acc >= rate * cap - 0.01;
+      rows.push(`<div class="st-it hm-row" data-k="${k}"><img class="hm-pic" src="${petPortrait(p.id, p.stage)}" alt=""><div class="st-tx"><b class="outline" style="color:${q.col}">${petLabel(p)}</b><span>${q.name} · ${PET_STAGES[p.stage - 1]} · ${active ? rate.toFixed(1) + "/时" : "待首通 · 暂停"}</span></div>
+        <div class="hm-mat">${MATS.map((t, j) => { const ok = canDispatchMaterial(ws.bossDay, j); return `<button class="hm-m${sl.mat === j ? " on" : ""}${ok ? "" : " locked"}" data-j="${j}" aria-disabled="${!ok}" title="${ok ? t.name : "首通" + BIOMES[j].name + "首领解锁"}"><img class="mat-ic" src="${matSrc(j)}" alt="${t.name}">${ok ? "" : '<span class="hm-lock-mark" aria-hidden="true"></span>'}</button>`; }).join("")}</div>
         <div class="hm-acc o1${full ? " full" : ""}"><img class="mat-ic" src="${matSrc(sl.mat)}" alt="">${stored}${full ? "<small>已满</small>" : ""}</div><button class="btn gray small st-go hm-back"><span>召回</span></button></div>`);
     }
     P.list.innerHTML = rows.join("");
     const ready = H.slots.reduce((a, sl) => a + Math.floor(sl.acc || 0), 0);
     P.foot.innerHTML = "";
     const go = btn(ready ? `全部收获 ${ready}` : "全部收获", "", () => {
-      const got = harvest(H, ws.mats);
+      const got = harvest(H, ws.mats, ws.bossDay);
       if (!got.some((v) => v)) return toast("还没有可收获的材料");
       quest(game, "harvest");
       got.forEach((v, j) => v && (ws.loot[MATS[j].name] = (ws.loot[MATS[j].name] || 0) + v));
       toast(`收获：${got.map((v, j) => (v ? `${MATS[j].name} +${v}` : "")).filter(Boolean).join("　")}`);
       sfx("pickup");
+      worldSaveNow(game);
       render();
     });
     go.disabled = !ready;
@@ -500,26 +502,35 @@ export function showDispatch(game, me, app) {
       row.querySelector(".hm-back")?.addEventListener("click", (e) => {
         e.stopPropagation();
         sfx("click");
+        homeTick(H, Date.now(), ws.bossDay);
         const n2 = Math.floor(sl.acc || 0);
         if (n2) (ws.mats[sl.mat] += n2), toast(`${MATS[sl.mat].name} +${n2}`);
         H.slots.splice(k, 1);
         homeSave(H);
+        worldSaveNow(game);
         render();
       });
       row.querySelectorAll(".hm-m").forEach((b) => b.addEventListener("click", (e) => {
         e.stopPropagation();
+        const j = +b.dataset.j;
+        if (!canDispatchMaterial(ws.bossDay, j)) return toast(`首通${BIOMES[j].name}首领后解锁`);
+        if (sl.mat === j) return;
         sfx("click");
+        homeTick(H, Date.now(), ws.bossDay);
         const n2 = Math.floor(sl.acc || 0); // (switching banks what it gathered so far)
         if (n2) ws.mats[sl.mat] += n2;
         sl.acc = 0;
-        sl.mat = +b.dataset.j;
+        sl.mat = j;
+        sl.t = Date.now();
         homeSave(H);
+        worldSaveNow(game);
         render();
       }));
     });
   };
   // the picker: pets from the warehouse that are not 出战 and not already posted
   const pick = (k) => {
+    if (!MATS.some((_, j) => canDispatchMaterial(ws.bossDay, j))) return toast("击败任一区域首领后解锁派遣");
     sfx("click");
     const st = petState(), taken = new Set(H.slots.map((s) => s.uid)), list = st.list.filter((p) => p.uid !== st.equipped && !taken.has(p.uid)).sort((a, b) => petRate(b, H) - petRate(a, H));
     const ov = el("div", "hm-pick");
@@ -527,8 +538,11 @@ export function showDispatch(game, me, app) {
     ov.querySelector(".x-btn").onclick = (e) => (e.stopPropagation(), sfx("click"), ov.remove());
     ov.querySelectorAll(".hm-card").forEach((c) => (c.onclick = (e) => {
       e.stopPropagation();
+      const available = MATS.map((_, j) => j).filter(j => canDispatchMaterial(ws.bossDay, j)).sort((a, b) => ws.mats[a] - ws.mats[b]);
+      const current = petState();
+      if (!available.length || H.slots.length >= slotCount(H) || H.slots.some(s => s.uid === c.dataset.u) || current.equipped === c.dataset.u || !findPet(c.dataset.u, current)) return toast("当前无法派遣该宠物");
       sfx("pickup");
-      H.slots.splice(k, 0, { uid: c.dataset.u, mat: MATS.map((_, j) => j).sort((a, b) => ws.mats[a] - ws.mats[b])[0], acc: 0, t: Date.now() }); // (starts on the material you hold least of)
+      H.slots.splice(k, 0, { uid: c.dataset.u, mat: available[0], acc: 0, t: Date.now() }); // least-held UNLOCKED material
       homeSave(H);
       ov.remove();
       render();
@@ -639,7 +653,7 @@ export function showWorldHelp(app) {
       ${HH("秘境")}草原、冰原、熔炉各有两处石墙小院（沙海、森林各一处），院门是裂纹岩或电门，里面有金宝箱和采集点；大地图放大后用「龙 / 狐 / 凰」徽章标出需要哪只坐骑。`],
     ["梦境家园", `${HH("家园")}营地西侧是你的家园，存档独立、永久保留。
       ${HH("宠物牧场")}仓库里的宠物会在牧场里闲逛（出战中的跟着你）。
-      ${HH("派遣")}走到派遣告示板前按攻击键打开：把宠物派去采集某种材料，按真实时间产出（离线也算），最多存到储物仓的小时数，回来「全部收获」。产出 = ${DISPATCH_BASE_RATE} 个/小时 × 阶段（幼年 1 / 成长 1.4 / 终极 1.8）× 品质（每档 +15%）× 采集小屋（每级 +30%）。出战中的宠物不能派遣。
+      ${HH("派遣")}走到派遣告示板前按攻击键打开：每个区域首领至少击败一次后，永久解锁该区域材料的派遣。把宠物派去采集已解锁的材料，按真实时间产出（离线也算），最多存到储物仓的小时数，回来「全部收获」。产出 = ${DISPATCH_BASE_RATE} 个/小时 × 阶段（幼年 1 / 成长 1.4 / 终极 1.8）× 品质（每档 +15%）× 采集小屋（每级 +30%）。出战中的宠物不能派遣。
       ${HH("家园建造")}走到家园管家前按攻击键打开，用材料和晶石建造、升级：${BUILD_ORDER.map((id) => chip("#9ae08a", BUILD[id].name, `最高 Lv.${BUILD[id].max} · ${BUILD[id].fx(BUILD[id].max)}`)).join("")}温泉建成后走进池子即回满生命护盾；瞭望塔让大地图在迷雾下也标出对应区域未开的宝箱。`],
     ["委托与事件", `${HH("每日委托")}家园旁的委托员每天发三件委托（击败某区怪物、精英、采集、开宝箱、首领、收获派遣、完成世界事件等），完成后回来领晶石和材料，三件都领完再领 UR 宠物蛋（30% 换成流彩晶）。零点刷新。
       ${HH("流星坠落")}不时有流星落在你附近（横幅提示方向和距离，地图上有星形标记）：三只精英守卫着陨星宝箱，击败守卫后打开，像首领一样喷出晶石、材料，有机会出 UR 蛋或流彩晶。4 分钟后消散。

@@ -2937,7 +2937,11 @@ body.touchmode .pet-ride-btn small { display:none; }
 .hm-row .st-tx em { font-style: normal; font-size: 11px; color: #fff6c0; margin-left: 4px; }
 .hm-mat { display: flex; gap: 3px; flex: none; }
 .hm-m { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border-radius: 7px; border: 2px solid var(--ink); background: rgba(20,12,50,.6); cursor: pointer; }
-.hm-m.on { background: #ffd84a; box-shadow: 0 0 0 2px #fff6c0 inset; }
+.hm-m.locked { position: relative; background: rgba(20,12,50,.55); box-shadow: none; }
+.hm-m.locked .mat-ic { opacity: .34; filter: grayscale(1); }
+.hm-lock-mark { position: absolute; right: 2px; bottom: 2px; width: 8px; height: 6px; background: #c2b9dc; border: 1px solid #201631; border-radius: 2px; }
+.hm-lock-mark::before { content: ""; position: absolute; width: 4px; height: 4px; left: 1px; top: -5px; border: 1px solid #c2b9dc; border-bottom: 0; border-radius: 4px 4px 0 0; }
+.hm-m.on:not(.locked) { background: #ffd84a; box-shadow: 0 0 0 2px #fff6c0 inset; }
 .hm-m .mat-ic { width: 20px; height: 20px; }
 .hm-acc { flex: none; width: 64px; display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 13px; color: #fff6c0; }
 .hm-acc small { font-size: 9px; color: #ff9a6a; margin-left: 2px; }

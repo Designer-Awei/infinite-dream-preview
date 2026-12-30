@@ -15,6 +15,7 @@ with sync_playwright() as w:
     page.add_init_script("""(()=>{
       const pets=Array.from({length:5},(_,i)=>({uid:'p'+i,id:'dragon',q:5,skin:'flow',stage:3,xp:1200,traits:[['dmg',20],['rate',20],['cd',20]],t:1}));
       localStorage.setItem('ai-girls-dungeon-v1',JSON.stringify({name:'QA',tokens:1000,chars:['deepseek','gpt','qwen'],sel:'qwen',seenUnlock:['deepseek','gpt','qwen'],tutorialSeen:true,sound:false,music:false,pets:{v:2,list:pets,equipped:null,pool:0,eggs:{},slots:[]}}));
+      localStorage.setItem('ai-girls-dungeon-world-v1',JSON.stringify({v:1,bossDay:Object.fromEntries(Array.from({length:7},(_,i)=>[i,'2026-12-1']))}));
       localStorage.setItem('ai-girls-dungeon-home-v1',JSON.stringify({v:1,lv:{farm:4,hut:3,store:3},slots:pets.map((p,i)=>({uid:p.uid,mat:i,t:Date.now()-48*3600000,acc:0}))}));
       })()""")
     page.goto(f'http://127.0.0.1:{server.server_port}/',timeout=150000)

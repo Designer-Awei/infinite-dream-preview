@@ -46,21 +46,26 @@ export function petRate(p, h) {
   return DISPATCH_BASE_RATE * STAGE_MUL[(p.stage || 1) - 1] * (1 + 0.15 * (p.q || 0)) * (1 + 0.3 * h.lv.hut);
 }
 /** bring every slot up to now (offline time counts), drop pets that are gone or now 出战 */
-export function homeTick(h, now = Date.now()) {
+// bossDay stores each region boss's last victory date indefinitely, including before today's respawn.
+export const canDispatchMaterial = (bossDay, region) =>
+  Number.isInteger(region) && region >= 0 && region < 7 &&
+  typeof bossDay?.[region] === "string" && /^\d{4}-\d{1,2}-\d{1,2}$/.test(bossDay[region]);
+export function homeTick(h, now = Date.now(), bossDay = {}) {
   const st = petState();
   h.slots = h.slots.filter((s) => findPet(s.uid, st) && st.equipped !== s.uid).slice(0, slotCount(h));
   for (const s of h.slots) {
     const p = findPet(s.uid, st), rate = petRate(p, h), cap = rate * capHours(h);
     // Already accrued materials are never deleted by a balance update or a lower rate.
     const stored = Math.max(0, s.acc || 0);
-    s.acc = stored + Math.min(Math.max(0, cap - stored), (rate * Math.max(0, now - (s.t || now))) / 3600000);
+    // A legacy dispatch to an uncleared region keeps banked materials, but cannot accrue again until first clear.
+    s.acc = stored + (canDispatchMaterial(bossDay, s.mat) ? Math.min(Math.max(0, cap - stored), (rate * Math.max(0, now - (s.t || now))) / 3600000) : 0);
     s.t = now;
   }
   return h;
 }
 /** gather everything stored: returns [草芯, 霜晶, 熔核, 梦砂] added */
-export function harvest(h, mats) {
-  homeTick(h);
+export function harvest(h, mats, bossDay = {}) {
+  homeTick(h, Date.now(), bossDay);
   const got = mats.map(() => 0);
   for (const s of h.slots) {
     const n = Math.floor(s.acc || 0);

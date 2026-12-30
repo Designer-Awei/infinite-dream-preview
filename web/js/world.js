@@ -14,7 +14,7 @@ import { load, save, mineState, grantCharacterXP } from "./save.js";
 import { grantEggs, petState, addPool } from "./petsave.js";
 import { ENEMIES } from "./data.js";
 import { grantTitle, TITLES } from "./titles.js";
-import { layoutHome, homeState, homeTick, updatePasture, pastureSprites, pastureActors, BUILD } from "./home.js";
+import { layoutHome, homeState, homeTick, homeSave, updatePasture, pastureSprites, pastureActors, BUILD } from "./home.js";
 import { questsFor, questBump, questText, eventsUpdate, eventSprites, tradeBuy, dirName } from "./worldevents.js";
 
 export const WORLD_W = 256, WORLD_H = 256, CHUNK = 16, WORLD_SEED = 20261122;
@@ -802,8 +802,9 @@ export function worldEnter(g) {
   g.ws = { chunks: new Map(), opened: new Set((sv.opened || []).filter((id) => m.chests.some((c) => c.id === id))) /* (chests moved by a world change drop out) */, fog: fogBytes(sv.fog), fogDirty: true, region: -1, saveT: 4, visits: (sv.visits || 0) + 1, gems: 0, chestsNow: 0,
     gates: new Set(sv.gates), bossDay: sv.bossDay || {}, flag: sv.flag, loot: {}, bossesNow: 0,
     mats: MATS.map((_, k) => sv.mats?.[k] || 0), nodeDay: sv.nodeDay || {}, miles: sv.miles || [], shopArmed: true,
-    cracked: (sv.cracked || []).filter((i) => m.cracked.has(i)), home: homeTick(homeState()), arm: {},
+    cracked: (sv.cracked || []).filter((i) => m.cracked.has(i)), home: homeTick(homeState(), Date.now(), sv.bossDay || {}), arm: {},
     quests: sv.quests?.day === dayKey() ? sv.quests : questsFor(dayKey()) };
+  homeSave(g.ws.home); // persist paused legacy slots before a later first clear or restart
   // every visit starts at home, by the 派遣告示板 (the camp if that spot were ever blocked);
   // your flag and the 传送门 take you back out
   const H0 = m.home && { x: (m.home.board.x + m.home.quest.x) / 2, y: (m.home.board.y + m.home.quest.y) / 2 + 30 }, hi = H0 && tileIdx(m, H0.x, H0.y); // (between the board and the guild girl, clear of the NPCs)
@@ -934,6 +935,9 @@ export function worldKilled(g, e) {
   if (e.worldBoss && g.ws) {
     // a region boss: today's kill (it is back tomorrow) and its loot
     const ws = g.ws;
+    // Settle every dispatch against the OLD unlock state before recording this kill.
+    // No locked-region production is backdated to before its first victory.
+    if (ws.home) { homeTick(ws.home, Date.now(), ws.bossDay); homeSave(ws.home); }
     ws.bossDay[e.worldBoss - 1] = dayKey();
     ws.bossesNow++;
     g.map.center = g.map.spawn;
