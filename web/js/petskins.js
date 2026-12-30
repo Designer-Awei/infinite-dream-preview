@@ -66,10 +66,32 @@ export function recolorData(d, rules, memo = new Map(), mask = null) {
 }
 const memos = new Map(); // skin id -> colour memo
 
+// Canvas color blending preserves the source relative luminance. The dragon's
+// deep red base was far darker than the white fox/phoenix, so rainbow colours
+// inherited this unusually dark palette. Lift only its middle/bright values,
+// retain the ink outline and highlight structure. Bake once per cached cell.
+const DRAGON_FLOW_POINTS = [[0,0],[.09,.09],[.16,.23],[.26,.48],[.38,.66],[.50,.78],[.68,.91],[.85,.97],[1,1]];
+const DRAGON_FLOW_LUT = new Uint8Array(256);
+for(let i=0,k=1;i<256;i++){
+  const y=i/255;
+  while(k<DRAGON_FLOW_POINTS.length-1 && y>DRAGON_FLOW_POINTS[k][0])k++;
+  const [a,b]=DRAGON_FLOW_POINTS[k-1],[c,d]=DRAGON_FLOW_POINTS[k];
+  DRAGON_FLOW_LUT[i]=Math.round(255*(b+(d-b)*(y-a)/(c-a)));
+}
+function dragonFlowLight(data){
+  const p=data.data;
+  for(let i=0;i<p.length;i+=4)if(p[i+3]){
+    const y=DRAGON_FLOW_LUT[Math.round(.3*p[i]+.59*p[i+1]+.11*p[i+2])];
+    p[i]=p[i+1]=p[i+2]=y;
+  }
+  return data;
+}
+
 // one recoloured cell per (skin, image, x, y): the frames are cut out of the atlas on first use
 const cells = new Map();
-export function skinnedCell(skinId, img, sx, sy, w, h) {
-  const key = `${skinId}|${img.src || img.width}|${sx}|${sy}`;
+export function skinnedCell(skinId, img, sx, sy, w, h, species = null) {
+  const dragonFlow = skinId === "flow" && species === "dragon";
+  const key = `${skinId}|${img.src || img.width}|${sx}|${sy}|${dragonFlow?1:0}`;
   let c = cells.get(key);
   if (c) return c;
   c = document.createElement("canvas");
@@ -81,6 +103,7 @@ export function skinnedCell(skinId, img, sx, sy, w, h) {
     if (!memos.has(skinId)) memos.set(skinId, new Map());
     g.putImageData(recolorData(g.getImageData(0, 0, w, h), skin.rules, memos.get(skinId)), 0, 0);
   }
+  if (dragonFlow) g.putImageData(dragonFlowLight(g.getImageData(0,0,w,h)),0,0);
   c.edges = topEdges(g.getImageData(0, 0, w, h));
   cells.set(key, c);
   return c;
@@ -88,8 +111,8 @@ export function skinnedCell(skinId, img, sx, sy, w, h) {
 /** a skinned frame ready to draw: the recoloured cell, or for 流彩 the cell with a moving rainbow laid over it
  *  (canvas "color" blend keeps each pixel's lightness, so outlines stay dark and highlights stay bright) */
 const flowBuf = document.createElement("canvas");
-export function skinnedFrame(skinId, img, sx, sy, w, h, t = 0) {
-  const cell = skinnedCell(skinId, img, sx, sy, w, h);
+export function skinnedFrame(skinId, img, sx, sy, w, h, t = 0, species = null) {
+  const cell = skinnedCell(skinId, img, sx, sy, w, h, species);
   if (!PET_SKINS[skinId]?.flow) return cell;
   if (flowBuf.width !== w || flowBuf.height !== h) (flowBuf.width = w), (flowBuf.height = h);
   // two full hue cycles across the cell's diagonal, drifting with time, so even a small pet shows the whole rainbow
@@ -111,8 +134,9 @@ export function skinnedFrame(skinId, img, sx, sy, w, h, t = 0) {
 // tools/pixellab/mount_masks.py) marks the pet's pixels, so the 异色 recolour, the 流彩 rainbow and the aura only touch
 // the pet and the rider keeps her own colours
 const mcells = new Map(), mbuf = document.createElement("canvas"), mlay = document.createElement("canvas");
-function mountCell(skinId, img, mask, sx, sy, w, h) {
-  const key = `${skinId}|${img.src || img.width}|${sx}|${sy}`;
+function mountCell(skinId, img, mask, sx, sy, w, h, species = null) {
+  const dragonFlow = skinId === "flow" && species === "dragon";
+  const key = `${skinId}|${img.src || img.width}|${sx}|${sy}|${dragonFlow?1:0}`;
   let c = mcells.get(key);
   if (c && ![c,c.pet].some(b => b.getContext("2d").isContextLost?.())) return c;
   mcells.delete(key);
@@ -133,6 +157,9 @@ function mountCell(skinId, img, mask, sx, sy, w, h) {
   }
   pg.globalCompositeOperation = "source-in";
   pg.drawImage(c, 0, 0);
+  // The mounted base remains untouched (including rider); brighten ONLY
+  // masked pet pixels in the optional rainbow overlay.
+  if (dragonFlow) pg.putImageData(dragonFlowLight(pg.getImageData(0,0,w,h)),0,0);
   c.pet = pm;
   c.edges = topEdges(pg.getImageData(0, 0, w, h));
   // A memory-pressure context loss can invalidate an otherwise cached frame.
@@ -144,7 +171,7 @@ function mountCell(skinId, img, mask, sx, sy, w, h) {
   return c;
 }
 /** build (and cache) one skinned mounted cell ahead of use: pets.js warms a rider's frames in idle slices */
-export function warmMountCell(skinId, img, mask, sx, sy, w, h) { mountCell(skinId, img, mask, sx, sy, w, h); }
+export function warmMountCell(skinId, img, mask, sx, sy, w, h, species = null) { mountCell(skinId, img, mask, sx, sy, w, h, species); }
 // Prepare only the pet-only overlay. Do not make the gameplay renderer rely
 // on this transient canvas for the entire rider silhouette.
 function flowMountLayer(cell, w, h, t) {
@@ -165,14 +192,14 @@ function flowMountLayer(cell, w, h, t) {
   mlay.edges = cell.edges;
   return L.isContextLost?.() ? null : mlay;
 }
-export function skinnedMountOverlay(skinId, img, mask, sx, sy, w, h, t = 0) {
-  const cell = mountCell(skinId, img, mask, sx, sy, w, h);
+export function skinnedMountOverlay(skinId, img, mask, sx, sy, w, h, t = 0, species = null) {
+  const cell = mountCell(skinId, img, mask, sx, sy, w, h, species);
   return flowMountLayer(cell, w, h, t);
 }
 /** a skinned mounted frame: rider untouched, pet recoloured. Used for translucent
  *  riders/afterimages, where applying opacity once preserves the original visual. */
-export function skinnedMountFrame(skinId, img, mask, sx, sy, w, h, t = 0) {
-  const cell = mountCell(skinId, img, mask, sx, sy, w, h);
+export function skinnedMountFrame(skinId, img, mask, sx, sy, w, h, t = 0, species = null) {
+  const cell = mountCell(skinId, img, mask, sx, sy, w, h, species);
   if (cell.getContext("2d").isContextLost?.()) return null;
   if (!PET_SKINS[skinId]?.flow) return cell;
   const layer = flowMountLayer(cell, w, h, t);

@@ -1,0 +1,170 @@
+{
+  "portrait/dragon/1": {
+    "sum": 1059.6345882352937,
+    "n": 2552,
+    "outline": 216,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.41521731513922167
+  },
+  "follower/dragon/1": {
+    "sum": 86908.8405490197,
+    "n": 224729,
+    "outline": 37649,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.3867273051053478
+  },
+  "portrait/dragon/2": {
+    "sum": 1265.381764705884,
+    "n": 3020,
+    "outline": 124,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.4190005843396967
+  },
+  "follower/dragon/2": {
+    "sum": 101192.87007843098,
+    "n": 258723,
+    "outline": 34144,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.39112436883628815
+  },
+  "portrait/dragon/3": {
+    "sum": 1384.7394509803967,
+    "n": 3384,
+    "outline": 63,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.40920196541973897
+  },
+  "follower/dragon/3": {
+    "sum": 108725.37305882366,
+    "n": 282080,
+    "outline": 29846,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.3854416231523811
+  },
+  "mount/dragon": {
+    "sum": 623293.0057647058,
+    "n": 1662783,
+    "outline": 214492,
+    "missing": 0,
+    "unmaskedChanged": 11,
+    "mean": 0.374849277244659
+  },
+  "portrait/fox/1": {
+    "sum": 2155.2809803921577,
+    "n": 3424,
+    "outline": 155,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.6294629031519152
+  },
+  "follower/fox/1": {
+    "sum": 170847.63666666567,
+    "n": 279808,
+    "outline": 24394,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.6105888204292431
+  },
+  "portrait/fox/2": {
+    "sum": 1878.007294117651,
+    "n": 2858,
+    "outline": 48,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.6571054213147834
+  },
+  "follower/fox/2": {
+    "sum": 147966.15454901813,
+    "n": 237878,
+    "outline": 18879,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.6220253850672115
+  },
+  "portrait/fox/3": {
+    "sum": 1932.7068235294184,
+    "n": 2783,
+    "outline": 4,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.6944688550231471
+  },
+  "follower/fox/3": {
+    "sum": 150704.0967058816,
+    "n": 228944,
+    "outline": 10422,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.6582574634228527
+  },
+  "mount/fox": {
+    "sum": 767199.0456862731,
+    "n": 1202459,
+    "outline": 58322,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.6380251182670454
+  },
+  "portrait/phoenix/1": {
+    "sum": 1707.5426274509805,
+    "n": 2565,
+    "outline": 31,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.6657086266865421
+  },
+  "follower/phoenix/1": {
+    "sum": 109624.81698039205,
+    "n": 171437,
+    "outline": 9876,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.6394466595915237
+  },
+  "portrait/phoenix/2": {
+    "sum": 1639.4641176470566,
+    "n": 2486,
+    "outline": 5,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.6594787279352601
+  },
+  "follower/phoenix/2": {
+    "sum": 110819.12172549035,
+    "n": 173911,
+    "outline": 5196,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.6372174372264569
+  },
+  "portrait/phoenix/3": {
+    "sum": 1737.3856078431418,
+    "n": 2955,
+    "outline": 11,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.5879477522311817
+  },
+  "follower/phoenix/3": {
+    "sum": 112958.15082352959,
+    "n": 200851,
+    "outline": 15978,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.5623977516842316
+  },
+  "mount/phoenix": {
+    "sum": 771427.4728235282,
+    "n": 1396659,
+    "outline": 144114,
+    "missing": 0,
+    "unmaskedChanged": 0,
+    "mean": 0.5523377380044293
+  }
+}

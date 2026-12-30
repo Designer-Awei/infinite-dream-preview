@@ -333,7 +333,7 @@ export function drawPet(ctx,player,time,ride=false) {
   ctx.translate(0,-flightLift(player));
   const cw=actor.cw||assets.meta.cw,ch=actor.ch||assets.meta.ch,anchor=actor.anchor||[cw/2,ch-8];
   ctx.imageSmoothingEnabled=!!actor.native_resolution;if(actor.native_resolution)ctx.imageSmoothingQuality='high';const img=assets.images?.[actor.page||0]||assets.image,skin=q.skin&&PET_SKINS[q.skin];
-  if(skin){const cell=skinnedFrame(q.skin,img,pos[0],pos[1],cw,ch,time);ctx.drawImage(cell,-anchor[0]*scale,-anchor[1]*scale,cw*scale,ch*scale);if(skin.aura)drawAura(ctx,skin.aura,cell,anchor,scale,time);} // 换皮：代码改色 + 代码光环
+  if(skin){const cell=skinnedFrame(q.skin,img,pos[0],pos[1],cw,ch,time,q.id);ctx.drawImage(cell,-anchor[0]*scale,-anchor[1]*scale,cw*scale,ch*scale);if(skin.aura)drawAura(ctx,skin.aura,cell,anchor,scale,time);} // 换皮：代码改色 + 代码光环
   else ctx.drawImage(img,pos[0],pos[1],cw,ch,-anchor[0]*scale,-anchor[1]*scale,cw*scale,ch*scale);ctx.restore();
 }
 // Each sheet already contains only this rider. Warm the skin in small idle
@@ -355,7 +355,7 @@ export function warmMount(player){
     const step=()=>{
       try {
         const end=performance.now()+5;
-        do { const [x,y]=cells[i++]; warmMountCell(skin,image,mask,x,y,meta.cw,meta.ch); }
+        do { const [x,y]=cells[i++]; warmMountCell(skin,image,mask,x,y,meta.cw,meta.ch,q.id); }
         while(i<cells.length&&performance.now()<end);
         if(i<cells.length)idle(step);
         else { warmed.add(skin); pending.delete(skin); resolve(); }
@@ -380,7 +380,7 @@ export async function warmWorldPetFrames(actors) {
     for(const [x,y] of [...(clips.idle_e||[]),...(clips.move_e||[])]){
       const key=`${q.skin}|${img.src||img.width}|${x}|${y}`;
       if(seen.has(key))continue;
-      seen.add(key);jobs.push(()=>skinnedCell(q.skin,img,x,y,cw,ch));
+      seen.add(key);jobs.push(()=>skinnedCell(q.skin,img,x,y,cw,ch,q.id));
     }
   }
   for(let i=0;i<jobs.length;){
@@ -407,7 +407,7 @@ export function drawMountedPet(ctx,player,time,shadow=true) {
     if(overlayOnly)base();
     let cell=null;
     try{
-      cell=(overlayOnly?skinnedMountOverlay:skinnedMountFrame)(q.skin,img,mask,sx,sy,cw,ch,time);
+      cell=(overlayOnly?skinnedMountOverlay:skinnedMountFrame)(q.skin,img,mask,sx,sy,cw,ch,time,q.id);
       if(cell)ctx.drawImage(cell,dx,dy,dw,dh);
     }catch(err){
       // The source image is still valid even when an optional recolour fails.

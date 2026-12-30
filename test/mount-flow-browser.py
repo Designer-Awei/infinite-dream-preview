@@ -87,7 +87,7 @@ with sync_playwright() as pw:
         require(injected===2,'two exact fault injections');
         const recovered=draw(1.0);require(alpha(recovered)>=n,'rider did not recover');
         require(recovered.some((v,i)=>i%4!==3&&source[i]!==v),'rainbow did not recover');
-        const overlay=S.skinnedMountOverlay('flow',m.image,m.mask,0,0,256,256,0);
+        const overlay=S.skinnedMountOverlay('flow',m.image,m.mask,0,0,256,256,0,'dragon');
         const lost=CanvasRenderingContext2D.prototype.isContextLost;
         CanvasRenderingContext2D.prototype.isContextLost=function(){return this.canvas===overlay||!!lost?.call(this)};
         try{
