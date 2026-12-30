@@ -1393,6 +1393,8 @@ body.mining .hud .keys.gone { opacity: 0; pointer-events: none; }
 .mg-body { display: flex; align-items: center; gap: 6px; min-height: 0; }
 .mg-stage { position: relative; flex: 1; min-width: 0; border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; background: #120a06; touch-action: pan-y; }
 .mg-stage canvas { display: block; width: 100%; height: auto; max-height: 56vh; object-fit: cover; image-rendering: pixelated; }
+.mg-stage .mg-front { position:absolute; inset:0; width:100%; height:100%; max-height:none; pointer-events:none; }
+.mg-stage .mg-hero { position:absolute; left:0; top:0; width:0; height:0; max-height:none; object-fit:fill; pointer-events:none; }
 .mg-t { position: absolute; left: 10px; top: 6px; font-size: 18px; color: #fff; }
 .mg-arw { flex: none; width: 34px; height: 54px; font: inherit; font-size: 26px; color: #fff; border: 3px solid var(--ink); border-radius: 10px; background: rgba(60,40,110,.85); cursor: pointer; }
 .mg-text { margin: 0; font-size: 13px; line-height: 1.5; color: #f0e8ff; min-height: 2.9em; }

@@ -197,9 +197,51 @@ export function showMineGuide() {
   cvs.width = Math.round(VIEW_W * K);
   cvs.height = Math.round(VIEW_H * K);
   const g = cvs.getContext("2d");
+  // Only the hero needs full device resolution. The existing low-cost, pixelated scene and
+  // foreground stay at the original raster size; no whole-stage retina canvas or extra pixel copies.
+  const stage = md.querySelector(".mg-stage"), hero = document.createElement("canvas"), front = document.createElement("canvas");
+  hero.className = "mg-hero";
+  front.className = "mg-front";
+  front.width = cvs.width;
+  front.height = cvs.height;
+  cvs.after(hero, front);
+  const hg = hero.getContext("2d"), fg = front.getContext("2d");
+  let layout = null;
+  function measure() {
+    const w = cvs.clientWidth, h = cvs.clientHeight;
+    if (!w || !h) return;
+    const rect = cvs.getBoundingClientRect(), cover = Math.max(w / cvs.width, h / cvs.height);
+    layout = { cover, x: (w - cvs.width * cover) / 2, y: (h - cvs.height * cover) / 2,
+      density: Math.max(1, (window.devicePixelRatio || 1) * rect.width / w) };
+  }
+  measure();
+  const ro = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+  if (ro) ro.observe(cvs);
+  const layers = { front: fg, hero(dive, cx, cy, rs) {
+    if (!layout) measure();
+    if (!layout) return;
+    const { cover, x, y, density } = layout, p = dive.p;
+    // Generous world-space bounds include drill, jet and hit-flash, not just the body.
+    const span = 80, physical = Math.max(1, Math.ceil(span * rs * cover * density));
+    const size = physical / density;
+    if (hero.width !== physical || hero.height !== physical) {
+      hero.width = hero.height = physical;
+    }
+    if (hero.style.width !== `${size}px`) hero.style.width = hero.style.height = `${size}px`;
+    const cssL = x + (p.x - cx - span / 2) * rs * cover;
+    const cssT = y + (p.y - cy - span * 0.75) * rs * cover;
+    const l = Math.round(cssL * density) / density, top = Math.round(cssT * density) / density;
+    hero.style.transform = `translate(${l}px,${top}px)`;
+    const scale = rs * cover * density;
+    hg.setTransform(1, 0, 0, 1, 0, 0);
+    hg.clearRect(0, 0, physical, physical);
+    hg.imageSmoothingEnabled = false;
+    hg.setTransform(scale, 0, 0, scale, (x - l) * density - cx * scale, (y - top) * density - cy * scale);
+    dive.drawPlayer(hg, scale, true);
+  }};
   const dots = md.querySelector(".mg-dots");
   dots.innerHTML = PAGES.map((_, i) => `<i data-i="${i}"></i>`).join("");
-  let page = 0, d = null, t = 0, alive = true, last = performance.now();
+  let page = 0, d = null, t = 0, alive = true, last = performance.now(), nextPaint = 0, raf = 0;
   const cid = (load().sel) || "deepseek";
   const open = (i) => {
     page = (i + PAGES.length) % PAGES.length;
@@ -208,6 +250,7 @@ export function showMineGuide() {
     d.onEnd = () => {};
     P.build(d);
     t = 0;
+    nextPaint = 0;
     md.querySelector(".mg-t").textContent = P.title;
     md.querySelector(".mg-text").textContent = P.text;
     md.querySelector(".mg-n").textContent = `${page + 1} / ${PAGES.length}`;
@@ -215,6 +258,7 @@ export function showMineGuide() {
   };
   const loop = (now) => {
     if (!alive) return;
+    if (!md.isConnected) return close();
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     setMute(true);
@@ -229,15 +273,23 @@ export function showMineGuide() {
         const ZM = P.zoom || 1.8, vwW = VIEW_W / 1.3, vhW = VIEW_H / 1.3, f = P.focus ? P.focus(d) : { x: d.p.x, y: d.p.y - 30 };
         d.cam.x = f.x - vwW / ZM / 2;
         d.cam.y = f.y - vhW / ZM / 2;
-        d.draw(g, K * ZM);
+        // Animation clips are at 5–12 fps. Advance physics every callback, but rasterize at 30Hz;
+        // this halves terrain, effects and transparency work without changing gameplay timing.
+        if (now >= nextPaint - 1) {
+          nextPaint = now - nextPaint > 1000 / 15 ? now + 1000 / 30 : nextPaint + 1000 / 30;
+          d.draw(g, K * ZM, layers);
+        }
       }
     } finally {
       setMute(false);
     }
-    requestAnimationFrame(loop);
+    raf = requestAnimationFrame(loop);
   };
   const close = () => {
     alive = false;
+    cancelAnimationFrame(raf);
+    if (ro) ro.disconnect();
+    hero.width = hero.height = front.width = front.height = 1;
     md.remove();
   };
   md.querySelector(".mg-x").onclick = close;
@@ -247,7 +299,6 @@ export function showMineGuide() {
   dots.onclick = (e) => e.target.dataset.i != null && (sfx("click"), open(+e.target.dataset.i));
   // swipe
   let sx = null;
-  const stage = md.querySelector(".mg-stage");
   stage.addEventListener("pointerdown", (e) => (sx = e.clientX));
   stage.addEventListener("pointerup", (e) => {
     if (sx == null) return;
@@ -256,6 +307,6 @@ export function showMineGuide() {
     if (Math.abs(dx) > 40) open(page + (dx < 0 ? 1 : -1));
   });
   open(0);
-  requestAnimationFrame(loop);
+  raf = requestAnimationFrame(loop);
   sfx("card");
 }

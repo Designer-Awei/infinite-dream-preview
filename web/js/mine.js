@@ -1492,7 +1492,7 @@ export class Dive {
   }
 
   // ---------------------------------------------------------------- render
-  draw(g, rs0) {
+  draw(g, rs0, guideLayers = null) {
     const p = this.p, rs = rs0 * Z, VIEW_W = vw(), VIEW_H = vh();
     const sh = this.shake > 0 ? (this.shake -= 0.6, (Math.random() - 0.5) * this.shake) : 0;
     const cx = Math.round(this.cam.x + sh), cy = Math.round(this.cam.y + sh * 0.6);
@@ -1647,7 +1647,16 @@ export class Dive {
       g.fillRect(b.x + 2, b.y - 8, 2, 3);
     }
     // player
-    this.drawPlayer(g, rs);
+    if (guideLayers) {
+      // Keep the native hero between terrain/monsters and the original bullets, darkness and labels.
+      guideLayers.hero(this, cx, cy, rs);
+      g = guideLayers.front;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, g.canvas.width, g.canvas.height);
+      g.setTransform(rs, 0, 0, rs, 0, 0);
+      g.imageSmoothingEnabled = false;
+      g.translate(-cx, -cy);
+    } else this.drawPlayer(g, rs);
     // bullets
     for (const b of this.bullets) {
       if (b.rock) {
@@ -2051,7 +2060,7 @@ export class Dive {
     this.label(g, "地下商人", x, y - 62, "#e0c8ff", 9);
     if (this.nearShop) this.label(g, "站定交易", x, y - 74, "#7dffb0", 9, 0.6 + 0.4 * Math.sin(t * 6));
   }
-  drawPlayer(g, rs = 1) {
+  drawPlayer(g, rs = 1, native = false) {
     const p = this.p, set = A.girls[this.o.cid];
     if (!set) return;
     const L = p.face > 0 ? "" : "L", side = p.face > 0 ? "side" : "sideL";
@@ -2080,7 +2089,7 @@ export class Dive {
       c.__sk = kd;
       return o;
     };
-    const img = small(frame), W = (img.width * k) / kd, Hh = (img.height * k) / kd;
+    const img = native ? frame : small(frame), W = native ? frame.width * k : (img.width * k) / kd, Hh = native ? frame.height * k : (img.height * k) / kd;
     const bob = !clip && walking ? -Math.abs(Math.sin(p.anim * 12)) * 1.5 : p.jet ? Math.sin(p.anim * 30) * 0.5 : 0;
     const digShake = p.dig ? Math.sin(this.time * 70) * 1 : 0, digJit = p.dig ? Math.round(Math.sin(this.time * 53)) * 0.5 : 0;
     const x = Math.round(p.x - W / 2 + digShake), y = Math.round(p.y - set.foot * k + bob + digJit);

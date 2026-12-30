@@ -196,7 +196,7 @@ export function showMineHub() {
         owned = k === "card" ? `持有 ${ms.cards}` : hasCore ? `${CHARS[cid].short} 已拥有` : `给 ${CHARS[cid].short}`;
         price = `${CUR.star()}${w.cost}`;
         can = ms.stars >= w.cost && !(k === "core" && hasCore);
-        if (k === "core" && hasCore) label = "已拥有";
+        if (k === "core" && hasCore) (label = "已拥有"), (price = "");
         ico = k === "card" ? iconURL("cardgold", 2) : `assets/head_${cid}.png`;
       }
       return `<div class="mup ws ws-${k}"><img class="ws-i${k === "core" ? " core" : ""}" src="${ico}" alt=""><div class="mu-t"><b class="o1">${w.name} <small>${owned}</small></b><span>${k === "core" ? CORE_FX[cid] : w.desc}</span></div>
