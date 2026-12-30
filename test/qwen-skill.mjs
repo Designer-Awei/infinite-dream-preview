@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+globalThis.document={createElement:()=>({getContext:()=>({})})};
+const {Game}=await import('../web/js/game.js');
 import {summit,unfold} from '../web/js/qwen.js';
 import {WALL} from '../web/js/map.js';
 
 const p={id:1,x:160,y:176,core:true};
 const jobs=[];
-const g={host:true,map:{W:20,H:20,t:new Uint8Array(400)},players:[p],enemies:[],time:0,
+const g={host:true,hitTilesIn:Game.prototype.hitTilesIn,map:{W:20,H:20,t:new Uint8Array(400)},players:[p],enemies:[],time:0,
   after(t,fn){ jobs.push({t:this.time+t,fn}); }, vfx(){}, hit(e,n){e.hp-=n;return n;}};
 function run(){
   while(jobs.length){

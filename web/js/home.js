@@ -12,6 +12,7 @@ import { drawPet } from "./pets.js";
 import { load, save } from "./save.js";
 
 const KEY = "ai-girls-dungeon-home-v1";
+export const DISPATCH_BASE_RATE = 1;
 const STAGE_MUL = [1, 1.4, 1.8];
 // building ids → name, max level, per-level cost [草芯, 霜晶, 熔核, 梦砂, 晶石] (index = the level you build to)
 export const BUILD = {
@@ -42,7 +43,7 @@ export const slotCount = (h) => h.lv.farm + 1;
 export const capHours = (h) => CAP_H[h.lv.store];
 /** materials an hour from one pet: its stage and quality, the 采集小屋 */
 export function petRate(p, h) {
-  return 3 * STAGE_MUL[(p.stage || 1) - 1] * (1 + 0.15 * (p.q || 0)) * (1 + 0.3 * h.lv.hut);
+  return DISPATCH_BASE_RATE * STAGE_MUL[(p.stage || 1) - 1] * (1 + 0.15 * (p.q || 0)) * (1 + 0.3 * h.lv.hut);
 }
 /** bring every slot up to now (offline time counts), drop pets that are gone or now 出战 */
 export function homeTick(h, now = Date.now()) {
@@ -50,7 +51,9 @@ export function homeTick(h, now = Date.now()) {
   h.slots = h.slots.filter((s) => findPet(s.uid, st) && st.equipped !== s.uid).slice(0, slotCount(h));
   for (const s of h.slots) {
     const p = findPet(s.uid, st), rate = petRate(p, h), cap = rate * capHours(h);
-    s.acc = Math.min(cap, (s.acc || 0) + (rate * Math.max(0, now - (s.t || now))) / 3600000);
+    // Already accrued materials are never deleted by a balance update or a lower rate.
+    const stored = Math.max(0, s.acc || 0);
+    s.acc = stored + Math.min(Math.max(0, cap - stored), (rate * Math.max(0, now - (s.t || now))) / 3600000);
     s.t = now;
   }
   return h;

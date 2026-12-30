@@ -961,16 +961,17 @@ export class Game {
   }
   /** area attacks that are not bullets (breath cones, shock rings) also hit crates and barrels.
    *  cone: optional [angle, halfWidth] — only tiles whose centre lies inside that cone count */
-  hitTilesIn(x, y, r, dmg, p, cone) {
+  hitTilesIn(x, y, r, dmg, p, cone, { visible, source } = {}) {
     if (!this.host) return;
     const m = this.map;
     for (let ty = Math.floor((y - r) / T); ty <= Math.floor((y + r) / T); ty++)
       for (let tx = Math.floor((x - r) / T); tx <= Math.floor((x + r) / T); tx++) {
         if (tx < 0 || ty < 0 || tx >= m.W || ty >= m.H) continue;
         const i = ty * m.W + tx, cx = tx * T + 16, cy = ty * T + 16;
-        if (!m.crates[i] || dist(x, y, cx, cy) > r + 12) continue;
+        if (!m.crates?.[i] || m.crates[i].dead || dist(x, y, cx, cy) > r + 12) continue;
         if (cone && Math.abs(((angTo(x, y, cx, cy) - cone[0] + Math.PI * 3) % TAU) - Math.PI) > cone[1]) continue;
-        this.damageTile(i, dmg, p);
+        if (visible && !visible(cx, cy)) continue;
+        this.damageTile(i, dmg, p, source);
       }
   }
   burnBush(i,p){

@@ -244,11 +244,11 @@ function pushOut(m, e, r, solid) {
 }
 
 /** Line of sight between two points (walls/crates block, water doesn't). */
-export function los(m, ax, ay, bx, by) {
+export function los(m, ax, ay, bx, by, blocks = BLOCKS_SHOT) {
   const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 10);
   for (let i = 1; i < n; i++) {
     const t = i / n;
-    if (BLOCKS_SHOT(tileAt(m, ax + (bx - ax) * t, ay + (by - ay) * t))) return false;
+    if (blocks(tileAt(m, ax + (bx - ax) * t, ay + (by - ay) * t))) return false;
   }
   return true;
 }

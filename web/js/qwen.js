@@ -1,5 +1,5 @@
 import { CHARS, T } from "./data.js";
-import { los, tileAt, BLOCKS_SHOT, CRATE, BARREL } from "./map.js";
+import { los, tileAt, BLOCKS_SHOT, WALL, CRATE, BARREL } from "./map.js";
 const alive = (e) => e && !e.dead && !e.downed && !e.hidden && !(e.spawnT > 0);
 const point = (e) => [e.x, e.y - (e.kind === "player" ? 16 : e.r)];
 const foes = (g, p) => (g.pvp ? g.players.filter((o) => o !== p) : g.enemies);
@@ -122,6 +122,9 @@ export function unfold(g, p, a, pw) {
       }
       visual(g, { type: "star", x: e.x, y: e.y - e.r, dur: 0.26 });
     }
+    // Use the same fan geometry for destructible props; the tile itself must not block its own hit.
+    // Walls occlude the fan, adjacent breakables do not shield each other.
+    g.hitTilesIn(x, y, r, 12 * pw, p, [a, half], { visible: (cx, cy) => los(g.map, x, y + 16, cx, cy, t => t === WALL) });
   });
 }
 export function canDive(g, p) {
@@ -190,6 +193,8 @@ function strike(g, p, target, x, y, echo) {
       if (alive(t) && Math.hypot(t.x - px, t.y - py) <= r && los(g.map, px, py, t.x, t.y))
         g.hit(t, damage, { p, elem: "ink", noUltGain: true });
     }
+    // The landing blast is also an area attack, with local wall occlusion and no ultimate recharge.
+    g.hitTilesIn(px, py, r, damage, p, undefined, { visible: (cx, cy) => los(g.map, px, py, cx, cy, t => t === WALL), source: { noUltGain: true } });
     g.shake = Math.max(g.shake, 5);
     visual(g, { type: "burst", x: px, y: py - target.r, r, dur: 0.56 });
     g.vfx("impacts/crit-hit", px, py - target.r, {

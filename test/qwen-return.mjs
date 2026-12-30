@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
+globalThis.document={createElement:()=>({getContext:()=>({})})};
+const {Game}=await import('../web/js/game.js');
 import {blade,canDive,summit} from '../web/js/qwen.js';
 import {WALL,CRATE,BARREL} from '../web/js/map.js';
 import {dailyOf,dayKey} from '../web/js/daily.js';
 import {CHAR_ORDER,CHARS} from '../web/js/data.js';
 
 const p={id:1,x:80,y:176,st:{range:1}}, jobs=[];
-const g={host:true,time:0,player:()=>p,map:{W:20,H:12,t:new Uint8Array(240),crates:{}},
+const g={host:true,hitTilesIn:Game.prototype.hitTilesIn,time:0,player:()=>p,map:{W:20,H:12,t:new Uint8Array(240),crates:{}},
   damageTile(i,n){this.map.crates[i].hp-=n;},hit(e,n){e.hp-=n;},vfx(){},
   after(t,f){jobs.push([this.time+t,f]);}};
 const foe=(id,x)=>({id,x,y:176,r:12,hp:1000});

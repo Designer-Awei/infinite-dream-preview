@@ -10,7 +10,7 @@ import { ENEMIES } from "./data.js";
 import { baseMap, fogMap, FOG, dayKey, bossRespawnIn, explored, worldTeleport, placeFlag, inCombat, BIOMES, MATS, matSrc, WORKSHOP, workshopBuy, quest, claimQuest, questText, worldTrade, LOOT_NAME } from "./world.js";
 import { drawEgg } from "./petwh.js";
 import { worldAtlas } from "./worldatlas.js";
-import { BUILD, BUILD_ORDER, TOWER_REGIONS, slotCount, capHours, petRate, homeTick, homeSave, harvest, build, canBuild, petLabel, qualityOf } from "./home.js";
+import { BUILD, BUILD_ORDER, TOWER_REGIONS, DISPATCH_BASE_RATE, slotCount, capHours, petRate, homeTick, homeSave, harvest, build, canBuild, petLabel, qualityOf } from "./home.js";
 import { petState, findPet } from "./petsave.js";
 import { petPortrait, PET_STAGES } from "./petdata.js";
 import { load } from "./save.js";
@@ -639,7 +639,7 @@ export function showWorldHelp(app) {
       ${HH("秘境")}草原、冰原、熔炉各有两处石墙小院（沙海、森林各一处），院门是裂纹岩或电门，里面有金宝箱和采集点；大地图放大后用「龙 / 狐 / 凰」徽章标出需要哪只坐骑。`],
     ["梦境家园", `${HH("家园")}营地西侧是你的家园，存档独立、永久保留。
       ${HH("宠物牧场")}仓库里的宠物会在牧场里闲逛（出战中的跟着你）。
-      ${HH("派遣")}走到派遣告示板前按攻击键打开：把宠物派去采集某种材料，按真实时间产出（离线也算），最多存到储物仓的小时数，回来「全部收获」。产出 = 3 个/小时 × 阶段（幼年 1 / 成长 1.4 / 终极 1.8）× 品质（每档 +15%）× 采集小屋（每级 +30%）。出战中的宠物不能派遣。
+      ${HH("派遣")}走到派遣告示板前按攻击键打开：把宠物派去采集某种材料，按真实时间产出（离线也算），最多存到储物仓的小时数，回来「全部收获」。产出 = ${DISPATCH_BASE_RATE} 个/小时 × 阶段（幼年 1 / 成长 1.4 / 终极 1.8）× 品质（每档 +15%）× 采集小屋（每级 +30%）。出战中的宠物不能派遣。
       ${HH("家园建造")}走到家园管家前按攻击键打开，用材料和晶石建造、升级：${BUILD_ORDER.map((id) => chip("#9ae08a", BUILD[id].name, `最高 Lv.${BUILD[id].max} · ${BUILD[id].fx(BUILD[id].max)}`)).join("")}温泉建成后走进池子即回满生命护盾；瞭望塔让大地图在迷雾下也标出对应区域未开的宝箱。`],
     ["委托与事件", `${HH("每日委托")}家园旁的委托员每天发三件委托（击败某区怪物、精英、采集、开宝箱、首领、收获派遣、完成世界事件等），完成后回来领晶石和材料，三件都领完再领 UR 宠物蛋（30% 换成流彩晶）。零点刷新。
       ${HH("流星坠落")}不时有流星落在你附近（横幅提示方向和距离，地图上有星形标记）：三只精英守卫着陨星宝箱，击败守卫后打开，像首领一样喷出晶石、材料，有机会出 UR 蛋或流彩晶。4 分钟后消散。

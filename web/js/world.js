@@ -882,19 +882,19 @@ const MAT_IMG = MATS.map((_, k) => (typeof Image === "undefined" ? null : Object
 export const LOOT_NAME = { gems: "晶石", egg_base: "宠物蛋", egg_ur: "UR 宠物蛋", egg_hur: "HUR 宠物蛋", ur: "淬灵露", hur: "流彩晶", stars: "星砂", pool: "宠物经验池", xp: "角色经验", mat0: "草芯", mat1: "霜晶", mat2: "熔核", mat3: "梦砂", mat4: "遗晶", mat5: "影菇", mat6: "云羽" };
 // 营地工坊: materials into lasting rewards. cost: [草芯, 霜晶, 熔核, 梦砂]; once: a title, bought a single time
 export const WORKSHOP = [
-  { id: "pool", give: ["pool", 200], cost: [8, 0, 0, 0] },
-  { id: "ur", give: ["ur", 1], cost: [6, 4, 0, 0] },
-  { id: "stars", give: ["stars", 10], cost: [0, 0, 5, 0] },
-  { id: "egg_ur", give: ["egg_ur", 1], cost: [0, 8, 8, 0] },
-  { id: "hur", give: ["hur", 1], cost: [0, 0, 6, 10] },
-  { id: "egg_hur", give: ["egg_hur", 1], cost: [0, 10, 10, 15] },
-  { id: "title", give: ["title", 1], cost: [20, 20, 20, 20], once: "world_walker" },
+  { id: "pool", give: ["pool", 200], cost: [32, 0, 0, 0] },
+  { id: "ur", give: ["ur", 1], cost: [24, 16, 0, 0] },
+  { id: "stars", give: ["stars", 10], cost: [0, 0, 25, 0] },
+  { id: "egg_ur", give: ["egg_ur", 1], cost: [0, 40, 40, 0] },
+  { id: "hur", give: ["hur", 1], cost: [0, 0, 30, 50] },
+  { id: "egg_hur", give: ["egg_hur", 1], cost: [0, 60, 60, 80] },
+  { id: "title", give: ["title", 1], cost: [60, 60, 60, 60], once: "world_walker" },
   // the outer continents' materials (遗晶 / 影菇 / 云羽)
-  { id: "pool2", give: ["pool", 600], cost: [0, 0, 0, 0, 8, 0, 0] },
-  { id: "ur3", give: ["ur", 3], cost: [0, 0, 0, 0, 4, 6, 0] },
-  { id: "hur3", give: ["hur", 3], cost: [0, 0, 0, 0, 0, 6, 10] },
-  { id: "egg_hur2", give: ["egg_hur", 1], cost: [0, 0, 0, 0, 8, 8, 8] },
-  { id: "title2", give: ["title", 1], cost: [0, 0, 0, 0, 20, 20, 20], once: "world_frontier" },
+  { id: "pool2", give: ["pool", 600], cost: [0, 0, 0, 0, 96, 0, 0] },
+  { id: "ur3", give: ["ur", 3], cost: [0, 0, 0, 0, 50, 50, 0] },
+  { id: "hur3", give: ["hur", 3], cost: [0, 0, 0, 0, 0, 100, 120] },
+  { id: "egg_hur2", give: ["egg_hur", 1], cost: [0, 0, 0, 0, 60, 60, 60] },
+  { id: "title2", give: ["title", 1], cost: [0, 0, 0, 0, 80, 80, 80], once: "world_frontier" },
 ];
 export function workshopBuy(g, offer) {
   const ws = g.ws;
