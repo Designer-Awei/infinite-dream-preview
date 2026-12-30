@@ -1,7 +1,7 @@
 // 每日梦境: one fixed run a day for everyone — the same seed (rooms, route), girl, map, two 噩梦契约 terms and a
 // blessing, all derived from the local date. Finishing a daily run (win or lose) checks the day in: the 7-day
 // calendar pays the streak day's reward once a day, a clear adds a bonus; a missed day starts the streak over.
-import { FIXED_PACT, CHAR_ORDER, CHARS, MAPS, MAP_ORDER, PACTS } from "./data.js";
+import { FIXED_PACT, CHAR_ORDER, playableHero, CHARS, MAPS, MAP_ORDER, PACTS } from "./data.js";
 import { load, save } from "./save.js";
 import { petState, grantEggs } from "./petsave.js";
 
@@ -41,7 +41,10 @@ export const DAILY_CLEAR = 300;
 /** today's (or any date's) dream: { key, seed, cid, map, pact, pactIds, blessing } */
 export function dailyOf(key = dayKey()) {
   const seed = hash("infinite-dream:" + key), r = lcg(seed);
-  const cid = CHAR_ORDER[Math.floor(r() * CHAR_ORDER.length)], map = MAP_ORDER[Math.floor(r() * MAP_ORDER.length)];
+  // Keep registry order and consume exactly one roll, even when a pending
+  // definition is present. Daily guests need not be owned by this player.
+  const roster = CHAR_ORDER.filter(playableHero);
+  const cid = roster[Math.floor(r() * roster.length)], map = MAP_ORDER[Math.floor(r() * MAP_ORDER.length)];
   // two different terms at level 1, at most 4 points together (no 凶猛 + 护盾停转 double)
   const pool = PACTS.map((q) => q.id), pactIds = [];
   while (pactIds.length < 2) {

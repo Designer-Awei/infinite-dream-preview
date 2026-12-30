@@ -4,7 +4,7 @@
 import { PETS, PET_ORDER, PET_STAGES, PET_EVOLVE, PET_MAX_XP, TRAITS, QUALITY, FUSE, fuseOdds, EGGS, EGG_KINDS, PET_ITEMS, DEX_REWARDS, petQuality, petScore, petPortrait, skinsOf, rainbowChance, eggCount, traitCap, traitBand } from "./petdata.js";
 import { PET_SKINS, skinnedFrame } from "./petskins.js";
 import { petState, findPet, equipPet, injectXP, injectNext, toggleLock, releasePet, releaseXP, fusePets, spendable, itemFor, useItem, incubate, hatchNow, hatchNowCost, hatchSlot, slotLeft, speedSlot, speedCost, dexCount, dexClaimable, claimDex } from "./petsave.js";
-import { mineState } from "./save.js";
+import { mineState, reservedEggSlot } from "./save.js";
 import { uiRoot, btn, toast } from "./ui.js";
 import { el } from "./util.js";
 import { sfx } from "./audio.js";
@@ -324,7 +324,7 @@ export function showWarehouse(onClose) {
     box.replaceChildren();
     st.slots.forEach((sl, i) => {
       const left = slotLeft(sl), c = el("div", "wh-slot" + (!sl ? " empty" : left ? "" : " ready"));
-      if (!sl) c.innerHTML = `<span class="o1">孵化槽</span>`;
+      if (!sl) c.innerHTML = `<span class="o1">${reservedEggSlot(i) ? "需更新" : "孵化槽"}</span>`;
       else {
         c.innerHTML = `<canvas></canvas><div class="wh-sl-t"><b class="o1">${left ? mmss(left) : "可孵化"}</b><i><u style="width:${Math.round((1 - left / sl.dur) * 100)}%"></u></i></div>`;
         drawEgg(c.querySelector("canvas"), left ? 0 : 1, sl.kind);
@@ -343,7 +343,7 @@ export function showWarehouse(onClose) {
   // tapping an egg in the grid: put it in a 孵化槽, or hatch it right away for 星砂
   const eggAsk = (k) => {
     if (md.querySelector(".wh-ask")) return;
-    const st = petState(), free = st.slots.some((x) => !x), cost = hatchNowCost(k), stars = mineState().stars, E = EGGS[k];
+    const st = petState(), free = st.slots.some((x,i) => !x && !reservedEggSlot(i)), cost = hatchNowCost(k), stars = mineState().stars, E = EGGS[k];
     const ov = el("div", "modal wh-ask");
     ov.innerHTML = `<div class="panel wh-askp"><canvas></canvas><div class="wh-askt"><b class="outline">${E.name}</b><span class="o1">孵化出${QUALITY[E.floor].name}或更高品质</span>
       <p class="o1">放入槽位：${E.min} 分钟后可孵化${free ? "" : "（孵化槽已满）"}</p><p class="o1">直接孵化：消耗星砂 ${cost}（当前 ${stars}）</p></div><div class="wh-btns"></div></div>`;

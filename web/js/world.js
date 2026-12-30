@@ -6,7 +6,7 @@ import { paintLand, paintDetails } from "./terrain.js";
 // the minimap, and the world save (its own localStorage key; only differences from the generated world are stored).
 // Co-op: the world is deterministic and enemies are host-simulated like room enemies, so a host would only need to
 // send the enemies near its guests and the opened-chest list — not done yet (solo offline first).
-import { T, VIEW_W, VIEW_H } from "./data.js";
+import { T, VIEW_W, VIEW_H, MATS } from "./data.js";
 import { input } from "./input.js";
 const talkHint = () => (input.touch ? "按攻击键交谈" : "按 J 交谈");
 import { THEMES, WALL, WATER, BUSH, CRATE, BARREL, F, CRATE_HP } from "./map.js";
@@ -15,7 +15,7 @@ import { grantEggs, petState, addPool } from "./petsave.js";
 import { ENEMIES } from "./data.js";
 import { grantTitle, TITLES } from "./titles.js";
 import { layoutHome, homeState, homeTick, updatePasture, pastureSprites, BUILD } from "./home.js";
-import { questsFor, questBump, questText, eventsUpdate, eventSprites, tradeBuy, dirName } from "./worldevents.js";
+import { supportedQuest, questsFor, questBump, questText, eventsUpdate, eventSprites, tradeBuy, dirName } from "./worldevents.js";
 
 export const WORLD_W = 256, WORLD_H = 256, CHUNK = 16, WORLD_SEED = 20261122;
 const CPX = CHUNK * T; // 512 px a chunk
@@ -769,7 +769,14 @@ export function worldSaveNow(g) {
   const d = { v: 1, opened: [...ws.opened], fog: fogString(ws.fog), x: p && !p.downed && !ws.ride ? Math.round(p.x) : null, y: p && !p.downed && !ws.ride ? Math.round(p.y) : null, chests: ws.opened.size, visits: ws.visits, gates: [...ws.gates], bossDay: ws.bossDay, flag: ws.flag, mats: ws.mats, nodeDay: ws.nodeDay, miles: ws.miles,
     cracked: [...new Set([...ws.cracked, ...(g.map.brokenWalls || []).filter((i) => g.map.cracked.has(i))])], quests: ws.quests };
   try {
-    localStorage.setItem(KEY, JSON.stringify(d));
+    // Save only live changes over the previous record. A future map can
+    // contain additional material indices, collected chests and broken tiles.
+    const old = loadWorldSave();
+    d.mats = d.mats.concat(old.mats.slice(MATS.length));
+    for (const field of ["opened","gates","cracked"])
+      d[field] = [...new Set([...d[field],...(old[field] || [])])];
+    d.chests = d.opened.length;
+    localStorage.setItem(KEY, JSON.stringify({...old,...d}));
   } catch (e) {}
 }
 /** how much of the world the save has uncovered (lobby card) */
@@ -785,7 +792,7 @@ export function worldEnter(g) {
   for (const i of sv.cracked || []) if (m.cracked.has(i)) m.t[i] = F; // (裂纹岩 you have broken stays broken)
   g.map = m;
   g.ws = { chunks: new Map(), opened: new Set((sv.opened || []).filter((id) => m.chests.some((c) => c.id === id))) /* (chests moved by a world change drop out) */, fog: fogBytes(sv.fog), fogDirty: true, region: -1, saveT: 4, visits: (sv.visits || 0) + 1, gems: 0, chestsNow: 0,
-    gates: new Set(sv.gates), bossDay: sv.bossDay || {}, flag: sv.flag, loot: {}, bossesNow: 0,
+    gates: new Set(sv.gates.filter(id=>m.waypoints.some(w=>w.id===id))), bossDay: sv.bossDay || {}, flag: sv.flag, loot: {}, bossesNow: 0,
     mats: MATS.map((_, k) => sv.mats?.[k] || 0), nodeDay: sv.nodeDay || {}, miles: sv.miles || [], shopArmed: true,
     cracked: (sv.cracked || []).filter((i) => m.cracked.has(i)), home: homeTick(homeState()), arm: {},
     quests: sv.quests?.day === dayKey() ? sv.quests : questsFor(dayKey()) };
@@ -874,8 +881,7 @@ function grant(g, kind, n) {
   return award(g, LOOT_NAME[kind], n);
 }
 // the four regions' materials (by biome index): spent at the camp workshop
-export const MATS = [{ name: "草芯", col: "#8ad85a" }, { name: "霜晶", col: "#9ad8ff" }, { name: "熔核", col: "#ff8a3a" }, { name: "梦砂", col: "#c8a0ff" },
-  { name: "遗晶", col: "#ffc24a" }, { name: "影菇", col: "#7ae0c8" }, { name: "云羽", col: "#e8f0ff" }];
+export { MATS };
 // their item icons (PixelLab, one static set): the workshop, the map panel, the loot and the 采集点 all use these
 export const matSrc = (k) => `assets/ui/mat${k}.png`;
 const MAT_IMG = MATS.map((_, k) => (typeof Image === "undefined" ? null : Object.assign(new Image(), { src: matSrc(k) })));
@@ -1459,7 +1465,7 @@ export function worldLabels(R, g, game, me) {
     // building names on one line: the same height over every plot (built or not), the tower's over its roof
     for (const k of ["hut", "store", "spring", "tower"]) lab(H.lv[k] ? `${BUILD[k].name} Lv.${H.lv[k]}` : `空地 · ${BUILD[k].name}`, P[k], k === "tower" ? -118 : -96, H.lv[k] ? "#fff6c0" : "#c8c0e0", 12);
     lab(`宠物牧场 Lv.${H.lv.farm}`, { x: (m.home.pen.x0 + m.home.pen.x1) / 2, y: m.home.pen.y0 }, -30, "#fff6c0", 12);
-    const Q = ws.quests, ready = Q && (Q.list.some((q) => q.prog >= q.n && !q.claimed) || (!Q.bonus && Q.list.every((q) => q.claimed)));
+    const Q = ws.quests, ready = Q && (Q.list.some((q) => supportedQuest(q) && q.prog >= q.n && !q.claimed) || (!Q.bonus && Q.list.every((q) => q.claimed)));
     lab(ws.standAt === "quest" ? talkHint() : ready ? "每日委托 · 可领取" : "每日委托", m.home.quest, -84, ws.standAt === "quest" ? "#9ef0ff" : ready ? "#7fff9a" : "#ffe36a");
   }
   const ev = ws.ev;
@@ -1554,7 +1560,7 @@ export function quest(g, kind, b = -1) {
   const ws = g.ws, me = g.players.find((q) => q.local) || g.players[0];
   if (!ws?.quests || ws.quests.day !== dayKey()) ws && (ws.quests = questsFor(dayKey()));
   const done = questBump(ws, kind, b);
-  for (const q of ws.quests.list) if (q.fresh) {
+  for (const q of ws.quests.list) if (supportedQuest(q) && q.fresh) {
     q.fresh = false;
     if (done.includes(q)) {
       g.text(me.x, me.y - 64, `委托完成 · ${questText(q, BIOMES)}`, "#ffd84a", 1.25, 2.4);
@@ -1584,7 +1590,7 @@ export function claimQuest(g, k) {
     return lines;
   }
   const q = Q.list[k];
-  if (!q || q.claimed || q.prog < q.n) return "还没完成";
+  if (!q || !supportedQuest(q) || q.claimed || q.prog < q.n) return "还没完成";
   q.claimed = true;
   const lines = [grant(g, "gems", q.gems), grant(g, "mat" + q.mat, q.matN)];
   worldSaveNow(g);

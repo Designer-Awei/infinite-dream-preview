@@ -123,6 +123,10 @@ export const CHARS = {
   },
 };
 export const CHAR_ORDER = ["deepseek", "gpt", "grok", "claude", "doubao", "glm", "qwen"];
+export function playableHero(id) {
+  const c = CHARS[id];
+  return !!(CHAR_ORDER.includes(id) && c?.atk && c.skill && c.ult && c.playable !== false);
+}
 export const START_CHARS = ["deepseek", "gpt"];
 
 // unlock conditions (checked against meta stats)
@@ -504,3 +508,7 @@ export const CORE_DETAIL = {
   doubao: "补给站射击间隔 0.5 → 0.35 秒，回血间隔 1.4 → 1 秒。",
   glm: "大招持续 3.5 → 5 秒，牵引力提高 50%。",
 };
+
+// World materials are indexed by biome in storage, quests and dispatches.
+export const MATS = [{ name: "草芯", col: "#8ad85a" }, { name: "霜晶", col: "#9ad8ff" }, { name: "熔核", col: "#ff8a3a" }, { name: "梦砂", col: "#c8a0ff" },
+  { name: "遗晶", col: "#ffc24a" }, { name: "影菇", col: "#7ae0c8" }, { name: "云羽", col: "#e8f0ff" }];

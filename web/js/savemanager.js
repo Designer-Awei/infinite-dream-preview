@@ -1,6 +1,21 @@
 // Transfer coordinator only. Gameplay keeps its existing independent storage and load logic.
 import {encodeSave,decodeCode,canonical,fail,SAVE_VERSION,SAVE_LIMITS} from './saveformat.js';
 import {SAVE_MODULES,validateSnapshot,saveSummary} from './savemodules.js';
+// Keep additive envelope fields and optional modules inside the main record,
+// never treat an imported name as a localStorage key. Known headers win.
+const extraFields=(obj,keys)=>Object.fromEntries(Object.entries(obj).filter(([k])=>!keys.includes(k)));
+function storageMain(snapshot){
+  const main=snapshot.modules.main.data;
+  const header=extraFields(snapshot,['format','envelopeVersion','saveVersion','gameVersion','exportedAt','modules']);
+  const modules=extraFields(snapshot.modules,SAVE_MODULES.map(m=>m.id));
+  const fields={};
+  for(const m of SAVE_MODULES){
+    const extra=extraFields(snapshot.modules[m.id],['data','version']);
+    if(Object.keys(extra).length)fields[m.id]=extra;
+  }
+  return [header,modules,fields].some(o=>Object.keys(o).length)
+    ? {...main,__transferExtras:{header,modules,fields}} : main;
+}
 export class SaveManager {
   constructor({storage=()=>globalThis.localStorage,version='IDSAVE2',now=()=>Date.now()}={}){
     this.getStorage=typeof storage==='function'?storage:()=>storage;this.version=version;this.now=now;this.hooks={};
@@ -20,7 +35,12 @@ export class SaveManager {
       }
       modules[m.id]={version:m.version,data};
     }
-    const snapshot={format:'infinite-dream',envelopeVersion:2,saveVersion:SAVE_VERSION,gameVersion:this.version,exportedAt:new Date(this.now()).toISOString(),modules};
+    const extra=modules.main.data?.__transferExtras;
+    if(extra){
+      delete modules.main.data.__transferExtras;
+      for(const m of SAVE_MODULES)modules[m.id]={...extra.fields[m.id],...modules[m.id]};
+    }
+    const snapshot={...extra?.header,format:'infinite-dream',envelopeVersion:2,saveVersion:SAVE_VERSION,gameVersion:this.version,exportedAt:new Date(this.now()).toISOString(),modules:{...extra?.modules,...modules}};
     validateSnapshot(snapshot);return snapshot;
   }
   export(){const artifact=encodeSave(this.collect());return{...artifact,summary:saveSummary(artifact.snapshot)};}
@@ -29,7 +49,10 @@ export class SaveManager {
     validateSnapshot(prepared.snapshot);
     // Keep only a temporary in-memory before image; no history, startup jobs or extra storage keys.
     this.hooks.flush?.();const before=this.readRaw();
-    const target=Object.fromEntries(SAVE_MODULES.map(m=>[m.key,prepared.snapshot.modules[m.id].data===null?null:JSON.stringify(prepared.snapshot.modules[m.id].data)]));
+    const target=Object.fromEntries(SAVE_MODULES.map(m=>{
+      const data=m.id==='main'?storageMain(prepared.snapshot):prepared.snapshot.modules[m.id].data;
+      return [m.key,data===null?null:JSON.stringify(data)];
+    }));
     try{
       for(const [key,value] of Object.entries(target))this.write(key,value);
       if(canonical(this.readRaw())!==canonical(target))fail('STORAGE','完整存档回读验证失败');

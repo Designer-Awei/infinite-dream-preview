@@ -7,6 +7,7 @@ import { el } from "./util.js";
 import { btn, toast, uiRoot, bgClose, showGuide } from "./ui.js";
 import { sfx } from "./audio.js";
 import { ENEMIES } from "./data.js";
+import { supportedQuest } from "./worldevents.js";
 import { baseMap, fogMap, FOG, dayKey, bossRespawnIn, explored, worldTeleport, placeFlag, inCombat, BIOMES, MATS, matSrc, WORKSHOP, workshopBuy, quest, claimQuest, questText, worldTrade, LOOT_NAME } from "./world.js";
 import { drawEgg } from "./petwh.js";
 import { worldAtlas } from "./worldatlas.js";
@@ -574,6 +575,7 @@ export function showQuests(game, me, app) {
     const Q = ws.quests;
     P.sub.textContent = "每天三件委托，完成后来这里领取 · 三件都领取后还有额外奖励 · 每天零点刷新";
     P.list.innerHTML = Q.list.map((q, k) => {
+      if (!supportedQuest(q)) return "";
       const done = q.prog >= q.n, pct = Math.round((q.prog / q.n) * 100);
       return `<div class="st-it hm-row qt-row${q.claimed ? " lock" : ""}" data-k="${k}"><div class="st-tx"><b class="outline">${questText(q, BIOMES)}</b><span class="qt-bar"><i style="width:${pct}%"></i><em class="o1">${q.prog} / ${q.n}</em></span></div><div class="ws-cost o1">${rewardChips(q)}</div><button class="btn small st-go"${done && !q.claimed ? "" : " disabled"}><span>${q.claimed ? "已领取" : done ? "领取" : "进行中"}</span></button></div>`;
     }).join("") + `<div class="st-it hm-row qt-row qt-bonus${Q.bonus ? " lock" : ""}" data-k="bonus"><canvas class="st-egg" data-k="ur"></canvas><div class="st-tx"><b class="outline">全部完成奖励</b><span>UR 宠物蛋（30% 换成流彩晶）</span></div><button class="btn small st-go"${!Q.bonus && Q.list.every((q) => q.claimed) ? "" : " disabled"}><span>${Q.bonus ? "已领取" : "领取"}</span></button></div>`;

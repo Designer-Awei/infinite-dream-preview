@@ -1,4 +1,4 @@
-import { load, save, mineState } from "./save.js";
+import { load, save, mineState, reservedEggSlot } from "./save.js";
 import { PETS, PET_ORDER, PET_COST, PET_EVOLVE, PET_MAX_XP, QUALITY, FUSE, fuseOdds, RELEASE_KEEP, INJECT_STEP, SKIN_POOL, TRAITS, rollTraits, newUid, EGGS, PET_ITEMS, SPEED_STARS, SPEED_MINUTES, DEX_REWARDS, skinsOf, normalizePets, rollPet, rainbowChance, petQuality, isRainbow, traitCap } from "./petdata.js";
 
 // 宠物仓库存档操作。ref = a pet's uid, or a kind id (then the pet `owned` maps that kind to).
@@ -207,7 +207,7 @@ const starsForTime = ms => Math.ceil(ms * SPEED_STARS / (SPEED_MINUTES * 60000))
 export const speedCost = (sl, now = Date.now()) => starsForTime(slotLeft(sl, now));
 /** put an egg of a kind into the first free 孵化槽 */
 export function incubate(kind) {
-  const state = petState(), i = state.slots.findIndex((x) => !x);
+  const state = petState(), i = state.slots.findIndex((x,i) => !x && !reservedEggSlot(i));
   if (!EGGS[kind] || state.eggs[kind] <= 0) return { ok: false, reason: "没有这种蛋" };
   if (i < 0) return { ok: false, reason: "孵化槽已满" };
   state.eggs[kind]--;

@@ -2,7 +2,8 @@
 // few minutes of play something happens somewhere near you: a 流星 falls — three elites guard its 陨星宝箱 — or a
 // 迷途商人 sets up shop for a while). world.js hands in its helpers (grant / erupt / …) so this file imports nothing
 // of it and the two do not import each other.
-import { T } from "./data.js";
+import { NPCS } from "./route.js";
+import { T, MATS } from "./data.js";
 
 // ---------------------------------------------------------------- 每日委托
 const KINDS = {
@@ -28,12 +29,14 @@ export function questsFor(day) {
   }
   return { day, list, bonus: false };
 }
+export const supportedQuest = q => Object.hasOwn(KINDS,q.kind) && (!q.npcId || Object.hasOwn(NPCS,q.npcId)) &&
+  Number.isInteger(q.mat) && !!MATS[q.mat] && (q.kind !== "kill" || (Number.isInteger(q.b) && !!MATS[q.b]));
 export const questText = (q, B) => KINDS[q.kind].txt(q, B);
 /** a step on today's tasks: returns the tasks that just completed */
 export function questBump(ws, kind, b = -1, n = 1) {
   const done = [];
   for (const q of ws.quests?.list || []) {
-    if (q.kind !== kind || q.prog >= q.n || (kind === "kill" && q.b !== b)) continue;
+    if (!supportedQuest(q) || q.kind !== kind || q.prog >= q.n || (kind === "kill" && q.b !== b)) continue;
     q.prog = Math.min(q.n, q.prog + n);
     q.fresh = true;
     if (q.prog >= q.n) done.push(q);

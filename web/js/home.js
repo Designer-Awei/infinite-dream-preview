@@ -4,7 +4,8 @@
 // materials and 晶石 — 采集小屋 (more output), 储物仓 (longer storage), 温泉 (soak to heal, then a quick step), 瞭望塔
 // (marks every unopened chest of a region on the world map). The home has its own save key: it lasts across visits
 // and does not reset with the world.
-import { T } from "./data.js";
+import { rejoin } from "./savecompat.js";
+import { T, MATS } from "./data.js";
 import { WATER, F } from "./map.js";
 import { petState, findPet } from "./petsave.js";
 import { PETS, QUALITY } from "./petdata.js";
@@ -26,16 +27,23 @@ const CAP_H = [8, 16, 24, 48];
 // which regions' chests the 瞭望塔 marks at each level (biome indices)
 export const TOWER_REGIONS = [[], [0], [0, 1], [0, 1, 2, 3, 4, 5, 6]];
 
+// A dispatch tied to a pet or material absent from this build stays dormant.
+function knownSlot(s) {
+  return Number.isInteger(s.mat) && s.mat >= 0 && s.mat < MATS.length &&
+    load().pets.list.some(p => p.uid === s.uid);
+}
 export function homeState() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (d && d.v === 1) return { lv: { farm: 1, hut: 0, store: 0, spring: 0, tower: 0, ...d.lv }, slots: d.slots || [], v: 1 };
+    if (d && d.v === 1) return { ...d, lv: { farm: 1, hut: 0, store: 0, spring: 0, tower: 0, ...d.lv }, slots: (d.slots || []).filter(knownSlot), v: 1 };
   } catch (e) {}
   return { v: 1, lv: { farm: 1, hut: 0, store: 0, spring: 0, tower: 0 }, slots: [] };
 }
 export const homeSave = (h) => {
   try {
-    localStorage.setItem(KEY, JSON.stringify(h));
+    const prev = JSON.parse(localStorage.getItem(KEY) || "null");
+    const slots = rejoin(prev?.slots, h.slots, knownSlot);
+    localStorage.setItem(KEY, JSON.stringify({...h, slots}));
   } catch (e) {}
 };
 export const slotCount = (h) => h.lv.farm + 1;

@@ -4,6 +4,7 @@ import { START_CHARS, START_TOKENS, UNLOCKS, GACHA, CHAR_ORDER, LOADOUT_SLOTS } 
 import { progressFromXP, MAX_CHARACTER_XP } from "./progression.js";
 import { collectionBonuses } from "./collection.js";
 import { normalizePets, equippedPet } from "./petdata.js";
+import { mainView } from "./savecompat.js";
 import { saveManager } from "./savemanager.js";
 
 export const PLAYER_NAME_MAX = 8;
@@ -26,16 +27,20 @@ const fresh = () => ({
   pets: { owned: {}, equipped: null },
 });
 
-let mem = null;
+let mem = null, view;
+export const reservedEggSlot = i => !!view?.reserved(i);
+const serialize = () => JSON.stringify(view ? view.pack(mem) : mem);
 export function load() {
   if (mem) return mem;
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || "null");
-    mem = Object.assign(fresh(), s || {});
+    view = mainView(s || {});
+    mem = Object.assign(fresh(), view.data);
     mem.stats = Object.assign(fresh().stats, (s && s.stats) || {});
   } catch {
-    mem = fresh();
+    view = null; mem = fresh();
   }
+  mem.pets = normalizePets(mem.pets);
   // first time with loadouts: put the SSR talents the player already owns on every page (they used to be always on)
   if (!mem.loadout) {
     const own = GACHA.pool.filter((it) => it.eq && mem.talents[it.id]).map((it) => it.id).slice(0, LOADOUT_SLOTS);
@@ -58,12 +63,11 @@ export function load() {
     mem.name = "玩家" + Math.floor(1000 + Math.random() * 9000);
     save();
   }
-  mem.pets = normalizePets(mem.pets);
   return mem;
 }
 export function save() {
   try {
-    localStorage.setItem(KEY, JSON.stringify(mem));
+    localStorage.setItem(KEY, serialize());
   } catch {}
 }
 export const characterProgress = cid => progressFromXP(load().characterXP?.[cid]);
@@ -213,11 +217,12 @@ export function importSave(code) {
 }
 saveManager.connect({
   flush: () => {
-    const text = JSON.stringify(load());
+    load();
+    const text = serialize();
     localStorage.setItem(KEY, text);
     if (localStorage.getItem(KEY) !== text) throw new Error('主存档保存后回读失败');
   },
-  invalidate: () => { mem = null; },
+  invalidate: () => { view = null; mem = null; },
 });
 
 // ---------------------------------------------------------------- 梦境矿场 (mine) meta

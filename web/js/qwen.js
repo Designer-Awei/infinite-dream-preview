@@ -1,11 +1,12 @@
-import { CHARS } from "./data.js";
-import { los, tileAt, BLOCKS_SHOT } from "./map.js";
+import { CHARS, T } from "./data.js";
+import { los, tileAt, BLOCKS_SHOT, CRATE, BARREL } from "./map.js";
 const alive = (e) => e && !e.dead && !e.downed && !e.hidden && !(e.spawnT > 0);
 const point = (e) => [e.x, e.y - (e.kind === "player" ? 16 : e.r)];
 const foes = (g, p) => (g.pvp ? g.players.filter((o) => o !== p) : g.enemies);
 const ok = (p) => p && !p.dead && !p.downed;
-const reach = (g, p, d, x = p.x, y = p.y) =>
-  foes(g, p).filter((e) => alive(e) && Math.hypot(e.x - x, e.y - y) <= d && los(g.map, x, y, e.x, e.y));
+// Only the ultimate's target selection ignores walls. Blast occlusion stays local to the impact.
+const candidates = (g, p) =>
+  foes(g, p).filter(e => alive(e) && Math.hypot(e.x - p.x, e.y - p.y) <= 285);
 function visual(g, v) {
   (g.quills ??= []).push({ ...v, start: g.time });
   if (g.mode === "host") {
@@ -16,7 +17,7 @@ function visual(g, v) {
 // A blade can hit once per leg.
 export function blade(g, b, dt) {
   const p = g.player(b.owner);
-  if (!ok(p) || b.t > 3) return true;
+  if (!ok(p) || (!b.back && b.t > 3)) return true;
   if (!g.host && !b.pred) {
     // Remote shots follow the host snapshot, local shots are predicted.
     (b.path ??= []).unshift([b.x, b.y]);
@@ -47,9 +48,17 @@ export function blade(g, b, dt) {
     }
     const nx = b.x + (b.vx * dt) / steps,
       ny = b.y + (b.vy * dt) / steps;
-    if (BLOCKS_SHOT(tileAt(g.map, nx, ny + b.h))) {
-      if (b.back) return true;
-      const ti = Math.floor((ny + b.h) / 32) * g.map.W + Math.floor(nx / 32);
+    const tile = tileAt(g.map, nx, ny + b.h);
+    if (b.back && g.host && (tile === CRATE || tile === BARREL)) {
+      const ti = Math.floor((ny + b.h) / T) * g.map.W + Math.floor(nx / T);
+      // Grid indices may coincide with entity IDs. Each returning blade owns its own set.
+      b.tileHits ??= new Set();
+      if (!b.tileHits.has(ti)) {
+        b.tileHits.add(ti);
+        g.damageTile(ti, b.dmg * 0.75, p);
+      }
+    } else if (!b.back && BLOCKS_SHOT(tile)) {
+      const ti = Math.floor((ny + b.h) / T) * g.map.W + Math.floor(nx / T);
       if (g.host && g.map.crates[ti]) g.damageTile(ti, b.dmg, p);
       b.back = true;
       b.hits.clear();
@@ -116,11 +125,11 @@ export function unfold(g, p, a, pw) {
   });
 }
 export function canDive(g, p) {
-  return reach(g, p, 285).length > 0;
+  return candidates(g, p).length > 0;
 }
-// Spread across visible targets, then choose the healthiest survivor for the final fan.
+// Spread across eligible targets, then choose the healthiest survivor for the final fan.
 export function summit(g, p) {
-  const targets = reach(g, p, 285).sort((a, b) => a.hp - b.hp || a.id - b.id);
+  const targets = candidates(g, p).sort((a, b) => a.hp - b.hp || a.id - b.id);
   if (!targets.length) return;
   const count = 6,
     x = p.x,
@@ -167,7 +176,7 @@ export function summit(g, p) {
 }
 
 function strongest(g, p) {
-  return reach(g, p, 285).sort((a, b) => b.hp - a.hp || a.id - b.id)[0];
+  return candidates(g, p).sort((a, b) => b.hp - a.hp || a.id - b.id)[0];
 }
 
 function strike(g, p, target, x, y, echo) {
@@ -177,7 +186,10 @@ function strike(g, p, target, x, y, echo) {
     if (!ok(p) || !g.host) return;
     const r = p.core ? 64 : 48, damage = p.core && !echo ? 40 : 30;
     const px = target.x, py = target.y;
-    for (const t of reach(g, p, r, px, py)) g.hit(t, damage, { p, elem: "ink", noUltGain: true });
+    for (const t of foes(g, p)) {
+      if (alive(t) && Math.hypot(t.x - px, t.y - py) <= r && los(g.map, px, py, t.x, t.y))
+        g.hit(t, damage, { p, elem: "ink", noUltGain: true });
+    }
     g.shake = Math.max(g.shake, 5);
     visual(g, { type: "burst", x: px, y: py - target.r, r, dur: 0.56 });
     g.vfx("impacts/crit-hit", px, py - target.r, {

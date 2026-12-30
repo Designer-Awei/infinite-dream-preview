@@ -54,9 +54,35 @@ for(const bad of ['IDSAVE2',artifact.code.slice(0,-10),parts.slice(0,2).join('.'
 expectError(()=>a.prepare(`IDSAVE2.${parts[1].slice(0,20)}${parts[1][20]==='A'?'B':'A'}${parts[1].slice(21)}.${parts[2]}`),['CHECKSUM']);
 expectError(()=>a.prepare('IDSAVE3.x.y'),['VERSION']);expectError(()=>a.prepare('{}'),['FORMAT']);
 expectError(()=>a.prepare('x'.repeat(SAVE_LIMITS.text+1)),['LIMIT']);
-for(const change of [s=>s.saveVersion++,s=>s.modules.world.version++,s=>s.modules.future={version:1,data:{}}]){
+for(const change of [s=>s.saveVersion++,s=>s.modules.world.version++,s=>s.modules.future={version:1,required:true,data:{}}]){
   const s=structuredClone(artifact.snapshot);change(s);
   const code=codeForBytes(gzipSync(Buffer.from(JSON.stringify(s))));expectError(()=>a.prepare(code),['VERSION']);
+}
+// Optional modules stay opaque. Nothing in the envelope can select a storage key.
+{
+  const src=structuredClone(artifact.snapshot),t=new Storage(),b=manager(t);
+  src.future={unlocked:['newHero']};
+  src.modules.main.extra={nested:[4,null,{x:true}]};
+  src.modules.world.data.npcProgress={alchemist:{rewardTaken:true}};
+  src.modules.future={version:5,data:{items:[{id:'futurePotion',qty:7}]}};
+  b.apply(b.prepare(encodeSave(src).code));
+  assert.deepEqual([...t.data.keys()],SAVE_MODULES.map(m=>m.key));
+  assert.deepEqual(b.prepare(b.export().code).snapshot,src);
+  const before=b.readRaw();
+  for(const change of [
+    s=>s.modules.run.data.parked={v:1},
+    s=>s.modules.run.data.player.links=[1],
+    s=>s.modules.main.data.__transferExtras={modules:{}},
+    s=>s.modules.main.data.loadout.qwen={},
+    s=>s.modules.main.data.pets.list[1].uid='p0',
+    s=>s.modules.world.data.quests.list=[null],
+  ]){
+    const bad=structuredClone(src);change(bad);
+    expectError(()=>b.apply(b.prepare(encodeSave(bad).code)),['STRUCTURE']);
+    assert.deepEqual(b.readRaw(),before);
+  }
+  b.apply(b.prepare(artifact.code));
+  assert.deepEqual(b.export().snapshot,artifact.snapshot);
 }
 const noWorld=structuredClone(artifact.snapshot);delete noWorld.modules.world;expectError(()=>a.prepare(encodeSave(noWorld).code),['MODULE_MISSING']);
 const badStructure=structuredClone(artifact.snapshot);badStructure.modules.main.data.tokens=-1;expectError(()=>a.prepare(encodeSave(badStructure).code),['STRUCTURE']);
