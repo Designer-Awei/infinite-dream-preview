@@ -76,6 +76,9 @@ for(const change of [s=>s.saveVersion++,s=>s.modules.world.version++,s=>s.module
     s=>s.modules.main.data.loadout.qwen={},
     s=>s.modules.main.data.pets.list[1].uid='p0',
     s=>s.modules.world.data.quests.list=[null],
+    s=>s.modules.world.data.matIds=['invalid-length'],
+    s=>s.modules.world.data.matIds=Array(7).fill('duplicate'),
+    s=>s.modules.world.data.mats[1]=-1,
   ]){
     const bad=structuredClone(src);change(bad);
     expectError(()=>b.apply(b.prepare(encodeSave(bad).code)),['STRUCTURE']);

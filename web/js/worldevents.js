@@ -30,7 +30,7 @@ export function questsFor(day) {
   return { day, list, bonus: false };
 }
 export const supportedQuest = q => Object.hasOwn(KINDS,q.kind) && (!q.npcId || Object.hasOwn(NPCS,q.npcId)) &&
-  Number.isInteger(q.mat) && !!MATS[q.mat] && (q.kind !== "kill" || (Number.isInteger(q.b) && !!MATS[q.b]));
+  Number.isInteger(q.mat) && !!MATS[q.mat] && (!q.matId || MATS[q.mat].id===q.matId) && (q.kind !== "kill" || (Number.isInteger(q.b) && !!MATS[q.b]));
 export const questText = (q, B) => KINDS[q.kind].txt(q, B);
 /** a step on today's tasks: returns the tasks that just completed */
 export function questBump(ws, kind, b = -1, n = 1) {

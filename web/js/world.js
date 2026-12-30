@@ -1,3 +1,4 @@
+import { readMaterials, withMaterialId } from "./savecompat.js";
 import { paintLand, paintDetails } from "./terrain.js";
 // 梦境大陆 (大地图探索): one fixed 256×256-tile world, the same for every player, built from the seed in ~30 ms.
 // It is an ordinary room map object (t / mud / crates …, plus biome + road layers), so movement, collision, enemy AI,
@@ -737,7 +738,7 @@ const KEY = "ai-girls-dungeon-world-v1", FOG = 64; // fog: 64×64 cells of 4×4 
 export function loadWorldSave() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (d && d.v === 1) return { opened: [], fog: "", gates: [], bossDay: {}, flag: null, mats: [0, 0, 0, 0, 0, 0, 0], nodeDay: {}, miles: [], ...d };
+    if (d && d.v === 1) return readMaterials({ opened: [], fog: "", gates: [], bossDay: {}, flag: null, mats: [0, 0, 0, 0, 0, 0, 0], nodeDay: {}, miles: [], ...d });
   } catch (e) {}
   return { v: 1, opened: [], fog: "", x: null, y: null, chests: 0, visits: 0, gates: [], bossDay: {}, flag: null, mats: [0, 0, 0, 0, 0, 0, 0], nodeDay: {}, miles: [] };
 }
@@ -772,7 +773,9 @@ export function worldSaveNow(g) {
     // Save only live changes over the previous record. A future map can
     // contain additional material indices, collected chests and broken tiles.
     const old = loadWorldSave();
-    d.mats = d.mats.concat(old.mats.slice(MATS.length));
+    d.matIds = old.matIds || MATS.map(m=>m.id);
+    d.mats = d.mats.slice(0,MATS.length).concat(old.mats.slice(MATS.length));
+    if (d.quests) d.quests = {...d.quests,list:d.quests.list.map(q=>q.matId ? q : withMaterialId(q))};
     for (const field of ["opened","gates","cracked"])
       d[field] = [...new Set([...d[field],...(old[field] || [])])];
     d.chests = d.opened.length;

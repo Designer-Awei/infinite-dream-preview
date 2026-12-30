@@ -510,5 +510,5 @@ export const CORE_DETAIL = {
 };
 
 // World materials are indexed by biome in storage, quests and dispatches.
-export const MATS = [{ name: "草芯", col: "#8ad85a" }, { name: "霜晶", col: "#9ad8ff" }, { name: "熔核", col: "#ff8a3a" }, { name: "梦砂", col: "#c8a0ff" },
-  { name: "遗晶", col: "#ffc24a" }, { name: "影菇", col: "#7ae0c8" }, { name: "云羽", col: "#e8f0ff" }];
+export const MATS = [{ id: "grass", name: "草芯", col: "#8ad85a" }, { id: "ice", name: "霜晶", col: "#9ad8ff" }, { id: "lava", name: "熔核", col: "#ff8a3a" }, { id: "isle", name: "梦砂", col: "#c8a0ff" },
+  { id: "desert", name: "遗晶", col: "#ffc24a" }, { id: "forest", name: "影菇", col: "#7ae0c8" }, { id: "cloud", name: "云羽", col: "#e8f0ff" }];

@@ -28,12 +28,17 @@ const fresh = () => ({
 });
 
 let mem = null, view;
+export const hiddenPet = uid => !!view?.hiddenPets.has(uid);
 export const reservedEggSlot = i => !!view?.reserved(i);
 const serialize = () => JSON.stringify(view ? view.pack(mem) : mem);
 export function load() {
   if (mem) return mem;
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) || "null");
+    let s = JSON.parse(localStorage.getItem(KEY) || "null");
+    // Rollback leaves the opaque copy intact if validation or storage fails.
+    if (s?.__transferExtras) {
+      try { s = saveManager.restoreRegistered(s); } catch (err) { console.warn("附加进度暂未启用", err.code); }
+    }
     view = mainView(s || {});
     mem = Object.assign(fresh(), view.data);
     mem.stats = Object.assign(fresh().stats, (s && s.stats) || {});

@@ -4,13 +4,13 @@
 // materials and 晶石 — 采集小屋 (more output), 储物仓 (longer storage), 温泉 (soak to heal, then a quick step), 瞭望塔
 // (marks every unopened chest of a region on the world map). The home has its own save key: it lasts across visits
 // and does not reset with the world.
-import { rejoin } from "./savecompat.js";
-import { T, MATS } from "./data.js";
+import { rejoin, materialIndex, withMaterialId } from "./savecompat.js";
+import { T } from "./data.js";
 import { WATER, F } from "./map.js";
 import { petState, findPet } from "./petsave.js";
 import { PETS, QUALITY } from "./petdata.js";
 import { drawPet } from "./pets.js";
-import { load, save } from "./save.js";
+import { load, save, hiddenPet } from "./save.js";
 
 const KEY = "ai-girls-dungeon-home-v1";
 const STAGE_MUL = [1, 1.4, 1.8];
@@ -28,25 +28,35 @@ const CAP_H = [8, 16, 24, 48];
 export const TOWER_REGIONS = [[], [0], [0, 1], [0, 1, 2, 3, 4, 5, 6]];
 
 // A dispatch tied to a pet or material absent from this build stays dormant.
-function knownSlot(s) {
-  return Number.isInteger(s.mat) && s.mat >= 0 && s.mat < MATS.length &&
-    load().pets.list.some(p => p.uid === s.uid);
-}
+const reserved = new WeakMap();
+export const reservedDispatch = (h,uid) => !!reserved.get(h)?.has(uid);
 export function homeState() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (d && d.v === 1) return { ...d, lv: { farm: 1, hut: 0, store: 0, spring: 0, tower: 0, ...d.lv }, slots: (d.slots || []).filter(knownSlot), v: 1 };
+    if (d && d.v === 1) {
+      const pets = new Set(load().pets.list.map(p=>p.uid)), hidden = new Set();
+      const h = { ...d, lv: { farm: 1, hut: 0, store: 0, spring: 0, tower: 0, ...d.lv }, slots: [] };
+      for (const s of d.slots || []) {
+        const mat = materialIndex(s);
+        if (hiddenPet(s.uid) || (pets.has(s.uid) && mat < 0)) hidden.add(s.uid);
+        else if (pets.has(s.uid)) h.slots.push({...s,mat});
+      }
+      reserved.set(h,hidden);
+      return h;
+    }
   } catch (e) {}
   return { v: 1, lv: { farm: 1, hut: 0, store: 0, spring: 0, tower: 0 }, slots: [] };
 }
 export const homeSave = (h) => {
   try {
     const prev = JSON.parse(localStorage.getItem(KEY) || "null");
-    const slots = rejoin(prev?.slots, h.slots, knownSlot);
+    // Only reinsert entries hidden on read. A released pet is no longer
+    // in the live list, but its old dispatch must not become dormant.
+    const slots = rejoin(prev?.slots, h.slots.map(withMaterialId), s=>!reservedDispatch(h,s.uid));
     localStorage.setItem(KEY, JSON.stringify({...h, slots}));
   } catch (e) {}
 };
-export const slotCount = (h) => h.lv.farm + 1;
+export const slotCount = (h) => Math.max(0,h.lv.farm + 1 - (reserved.get(h)?.size || 0));
 export const capHours = (h) => CAP_H[h.lv.store];
 /** materials an hour from one pet: its stage and quality, the 采集小屋 */
 export function petRate(p, h) {

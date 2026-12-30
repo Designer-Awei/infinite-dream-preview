@@ -10,7 +10,7 @@ function storageMain(snapshot){
   const modules=extraFields(snapshot.modules,SAVE_MODULES.map(m=>m.id));
   const fields={};
   for(const m of SAVE_MODULES){
-    const extra=extraFields(snapshot.modules[m.id],['data','version']);
+    const extra=extraFields(snapshot.modules[m.id] || {},['data','version']);
     if(Object.keys(extra).length)fields[m.id]=extra;
   }
   return [header,modules,fields].some(o=>Object.keys(o).length)
@@ -26,7 +26,10 @@ export class SaveManager {
   write(key,value){value===null?this.storage.removeItem(key):this.storage.setItem(key,value);if(this.storage.getItem(key)!==value)fail('STORAGE','存档写入后回读不一致');}
   collect(){
     try{this.hooks.flush?.();}catch{fail('STORAGE','最新进度保存失败，未生成存档码，请释放存储空间后重试');}
-    const raw=this.readRaw(),modules={};
+    return this.fromRaw(this.readRaw());
+  }
+  fromRaw(raw){
+    const modules={};
     for(const m of SAVE_MODULES){
       let data=null;
       if(raw[m.key]!==null){
@@ -38,19 +41,35 @@ export class SaveManager {
     const extra=modules.main.data?.__transferExtras;
     if(extra){
       delete modules.main.data.__transferExtras;
-      for(const m of SAVE_MODULES)modules[m.id]={...extra.fields[m.id],...modules[m.id]};
+      for(const m of SAVE_MODULES){
+        const saved=m.optional && extra.modules[m.id];
+        modules[m.id]=saved && raw[m.key]===null ? saved : {...extra.fields[m.id],...modules[m.id]};
+      }
     }
     const snapshot={...extra?.header,format:'infinite-dream',envelopeVersion:2,saveVersion:SAVE_VERSION,gameVersion:this.version,exportedAt:new Date(this.now()).toISOString(),modules:{...extra?.modules,...modules}};
     validateSnapshot(snapshot);return snapshot;
   }
   export(){const artifact=encodeSave(this.collect());return{...artifact,summary:saveSummary(artifact.snapshot)};}
   prepare(input){const decoded=decodeCode(input);validateSnapshot(decoded.snapshot);return{...decoded,summary:saveSummary(decoded.snapshot)};}
+  // A previously opaque module now has a registered key and validator.
+  // Move it exactly once. Only the local registry can select a storage key.
+  restoreRegistered(main){
+    const saved=main?.__transferExtras?.modules;
+    if(!saved||!SAVE_MODULES.some(m=>m.optional && Object.hasOwn(saved,m.id)))return main;
+    const before=this.readRaw(),snapshot=this.fromRaw(before);
+    this.writeSnapshot(snapshot,before);
+    return storageMain(snapshot);
+  }
   apply(prepared){
     validateSnapshot(prepared.snapshot);
     // Keep only a temporary in-memory before image; no history, startup jobs or extra storage keys.
-    this.hooks.flush?.();const before=this.readRaw();
+    this.hooks.flush?.();
+    this.writeSnapshot(prepared.snapshot,this.readRaw());
+    this.hooks.invalidate?.();return{snapshot:prepared.snapshot};
+  }
+  writeSnapshot(snapshot,before){
     const target=Object.fromEntries(SAVE_MODULES.map(m=>{
-      const data=m.id==='main'?storageMain(prepared.snapshot):prepared.snapshot.modules[m.id].data;
+      const data=m.id==='main'?storageMain(snapshot):snapshot.modules[m.id]?.data ?? null;
       return [m.key,data===null?null:JSON.stringify(data)];
     }));
     try{
@@ -62,7 +81,6 @@ export class SaveManager {
       if(!restored)fail('STORAGE','导入失败，原进度未能全部恢复，请保留源设备存档并释放本机空间后重试');
       fail('ROLLED_BACK',`导入失败，已恢复本次覆盖前的进度：${e.message}`);
     }
-    this.hooks.invalidate?.();return{snapshot:prepared.snapshot};
   }
 }
 export const saveManager=new SaveManager();

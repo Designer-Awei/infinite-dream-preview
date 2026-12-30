@@ -11,7 +11,7 @@ import { supportedQuest } from "./worldevents.js";
 import { baseMap, fogMap, FOG, dayKey, bossRespawnIn, explored, worldTeleport, placeFlag, inCombat, BIOMES, MATS, matSrc, WORKSHOP, workshopBuy, quest, claimQuest, questText, worldTrade, LOOT_NAME } from "./world.js";
 import { drawEgg } from "./petwh.js";
 import { worldAtlas } from "./worldatlas.js";
-import { BUILD, BUILD_ORDER, TOWER_REGIONS, slotCount, capHours, petRate, homeTick, homeSave, harvest, build, canBuild, petLabel, qualityOf } from "./home.js";
+import { BUILD, BUILD_ORDER, TOWER_REGIONS, reservedDispatch, slotCount, capHours, petRate, homeTick, homeSave, harvest, build, canBuild, petLabel, qualityOf } from "./home.js";
 import { petState, findPet } from "./petsave.js";
 import { petPortrait, PET_STAGES } from "./petdata.js";
 import { load } from "./save.js";
@@ -522,7 +522,7 @@ export function showDispatch(game, me, app) {
   // the picker: pets from the warehouse that are not 出战 and not already posted
   const pick = (k) => {
     sfx("click");
-    const st = petState(), taken = new Set(H.slots.map((s) => s.uid)), list = st.list.filter((p) => p.uid !== st.equipped && !taken.has(p.uid)).sort((a, b) => petRate(b, H) - petRate(a, H));
+    const st = petState(), taken = new Set(H.slots.map((s) => s.uid)), list = st.list.filter((p) => p.uid !== st.equipped && !reservedDispatch(H,p.uid) && !taken.has(p.uid)).sort((a, b) => petRate(b, H) - petRate(a, H));
     const ov = el("div", "hm-pick");
     ov.innerHTML = `<div class="hm-pick-p"><div class="ws-head"><b class="outline">选择派遣的宠物</b><button class="btn gray small x-btn">返回</button></div><div class="hm-grid">${list.length ? list.map((p) => `<button class="hm-card" data-u="${p.uid}" style="--q:${qualityOf(p).col}"><img src="${petPortrait(p.id, p.stage)}" alt=""><b class="o1">${petLabel(p)}</b><small class="o1">${qualityOf(p).name} · ${petRate(p, H).toFixed(1)}/时</small></button>`).join("") : `<div class="hm-none o1">没有可派遣的宠物（出战中的宠物不能派遣）</div>`}</div></div>`;
     ov.querySelector(".x-btn").onclick = (e) => (e.stopPropagation(), sfx("click"), ov.remove());

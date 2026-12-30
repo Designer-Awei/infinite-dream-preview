@@ -177,13 +177,17 @@ const skinOk = (id, k) => {
   k = RETIRED[id]?.[k] || k;
   return skinsOf(id).includes(k) ? k : null;
 };
+// A missing cosmetic renders as the normal sprite. Do not award a dex entry
+// for the fallback, even when petState normalizes this object again.
+const fallbackSkin = Symbol("unavailable skin");
 function cleanPet(v) {
   if (!v || typeof v !== "object" || !Object.hasOwn(PETS, v.id)) return null;
   const uid = typeof v.uid === "string" && /^[a-z0-9-]{1,24}$/.test(v.uid) ? v.uid : null;
   if (!uid) return null;
   const { q, traits } = cleanTraits(v.traits, uid, v.q);
   const skin = q === 5 ? "flow" : skinOk(v.id, v.skin) === "flow" ? null : skinOk(v.id, v.skin);
-  return { uid, id: v.id, stage: clampInt(v.stage || 1, 1, 3), xp: clampInt(v.xp, 0, PET_MAX_XP), q, skin, traits, lock: !!v.lock, t: Number(v.t) || 0 };
+  const fallback = v[fallbackSkin] || (v.skin && !skinOk(v.id,v.skin));
+  return { ...(fallback ? {[fallbackSkin]:true} : {}), uid, id: v.id, stage: clampInt(v.stage || 1, 1, 3), xp: clampInt(v.xp, 0, PET_MAX_XP), q, skin, traits, lock: !!v.lock, t: Number(v.t) || 0 };
 }
 /** 0..5 = 普通 / 优秀 / 稀有 / 史诗 / 传说 / 流彩 */
 export const petQuality = (p) => p.q ?? 0;
@@ -223,7 +227,7 @@ export function normalizePets(value) {
   for (const id of PET_ORDER) {
     const d = value?.dex?.[id];
     // 图鉴: "base" (原色) and every 异色 ever owned, kept after a pet is released or fused
-    const skins = new Set([...(Array.isArray(d?.skins) ? d.skins : []).map((k) => (k === "base" ? k : skinOk(id, k))).filter(Boolean), ...list.filter((p) => p.id === id).map((p) => p.skin || "base")]);
+    const skins = new Set([...(Array.isArray(d?.skins) ? d.skins : []).map((k) => (k === "base" ? k : skinOk(id, k))).filter(Boolean), ...list.filter((p) => p.id === id && !p[fallbackSkin]).map((p) => p.skin || "base")]);
     if (d || list.some((p) => p.id === id)) dex[id] = { skins: [...skins] };
   }
   // rb: hatches / fusions since the last 流彩 (its chance grows with it)

@@ -27,11 +27,12 @@ export function validateSnapshot(s){
   if(!isObject(s.modules))fail('STRUCTURE','存档模块清单无效');
   for(const [id,part] of Object.entries(s.modules)){
     if(SAVE_MODULES.some(m=>m.id===id))continue;
-    if(!/^[a-zA-Z][a-zA-Z0-9_.-]{0,95}$/.test(id)||!isObject(part)||part.required===true||
+    if(!/^[a-zA-Z][a-zA-Z0-9_.-]{0,95}$/.test(id)||!isObject(part)||(Object.hasOwn(part,"required")&&part.required!==false)||
        !Number.isSafeInteger(part.version)||part.version<1||!(part.data===null||isObject(part.data)))
       fail('VERSION','无法安全保留新增存档模块');
   }
   for(const m of SAVE_MODULES){
+    if(m.optional && !Object.hasOwn(s.modules,m.id))continue;
     const p=s.modules[m.id];
     if(!isObject(p)||!Object.hasOwn(p,'data'))fail('MODULE_MISSING',`完整存档缺少「${m.name}」模块`);
     if(p.version!==m.version)fail('VERSION',`${m.name}模块版本不受支持`);
@@ -53,9 +54,15 @@ export function validateSnapshot(s){
       if(pets!=null&&(!Array.isArray(pets)||pets.some(p=>!isObject(p)||typeof p.id!=='string'||typeof p.uid!=='string')||
          new Set(pets.map(p=>p.uid)).size!==pets.length))fail('STRUCTURE','宠物记录无效');
     }
+    if(m.optional){
+      if(!m.validate?.(d))fail('STRUCTURE','附加进度结构无效');
+      continue;
+    }
     if(m.id!=='main'&&d.v!==1)fail('VERSION',`${m.name}数据版本不受支持`);
     if(m.id==='world'){
       if((d.quests!=null&&(!isObject(d.quests)||!Array.isArray(d.quests.list)||!d.quests.list.every(isObject)))||!Array.isArray(d.opened)||!Array.isArray(d.gates)||!Array.isArray(d.mats)||typeof d.fog!=='string')fail('STRUCTURE','地图数据不完整');
+      if((d.matIds!=null&&(!ids(d.matIds)||d.matIds.length!==d.mats.length||new Set(d.matIds).size!==d.mats.length))||
+         !d.mats.every(n=>Number.isFinite(n)&&n>=0))fail('STRUCTURE','地图材料记录无效');
       if(d.fog)try{if(d.fog.length!==684||!/^[A-Za-z0-9+/]+={0,2}$/.test(d.fog)||atob(d.fog).length!==512)throw Error();}catch{fail('STRUCTURE','地图迷雾数据损坏');}
     }
     if(m.id==='home'&&(!isObject(d.lv)||!Array.isArray(d.slots)||!d.slots.every(isObject)))fail('STRUCTURE','家园派遣数据无效');

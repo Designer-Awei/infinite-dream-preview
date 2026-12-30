@@ -1,7 +1,7 @@
 // Additive IDSAVE2 data stays in the owning record. Only project IDs which this
 // build can use. Join by stable identity, never resurrect removed known pets.
 import { COLLECTION } from "./collection.js";
-import { playableHero as hero, START_CHARS, MAPS, GACHA, CARDS, EVOLUTIONS, LOADOUT_SLOTS } from "./data.js";
+import { playableHero as hero, START_CHARS, MATS, MAPS, GACHA, CARDS, EVOLUTIONS, LOADOUT_SLOTS } from "./data.js";
 import { PET_ORDER, TRAITS, DEX_REWARDS, skinsOf, EGGS, SLOTS } from "./petdata.js";
 import { TITLE_ORDER } from "./titles.js";
 import { NPCS, NODE, CHALLENGES } from "./route.js";
@@ -24,32 +24,66 @@ export function rejoin(old, live, known) {
   }
   return next.concat(live.slice(index));
 }
+// v1 originally stored the seven region materials without IDs. Never infer
+// their meaning from the current catalog order. Keep unidentified legacy tails.
+const legacyMats = ["grass","ice","lava","isle","desert","forest","cloud"];
+export function materialIndex(ref) {
+  const id = ref.matId ?? legacyMats[ref.mat];
+  return MATS.findIndex(m=>m.id===id);
+}
+export function withMaterialId(ref) {
+  return MATS[ref.mat] ? {...ref,matId:MATS[ref.mat].id} : ref;
+}
+export function readMaterials(d) {
+  if (!d.matIds && d.mats.length===legacyMats.length && MATS.length===legacyMats.length &&
+      MATS.every((m,i)=>m.id===legacyMats[i]) && !d.quests?.list?.some(q=>q.matId)) return d;
+  const ids = d.matIds || d.mats.map((_,i)=>legacyMats[i] ?? "legacy-"+i);
+  const amounts = new Map(ids.map((id,i)=>[id,d.mats[i]]));
+  const matIds = MATS.map(m=>m.id);
+  for (const id of ids) if (!MATS.some(m=>m.id===id)) matIds.push(id);
+  if (d.quests) for (const q of d.quests.list) {
+    if (q.mat == null && !q.matId) continue;
+    q.matId ??= ids[q.mat];
+    const index = materialIndex(q);
+    if (index >= 0) q.mat = index;
+  }
+  return {...d,matIds,mats:matIds.map(id=>amounts.get(id) ?? 0)};
+}
 const usablePet = p => pet(p?.id) && /^[a-z0-9-]{1,24}$/.test(p.uid) && !(p.q > 5 || p.stage > 3) &&
   !list(p.traits).some(t => Array.isArray(t) && !Object.hasOwn(TRAITS,t[0]));
 const egg = sl => !sl || Object.hasOwn(EGGS,sl.kind);
 
 function petWriter(raw) {
+  const originalSlots = list(raw.slots).slice();
   const byUid = new Map(raw.list.map(p => [p.uid,p]));
-  const inactive = byUid.has(raw.equipped) && !usablePet(byUid.get(raw.equipped));
+  let inactive = byUid.has(raw.equipped) && !usablePet(byUid.get(raw.equipped));
   return live => {
+    if (live.equipped) inactive = false;
     const active = live.list.map(p => {
       const old = byUid.get(p.uid);
       if (!old) return p;
-      const keepSkin = old.skin && old.skin !== "shadow" && old.skin !== "ember" &&
-        !skinsOf(p.id).includes(old.skin) && !p.skin;
-      return {...old,...p,skin:keepSkin ? old.skin : p.skin};
+      const keepSkin = old.skin && old.skin !== "shadow" && !(old.skin === "ember" && p.id === "dragon") &&
+        !skinsOf(p.id).includes(old.skin);
+      // A trait may carry new metadata beyond [id, value]. Keep the live value.
+      const traits = p.traits.map(t => {
+        const before = list(old.traits).find(a=>a?.[0]===t[0]);
+        return before?.length > 2 ? [...t,...before.slice(2)] : t;
+      });
+      return {...old,...p,traits,skin:keepSkin ? old.skin : p.skin};
     });
     const dex = {...raw.dex};
     for (const [id,d] of Object.entries(live.dex)) {
-      const skins = new Set(["base","shadow","ember",...skinsOf(id)]);
+      const skins = new Set(["base","shadow",...(id==="dragon"?["ember"]:[]),...skinsOf(id)]);
       dex[id] = {...dex[id],...d,skins:rejoin(dex[id]?.skins,d.skins,k=>skins.has(k))};
     }
     const slots = live.slots.map((s,i) => {
-      const prior = raw.slots?.[i];
+      const prior = originalSlots[i];
       if (!egg(prior)) return prior;
-      return s && s.t0 === prior?.t0 ? {...prior,...s} : s;
+      // Acceleration rewrites t0. Hatching clears the slot, ending that egg's identity.
+      if (!s || prior?.kind !== s.kind) originalSlots[i] = null;
+      return originalSlots[i] ? {...prior,...s} : s;
     });
-    return {...raw,...live, list:rejoin(raw.list,active,usablePet), dex,
+    return {...raw,...live, v:raw.v > live.v ? raw.v : live.v, list:rejoin(raw.list,active,usablePet), dex,
       equipped:inactive && !live.equipped ? raw.equipped : live.equipped,
       eggs:{...raw.eggs,...live.eggs}, items:{...raw.items,...live.items},
       slots:[...slots,...list(raw.slots).slice(SLOTS)],
@@ -74,21 +108,32 @@ export function mainView(raw) {
   if (raw.sel && !hero(raw.sel)) {
     const fallback = m.chars?.[0] || START_CHARS[0];
     m.sel = fallback;
-    restore.push(out => {if (out.sel === fallback) out.sel = raw.sel;});
+    let pending = true;
+    restore.push(out => {
+      if (out.sel !== fallback) pending = false;
+      if (pending) out.sel = raw.sel;
+    });
   }
   if (raw.playMode) {
     const mode = raw.playMode, unknown = mode.map && !Object.hasOwn(MAPS,mode.map);
+    let pending = unknown;
     m.playMode = {...mode, ...(unknown ? {map:"grass"} : {})};
     restore.push(out => {
       out.playMode = {...fields(mode,k=>!["daily","world","endless","map"].includes(k)),...out.playMode};
-      if (unknown && out.playMode.map === "grass") out.playMode.map = mode.map;
+      if (out.playMode.map !== "grass") pending = false;
+      if (pending) out.playMode.map = mode.map;
     });
   }
   if (raw.titles?.eq && !TITLE_ORDER.includes(raw.titles.eq)) {
     m.titles = {...raw.titles,eq:null};
-    restore.push(out => {if (!out.titles.eq) out.titles = {...out.titles,eq:raw.titles.eq};});
+    let pending = true;
+    restore.push(out => {
+      if (out.titles.eq) pending = false;
+      if (pending) out.titles = {...out.titles,eq:raw.titles.eq};
+    });
   }
   if (raw.loadout) {
+    const replaced = new Set();
     m.loadout = {};
     for (const [id,page] of Object.entries(raw.loadout)) {
       if (hero(id)) m.loadout[id] = page.slice(0,LOADOUT_SLOTS).map(k=>talent(k)?k:null);
@@ -97,8 +142,12 @@ export function mainView(raw) {
       const pages = {...raw.loadout};
       for (const [id,page] of Object.entries(out.loadout)) {
         const before = raw.loadout[id] || [];
-        pages[id] = page.map((v,i)=>!v && before[i] && !talent(before[i]) ? before[i] : v)
-          .concat(before.slice(LOADOUT_SLOTS));
+        pages[id] = page.map((v,i)=>{
+          if (!before[i] || talent(before[i])) return v;
+          const slot = id + ":" + i;
+          if (v) replaced.add(slot);
+          return replaced.has(slot) ? v : before[i];
+        }).concat(before.slice(LOADOUT_SLOTS));
       }
       out.loadout = pages;
     });
@@ -108,12 +157,16 @@ export function mainView(raw) {
     m[key] = fields(raw[key],valid);
     restore.push(out => {out[key] = {...fields(raw[key],id=>!valid(id)),...out[key]};});
   }
+  const hiddenPets = new Set();
   if (raw.pets) {
     const p = raw.pets, write = petWriter({...p,list:list(p.list)});
-    if (Array.isArray(p.list)) m.pets = {...p,list:p.list.filter(usablePet)};
+    if (Array.isArray(p.list)) {
+      for (const entry of p.list) if (!usablePet(entry)) hiddenPets.add(entry.uid);
+      m.pets = {...p,list:p.list.filter(entry=>!hiddenPets.has(entry.uid))};
+    }
     restore.push(out => {out.pets = write(out.pets);});
   }
-  return {data:m, reserved:i=>!egg(raw.pets?.slots?.[i]), pack(live) {
+  return {data:m, hiddenPets, reserved:i=>!egg(raw.pets?.slots?.[i]), pack(live) {
     const out = {...live};
     for (const put of restore) put(out);
     return out;
