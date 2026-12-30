@@ -1,3 +1,4 @@
+import { open, noteEgg, condition } from "./campaign.js";
 import { load, save, mineState } from "./save.js";
 import { PETS, PET_ORDER, PET_COST, PET_EVOLVE, PET_MAX_XP, PET_CAPACITY, releaseXP, FUSE, fuseOdds, INJECT_STEP, SKIN_POOL, TRAITS, rollTraits, newUid, EGGS, PET_ITEMS, SPEED_STARS, SPEED_MINUTES, DEX_REWARDS, skinsOf, normalizePets, rollPet, rainbowChance, petQuality, isRainbow, traitCap } from "./petdata.js";
 
@@ -35,6 +36,7 @@ const addPet = (state, p, hatched = false) => {
 };
 /** UR exchange (积攒): a first pet of a kind you don't have yet */
 export function exchangePet(id, rarity) {
+  if(!open(load(),"eggs"))return {ok:false,reason:condition("eggs")};
   if (!Object.hasOwn(PETS, id) || !Object.hasOwn(PET_COST, rarity)) return { ok: false, reason: "无效兑换" };
   const m = load(), state = petState();
   if (state.list.some((p) => p.id === id)) return { ok: false, reason: "已拥有该宠物" };
@@ -64,9 +66,9 @@ export function hatchEgg(kind = "base") {
   save();
   return p;
 }
-export function grantEggs(n, kind = "base") {
+export function grantEggs(n, kind = "base", source="冒险") {
   const state = petState(), k = Math.max(0, Math.floor(n) || 0);
-  if (k && EGGS[kind]) (state.eggs[kind] = Math.min(999, state.eggs[kind] + k)), save();
+  if (k && EGGS[kind]) { state.eggs[kind]+=k; noteEgg(load(),kind,source); save(); }
   return k;
 }
 /** 积攒兑换: "egg_ur" / "egg_hur" (宠物蛋) or "item_ur" / "item_hur" (淬灵露 / 流彩晶) */
@@ -82,11 +84,12 @@ export function stashExchange(what, titleDef) {
     save();
     return { ok: true, name: `称号「${titleDef.name}」` };
   }
+  if(!open(m,"eggs"))return {ok:false,reason:condition("eggs")};
   const state = petState(), def = type === "egg" ? EGGS[r] : PET_ITEMS[r];
   if (!def || !def.cost) return { ok: false, reason: "无效兑换" };
   if (!Number.isFinite(m.stash) || m.stash < def.cost) return { ok: false, reason: "积攒点不足" };
   m.stash -= def.cost;
-  if (type === "egg") state.eggs[r]++;
+  if (type === "egg") { state.eggs[r]++; noteEgg(m,r,"兑换"); }
   else state.items[r]++;
   save();
   return { ok: true, name: def.name };
@@ -98,12 +101,13 @@ export function itemFor(p) {
 }
 /** use one item on a pet: a random trait that isn't at its cap rises 2~5 points (clamped to the cap) */
 export function useItem(uid) {
+  if(!open(load(),"breed"))return {ok:false,reason:condition("breed")};
   const state = petState(), p = findPet(uid, state);
   if (!p) return { ok: false, reason: "没有这只宠物" };
   const { k, item, room } = itemFor(p);
   if (state.items[k] <= 0) return { ok: false, reason: `没有${item.name}` };
   if (!room) return { ok: false, reason: "词条都已到上限" };
-  const open = p.traits.filter(([t, v]) => v < traitCap(p, t)), e = open[Math.floor(Math.random() * open.length)];
+  const choices=p.traits.filter(([t,v])=>v<traitCap(p,t)), e=choices[Math.floor(Math.random()*choices.length)];
   const before = e[1];
   e[1] = Math.min(traitCap(p, e[0]), e[1] + 2 + Math.floor(Math.random() * 4));
   state.items[k]--;
@@ -179,6 +183,7 @@ export const spendable = (p, state = petState()) => !!p && !p.lock && state.equi
 /** 融合：two pets of one kind become one young pet of that kind — traits rolled with advantage, 异色 25% (50% if a
  *  parent is 异色, often inheriting its colour); counts as a hatch for the 流彩 chance */
 export function fusePets(a, b) {
+  if(!open(load(),"breed"))return {ok:false,reason:condition("breed")};
   const state = petState(), A = findPet(a, state), B = findPet(b, state);
   if (!A || !B || A === B) return { ok: false, reason: "需要两只宠物" };
   if (!spendable(A, state) || !spendable(B, state)) return { ok: false, reason: "上锁或出战中的宠物不能融合" };

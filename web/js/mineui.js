@@ -1,4 +1,5 @@
 // 梦境矿场 UI: the hub (shovels, upgrades, exchange cards), the dive HUD and the results.
+import { open, condition } from "./campaign.js";
 import { CHARS, VIEW_H, CORE_FX } from "./data.js";
 import { RELICS, ORES, ZONES, zoneAt, SHOVELS, UPGRADES, FREE_SHOVEL_HOURS, FREE_SHOVEL_CAP, MT, STAR, WORKSHOP, oreIcon } from "./minedata.js";
 import { load, save, mineState, refineOre, refreshFreeShovels, claimFreeShovels } from "./save.js";
@@ -61,6 +62,7 @@ const fmtMs = (ms) => {
 
 // ------------------------------------------------------------------ hub
 export function showMineHub() {
+  if(!open(load(),"mine"))return toast(condition("mine"));
   clear();
   document.body.classList.remove("ingame", "mining");
   playMusic("lobby");
@@ -402,7 +404,8 @@ export function showMineResult(res, again, back) {
   const ms = mineState(), m = load();
   const counts = {};
   for (const id of res.kept) counts[id] = (counts[id] || 0) + 1;
-  const [title, sub] = HOW[res.how] || HOW.extract;
+  const [title] = HOW[res.how] || HOW.extract;
+  const sub=res.how==="extract"?"矿石升级装备 · 星砂用于工坊":"带回 "+Math.round(res.keep*100)+"% · 下次可提前使用撤离信标";
   const items = Object.entries(counts).sort((a, b) => ORES[b[0]].v - ORES[a[0]].v);
   const md = el("div", "modal result mres");
   md.innerHTML = `<div class="panel res2 ${res.how === "dead" ? "lose" : "win"}">
@@ -420,6 +423,7 @@ export function showMineResult(res, again, back) {
       ${res.relics && Object.keys(res.relics).length ? `<div class="mres-rel o1">遗物 ${Object.keys(res.relics).map((id) => `<img src="${iconURL(RELICS[id].icon, 2)}" title="${RELICS[id].name}" alt="">`).join("")}</div>` : ""}</div>
       <div class="row acts"></div></div></div>`;
   const a = q(".acts", md);
+  if(!m.story.legacy)a.appendChild(btn("返回主线","green",()=>app.toLobby()));
   if (again) a.appendChild(btn("再次下潜", "", again));
   a.appendChild(btn(again ? "返回矿场" : "继续", "blue", back));
   uiRoot().appendChild(md);

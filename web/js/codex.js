@@ -1,13 +1,15 @@
 // 怪物图鉴 + 梦境藏品: every monster you've met (silhouette until then), how many you've beaten, where it lives and
 // what it does; the rare monster of each map drops one of that map's 藏品.
 import { COLLECTION } from "./collection.js";
-import { ENEMIES, MAPS } from "./data.js";
+import { stages, open, condition, worldIndex } from "./campaign.js";
+import { BIOMES, todayBoss } from "./world.js";
+import { ENEMIES, MAP_ORDER, MAPS, RUN } from "./data.js";
 import { MOBS } from "./minedata.js";
 import { A } from "./assets.js";
 import { load, save } from "./save.js";
 import { el } from "./util.js";
 import { sfx } from "./audio.js";
-import { btn, uiRoot } from "./ui.js";
+import { btn, toast, uiRoot } from "./ui.js";
 import { mineThumb } from "./mine.js";
 
 /** 梦境藏品 (first set: three per map, dropped by that map's rare monster). col = the shard's colours */
@@ -35,7 +37,8 @@ export const CODEX = [
   { id: "desert", name: "遗迹沙海", list: ["scorpion", "snake_sand", "slime_sand", "bat_sand", "skull_sand", "beetle_sand", "nest_sand", "scorpion_king", "boss_colossus"] },
   { id: "forest", name: "幽影森林", list: ["moth", "mushroom_shadow", "spider_shadow", "frog_bog", "wisp_shadow", "nest_forest", "boss_myco"] },
   { id: "cloud", name: "云巅浮庭", list: ["skylark", "jelly_cloud", "slime_cloud", "eye_cloud", "wisp_cloud", "nest_cloud", "boss_tempest"] },
-  { id: "any", name: "各地通用", list: ["slime_purple", "ghost", "jelly", "skull", "wisp", "drone", "boss_judge", "boss_baku", "dream_orb"] },
+  { id:"isle",name:"幻梦群岛",list:["boss_baku","dream_orb"] },
+  { id: "any", name: "各地通用", list: ["slime_purple", "ghost", "jelly", "skull", "wisp", "drone", "boss_judge"] },
   { id: "mine", name: "梦境矿场", list: ["mine:mole", "mine:golem"] },
 ];
 const MINE_NAMES = { mole: "宝藏地鼠", golem: "遗迹守护者" };
@@ -119,7 +122,7 @@ function mineMob(type) {
   return MOBS[type.slice(5)];
 }
 /** draw entry t (critter strip frame `fr`, or a mine monster) fitted into a w×h canvas */
-function drawThumb(cv, t, fr, dark) {
+export function drawThumb(cv, t, fr, dark) {
   const g = cv.getContext("2d"), W = cv.width, H = cv.height;
   g.clearRect(0, 0, W, H);
   g.imageSmoothingEnabled = false;
@@ -186,12 +189,12 @@ function statLine(t) {
 }
 
 // ---------------------------------------------------------------- the codex
-export function showCodex() {
+export function showCodex(target) {
   const m = load(), cx = m.codex || {}, cu = m.curios || {};
   m.codexNew = [];
   save();
   const md = el("div", "modal cdx-md");
-  let page = 0, sel = null, raf = 0;
+  let page = Math.max(0,CODEX.findIndex(p=>p.list.includes(target))), sel = null, raf = 0;
   const pr = codexProgress();
   md.innerHTML = `<div class="panel cdx-p">
     <div class="cdx-h"><h2 class="outline">怪物图鉴</h2><span class="o1">已发现 <b>${pr.seen}</b> / ${pr.total} · 梦境藏品 <b>${pr.curios}</b> / ${pr.curioTotal}</span><span class="cdx-x"></span></div>
@@ -200,6 +203,37 @@ export function showCodex() {
   q(".cdx-x", md).appendChild(btn("关闭", "gray small", () => close()));
   const grid = q(".cdx-grid", md), info = q(".cdx-info", md);
   const cards = [];
+  const sources=(t,id)=>{
+    if(t==="boss_judge"){info.append(el("p","","无尽回廊 · 历史记录"));return;}
+    const ordinary=RUN.flatMap(r=>r.waves?.flat()||[]).map(k=>k.replace("*",""));
+    for(const map of MAP_ORDER){
+      const index=worldIndex(map), biome=BIOMES[index], d=MAPS[map];
+      const boss=!!ENEMIES[t]?.boss, curio=CURIOS[t]?.map===map;
+      const nest="nest_"+(d.id==="desert"?"sand":d.id);
+      const main=curio || ENEMIES[t]?.rare===map || d.elites.includes(t) ||
+        (d.residents||ordinary).includes(t) || Object.values(d.swap||{}).flat(2).includes(t) ||
+        t===(ENEMIES[nest]?nest:"nest_grass") || (t==="dream_orb"&&map==="isle");
+      const list=stages(map).filter(q=>boss?q.boss===t:main);
+      const world=curio||biome.pool.includes(t)||biome.elite.includes(t)||boss&&list.length||t==="dream_orb"&&map==="isle";
+      if(!list.length&&!world)continue;
+      const row=el("div","cdx-source");
+      const numbers=!list.length?"":boss?list.map(x=>x.n).join("、"):list[0].n+"–"+list.at(-1).n;
+      const target=world && boss ? " · "+(todayBoss(index)===t?"今日在场":"明日轮换"):"";
+      row.append(el("span","",d.name+(numbers?" · "+numbers+" 关":" · 大陆")+(t==="boss_eye"?"（10 腐化）":"")+target));
+      if(list.length)row.append(btn("查看关卡","small",async()=>{
+        const {app}=await import("./main.js"),{showScene}=await import("./storyui.js");
+        close();document.querySelector(".scene-sheet")?.parentElement.remove();
+        document.querySelector(".lobby")?._modeGo(map);
+        showScene(app,map,list.find(x=>x.n>m.story.high)?.n||list[0].n);
+      }));
+      if(world)row.append(btn("前往大陆","blue small",async()=>{
+        if(!open(m,"world"))return toast(condition("world"));
+        const {app}=await import("./main.js");
+        app.focusRegion=worldIndex(map);close();app.startSolo({world:true,map:"grass"});
+      }));
+      info.append(row);
+    }
+  };
   const showInfo = (t) => {
     sel = t;
     grid.querySelectorAll(".cdx-c").forEach((c) => c.classList.toggle("on", c.dataset.t === t));
@@ -208,12 +242,17 @@ export function showCodex() {
       const c = CURIOS[t], n = cu[t] || 0;
       const source = n ? `${MAPS[c.map].name} · 首领 / 稀有怪物掉落 · 已获得 ${n} 次` : `${MAPS[c.map].name} · 首领 35% / 稀有怪物必掉`;
       info.innerHTML = `<b>${n ? c.name : "？？？"}</b><span title="${source}">${source}</span><p class="curio-desc">${n ? c.desc : "尚未获得，收集后解锁藏品描述。"}</p><p class="curio-effect">效果：${COLLECTION[t].text}（${n ? "PVE，同件不叠加" : "获得后 PVE 生效，同件不叠加"}）</p>`;
-      return;
+      info.append(el("p","","大陆 · 特殊精英 4% / 区域首领 35%"));
+      sources(t,c.map);return;
     }
     const e = cx[t];
-    if (!e || !e.seen) return void (info.innerHTML = `<b>？？？</b><span>还没有遇到过</span><p>${tagOf(t) && tagOf(t)[1] === "rare" ? "稀有怪物，只在特定地图偶尔出现。" : "在冒险中遇到它后会记录在这里。"}</p>`);
+    if (!e?.seen) {
+      info.innerHTML="<b>？？？</b><span>尚未遭遇</span>";
+      sources(t,CODEX[page].id);return;
+    }
     const tg = tagOf(t);
-    info.innerHTML = `<b>${nameOf(t)}${tg ? `<i class="cdx-tag ${tg[1]}">${tg[0]}</i>` : ""}</b><span>${statLine(t)} · 已击败 ${e.kills}</span><p>${DESC[t] || ""}</p>`;
+    info.innerHTML = `<b>${nameOf(t)}${tg ? `<i class="cdx-tag ${tg[1]}">${tg[0]}</i>` : ""}</b><span>${statLine(t)} · 已击败 ${e.kills}</span><p>${DESC[t] || MAPS[CODEX[page].id]?.desc || ""}${e.phase?" · 已见阶段 "+e.phase:""}</p>`;
+    sources(t,CODEX[page].id);
   };
   const draw = () => {
     cancelAnimationFrame(raf);
@@ -257,6 +296,7 @@ export function showCodex() {
   md.onclick = (e) => e.target === md && close();
   uiRoot().appendChild(md);
   draw();
+  if(target && CODEX[page].list.includes(target))showInfo(target);
 }
 function q(s, r) {
   return r.querySelector(s);

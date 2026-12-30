@@ -4,7 +4,8 @@
 import { PETS, PET_ORDER, PET_CAPACITY, PET_STAGES, PET_EVOLVE, PET_MAX_XP, TRAITS, QUALITY, FUSE, fuseOdds, EGGS, EGG_KINDS, PET_ITEMS, DEX_REWARDS, petQuality, petScore, petPortrait, skinsOf, rainbowChance, eggCount, traitCap, traitBand } from "./petdata.js";
 import { PET_SKINS } from "./petskins.js";
 import { warehouseSpace, capacityReason, petState, findPet, equipPet, injectXP, injectNext, toggleLock, releasePet, releaseXP, fusePets, spendable, itemFor, useItem, incubate, hatchNow, hatchNowCost, hatchSlot, slotLeft, speedSlot, speedCost, dexCount, dexClaimable, claimDex } from "./petsave.js";
-import { mineState } from "./save.js";
+import { open, condition } from "./campaign.js";
+import { load, save, mineState } from "./save.js";
 import { uiRoot, btn, toast } from "./ui.js";
 import { el } from "./util.js";
 import { sfx } from "./audio.js";
@@ -95,6 +96,13 @@ const tags = (p) => {
 const qBar = (q) => (QUALITY[q].rainbow ? "linear-gradient(90deg,#ff6a6a,#ffd84a,#6ee08a,#5aa8ff,#c27bff)" : QUALITY[q].col);
 
 export function showWarehouse(onClose) {
+  const account=load(), tips=account.story.tips;
+  if(!open(account,"pets"))return toast(condition("pets"));
+  if(!account.story.legacy && !tips.hatch && eggCount(account.pets)){
+    tips.hatch=true;save();toast("选择蛋 → 孵化 → 到时领取，也可用星砂加速",4200);
+  } else if(!account.story.legacy && !tips.fuse && open(account,"breed") && account.pets.list.filter(p=>spendable(p,account.pets)).length>=2) {
+    tips.fuse=true;save();toast("选择主宠和副宠，确认融合将消耗两只宠物。用淬灵露或流彩晶培养词条。",5200);
+  }
   document.querySelector(".wh-modal")?.remove();
   const md = el("div", "modal pet-modal wh-modal");
   md.innerHTML = `<section class="wh-panel" role="dialog" aria-modal="true" aria-labelledby="wh-title">
@@ -261,7 +269,7 @@ export function showWarehouse(onClose) {
     b.appendChild(go);
     // 淬炼: 淬灵露 (流彩晶 for a 流彩 pet) raises a random trait; shown while you have the item
     const it = itemFor(p);
-    if (st.items[it.k] > 0) {
+    if (open(load(),"breed") && st.items[it.k] > 0) {
       const up = btn("淬炼", "small", () => {
         const r = useItem(p.uid);
         if (!r.ok) return toast(r.reason);
@@ -276,7 +284,7 @@ export function showWarehouse(onClose) {
     const fu = btn("融合", "small pink", () => startFuse(p));
     fu.disabled = !spendable(p, st) || !st.list.some((o) => o !== p && spendable(o, st));
     fu.title = fu.disabled ? "需要另一只未上锁、未出战的宠物" : "以它为主宠，再选一只副宠融合";
-    b.appendChild(fu);
+    if(open(load(),"breed"))b.appendChild(fu);
     const gap = el("span", "wh-gap");
     b.appendChild(gap);
     // tap once: the label turns to 确定 (same width); tap again to release

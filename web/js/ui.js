@@ -1,4 +1,5 @@
 // HTML overlay: lobby, roster, gacha, net rooms, HUD, card picks, pause, results.
+import { recipe, used, capacity } from "./campaign.js";
 import { CHARS, CHAR_ORDER, ELEM, UNLOCKS, CARDS, fusionCards, EVOLUTIONS, PACTS, AFFIXES, CURSES, RARITY, GACHA, RUN, STATUS, ITEMS, REACTIONS, MAPS, MAP_ORDER, PVP_MODES, REWARD } from "./data.js";
 import { load, save, unlockProgress, pull, checkUnlocks } from "./save.js";
 import { A } from "./assets.js";
@@ -30,7 +31,7 @@ export function toast(msg, ms = 1800) {
 }
 const cardById = (id, cid) => CARDS.find((c) => c.id === id) || EVOLUTIONS.find((c) => c.id === id) || fusionCards(cid).find((c) => c.id === id);
 // small icon for a card in build lists: fusion → that girl's skill, 觉醒 → its main ingredient
-const cardIcon = (id) => (id.startsWith("ev_") ? EVOLUTIONS.find((c) => c.id === id)?.icon || id : id.startsWith("f") ? id.slice(3) + (id[1] === "a" ? "_atk" : "_skill") : id);
+export const cardIcon = (id) => (id.startsWith("ev_") ? EVOLUTIONS.find((c) => c.id === id)?.icon || id : id.startsWith("f") ? id.slice(3) + (id[1] === "a" ? "_atk" : "_skill") : id);
 const cardName = (id) => CARDS.find((c) => c.id === id)?.name || id;
 export function spriteCanvas(cid, view = "front") {
   const s = A.girls[cid], c = document.createElement("canvas");
@@ -152,13 +153,13 @@ export function showHelp() {
         ["challenge", "深红门。普通战斗加一条随机规则，清场成功额外再选一次卡（可出 SR 及以上）。"],
         ["nest", "草绿门（第 3 层起）。一小波怪加三座本图巢穴（其中一座精英），巢穴不停孵出本图怪物，全部打碎才清场；开箱三选一必有 SR 及以上。"],
         ["treasure", "金门。只有一小波怪，但必出本图稀有怪物（必掉梦境藏品），地上道具更多。"],
-        ["boss", "暗紫门。第 7 层首领战（数据草原：幻觉之眼 / 根须之心；显存冰原：冰封史莱姆王 / 霜镜女巫；算力熔炉：过热核心 / 熔岩巨蠕；无尽回廊每 10 层轮换全部首领，另有无尽专属的雷霆审判者；每日梦境的终点固定是食梦兽），击败后掉铲子和宠物蛋，偶尔撕开梦境裂隙；10% 概率是双首领，奖励翻倍。"],
+        ["boss", "第七房守关首领。主线身份固定，通关第 3 关后下一次冒险起有机会开启限时裂隙。"],
       ].map(([k, t]) => `<div class="hp-cur"><span class="chip" style="background:${NODE[k].col};color:#1a1020">${NODE[k].name}</span><span>${t}</span></div>`).join("")}
       ${H("觉醒卡")}凑齐配方（第一张满到要求的张数、再有第二张）后，下一次开箱或扭蛋的第一张必是 UR 觉醒卡，原卡保留、觉醒效果叠加；卡面上“可觉醒”提示它通往哪张。${EVOLUTIONS.map((ev) => `<div class="hp-cur"><span class="chip w5" style="background:#ff8ae6;color:#1a1020">${ev.name}</span><span><b>${Object.entries(ev.need).map(([k, n]) => cardName(k) + (n > 1 ? "×" + n : "")).join(" + ")}</b>：${ev.desc}</span></div>`).join("")}
-      ${H("每日梦境")}主页模式卡片滑到最右边。每天一场所有人相同的梦：固定的角色（未解锁也能用）、地图、房间与路线，固定难度为“噩梦全开”（除护盾停转外所有噩梦契约拉满），另有一个梦境祝福；角色、地图和祝福每天零点按日期换新。完成一局即打卡（胜负都算），按连续天数领 7 天循环奖励：200 晶石 / 淬灵露×1 / 300 晶石 / UR 宠物蛋×1 / 淬灵露×2 / 500 晶石 / 流彩晶×1；当天第一次通关再 +300 晶石。每天只发一次奖励，可以反复挑战刷纪录；断签一天就从第 1 天重新开始。每日梦境不计入地图解锁与噩梦契约等级。
-      ${H("梦境大陆")}主页模式卡片「梦境大陆」，大按钮“进入大陆”。一片被海峡分开的大陆群：中南数据草原、西北显存冰原、东北算力熔炉，走跨海长桥过去；东南海上的幻梦群岛，最大的岛在渡口站稳就能坐船过去，其余海岛要骑冰凰飞过去；西南遗迹沙海（流沙、沙暴）、东边幽影森林（瘴沼、幽暗）、北边云巅浮庭（气流、阵风）各有新怪物与首领；越远怪物越强。怪物原地沉睡，靠近或打中才会追来；走进宝箱自动打开，奖励晶石、宠物蛋、淬灵露、流彩晶等养成道具（直接存档）；击败精英怪三选一技能卡；每区有一位区域首领，每天可击败一次，掉宠物蛋与角色经验。采集点、宝箱、精英与首领给七种区域材料，走到营地工坊小摊前按攻击键可兑换宠物蛋、流彩晶与称号；探索度到 10/25/50/75/100% 有里程碑奖励。营地西侧是梦境家园：宠物在牧场里闲逛，派遣告示板可派宠物离线采集材料，家园管家用材料和晶石建造牧场、采集小屋、储物仓、温泉、瞭望塔。家园东侧的委托员每天发三件委托；大陆上不时发生世界事件：流星坠落（击败守卫开陨星宝箱）或迷途商人（限时货摊）。坐骑秘境：裂纹岩院门要骑火龙击碎，电门要骑灵狐穿过，海上小岛要骑冰凰飞过去（海面飞行消耗体力，耗尽会回到岸边）。点左上角小地图看大地图（可双指缩放、拖动，带 A–H × 1–8 网格坐标，放大后显示更多宝箱和采集点）：在地图上点营地、旗帜或已点亮的传送门再按“传送”，也能在当前位置“插旗”。全员倒下会回营地并失去三分之一金币。暂停菜单“离开大陆”结算，每次进入都从家园出发（旗帜和传送门可快速回到远处）。
+      ${H("每日梦境")}通关第 6 关开放。每日固定角色、地图、路线和祝福，附带一至两项轻度变化。正常胜负结算均打卡，七日循环，首次通关另得 300 晶石。退出不打卡。
+      ${H("梦境大陆")}第 10 关通关后可自由探索七区，点小地图寻路。区域首领未首通红名，已首通白名，当日击败另标。首次击败才可派遣收集该区材料。倒下回营地，损失三分之一金币。
       ${H("称号")}主页标题旁的称号牌打开称号面板。达成冒险、矿场、宠物里的目标自动获得，佩戴后在局内头顶显示（联机队友也能看到），并在闯关中获得它的效果：${TITLE_ORDER.map((id) => `<div class="hp-cur"><span class="chip w4" style="background:${TITLES[id].col || TITLE_RARITY[TITLES[id].r].col};color:#1a1020">${TITLES[id].name}</span><span>${TITLES[id].how} · ${TITLES[id].fxText}</span></div>`).join("")}
-      ${H("噩梦契约")}主页「开始冒险」左边的「噩梦」方块：单人闯关前自选难度条款，每级让本局晶石 +8%；以某个等级通关一张地图（无尽为打到第 10 层）记录该图最高等级，首次达到 4 / 8 / 12 / 16 / 19 级各领一次里程碑奖励（宠物蛋、兑换卡、晶石、称号「噩梦主宰」）。${PACTS.map((q) => `<div class="hp-cur"><span class="chip w4" style="background:#ff6a9a;color:#1a1020">${q.name}</span><span>${q.desc}${q.max > 1 ? `（每级，最多 ${q.max} 级）` : ""}，每级 +${q.pts} 噩梦</span></div>`).join("")}
+      ${H("噩梦试炼")}每通关十关开放对应试炼。冒险按钮左侧选择契约，七房独立开局，每级战斗晶石 +8%。每区 4、8、12、16、19 级各领奖一次。首次 19 级获噩梦主宰，抵消 15%，每新增一区 +3%，30% 封顶。七区全满获永夜行者。${PACTS.map((q) => `<div class="hp-cur"><span class="chip w4" style="background:#ff6a9a;color:#1a1020">${q.name}</span><span>${q.desc}${q.max > 1 ? `（每级，最多 ${q.max} 级）` : ""}，每级 +${q.pts} 噩梦</span></div>`).join("")}
       ${H("挑战规则")}${Object.values(CHALLENGES).map((c) => `<div class="hp-cur"><span class="chip w4" style="background:${NODE.challenge.col};color:#1a1020">${c.name}</span><span>${c.desc}。</span></div>`).join("")}
       ${H("事件访客")}${[
         ["altar", "献上 1 点生命上限，换一次 SR / SSR 三选一；也可以直接离开。"],
@@ -171,16 +172,20 @@ export function showHelp() {
       ].map(([k, t]) => `<div class="hp-cur"><span class="chip w4" style="background:${NODE.event.col};color:#1a1020">${EVENTS[k].name}</span><span>${NPCS[k].name === EVENTS[k].name ? "" : NPCS[k].name + "："}${t}</span></div>`).join("")}
       ${H("技能卡")}清场后开箱三选一技能卡，构筑你的流派。
       ${H("生存")}护盾受击后几秒自动回复，生命不会。
-      ${H("首领与裂隙")}首领倒下时地上会掉一把梦境矿场的铲子（带光柱），捡没捡都会在结算时计入。偶尔还会撕开「梦境裂隙」：90 秒限时挖宝，电量无限；无尽模式挖宝后返回原进度继续，放弃进入则在本局结算额外获得 ${REWARD.riftSkip} 晶石，并有 ${Math.round(REWARD.riftSkipEgg * 100)}% 概率再得 1 颗宠物蛋。<br>双首领：首领房有 10% 概率出现两只同样的首领（横幅提示），两只都击败才算胜利，首领晶石奖励、铲子、宠物蛋和首领经验都翻倍。
+      ${H("首领与裂隙")}铲子按种类暂存，第 3 关首通一并交付。下一次冒险起首领偶尔开启 90 秒裂隙，无需铲子，自动带出。放弃进入另获 ${REWARD.riftSkip} 晶石。
       ${H("技能混搭")}每位角色带一种元素。拿到【融合】【联动】卡后可以借用其他角色的弹幕和技能；不同元素先后命中同一敌人会触发反应：<div class="hp-chips">${reacts}</div>`],
     ["地图道具", `走过去自动拾取：${Object.values(ITEMS).map((i) => `<div class="hp-cur"><span class="chip" style="background:${i.color};color:#1a1020">${i.name}</span><span>${i.desc}</span></div>`).join("")}
-      ${H("算力方块")}本局的成长道具：左上角绿色方块旁的数字就是已拿到的个数，常规模式每个让伤害 +6%，每5个生命上限 +1；无尽前40个收益相同，之后伤害和生命收益逐渐递减，持续到本局结束。打碎箱子、击败敌人会刷出。
+      ${H("算力方块")}局内每个增加 6% 伤害，每 5 个生命上限 +1。
       ${H("地块")}草丛可以隐身；毒雾、泥沼、尖刺、炸药桶会伤人（也会伤敌）。`],
-    ["模式与地图", `在大厅「开始冒险」上方左右滑动地图卡切换（全部支持离线单机）：${MAP_ORDER.map((k, i) => { const d = MAPS[k]; return `${H(`主线 ${i + 1} · ${d.name}`)}${d.desc} 敌人血量 ×${d.hp}，晶石奖励 ×${d.reward}${d.need ? `，通关【${MAPS[d.need].name}】后解锁` : ""}；首通 +200 晶石。`; }).join("")}
-      ${H("稀有怪物与梦境藏品")}藏品首次获得后提供永久 PVE 加成，同一件重复获得不叠加；首领有 35% 概率掉落本图藏品。每张地图都有一只稀有怪物（带金色光圈），偶尔混在战斗房间里出现：草原的黄金缓存史莱姆、冰原的极光水母、熔炉的黑曜骷髅。打倒它必掉一件该地图的梦境藏品（已集齐则换成 40 晶石）。
+    ["模式与地图", `${H("七区主线")}左右滑动地图，点居中卡查看关卡、首领和收益。每关七房，首胜可保留构筑。保存退出从房间入口继续，首领再战不重复发奖，回刷不影响主线。
+      ${H("跨关构筑")}普通卡每级 1 点，觉醒整组保留，含全部前置。初始容量 3，通关 3、10、20、30、40、50、60 关逐步扩至 10。换人后可免费替换冲突卡。
+      ${H("天赋")}通关第 1 关后开放扭蛋。通用天赋自动生效，点选槽位后可装备两张 SSR。
+      ${H("梦境宝箱")}第 2 关起在线离线积累，最多存 24 小时。每满 4 小时独立判定稀有奖励，提前领取保留余量。
+      ${MAP_ORDER.map((k,i)=>H(MAPS[k].name+" · 第 "+(i*10+1)+"–"+(i*10+10)+" 关")+MAPS[k].desc).join("")}
+      ${H("稀有怪物与梦境藏品")}藏品首次获得后提供永久 PVE 加成，同一件重复获得不叠加；前三个区域的首领有 35% 概率掉落本图藏品。前三张地图各有一只稀有怪物（带金色光圈），偶尔混在战斗房间里出现：草原的黄金缓存史莱姆、冰原的极光水母、熔炉的黑曜骷髅。打倒它必掉一件该地图的梦境藏品（已集齐则换成 40 晶石）。
       ${H("怪物图鉴")}大厅右上角 👾：遇到过的怪物会显示出来并记录击败数，没遇到的只显示剪影；梦境藏品也在这里查看。
-      ${H("无尽回廊")}一层接一层没有终点：每 5 层补给站、每 10 层首领（打完继续），每 10 层换一张地图，敌人越来越多越来越强，伤害也随层数提高（精英和首领涨得更快）；倒下时按层数结算。完成任意一局后解锁。`],
-    ["梦境矿场", `${H("下潜")}用一把铲子下潜一次：A/D 走、S 向下挖、顶着墙走就横挖、W 喷气上升（耗电），J 攻击、K 炸药、L 撤离信标。从 4 格以上高处直接掉下来才会摔伤。
+      ${H("大陆追猎")}前三个区域首领逐日轮替，共享区域藏品。特殊精英可在地图追踪，10–15 分钟换点刷新。`],
+    ["梦境矿场", `${H("下潜")}通关第 3 关开放，暂存的铲子一并交付。每次下潜用一把铲子。点矿场左上角的玩法说明查看操作演示。${document.body.classList.contains("touchmode")?"向下挖或顶住侧墙横挖，向上喷气会耗电。":"A/D 走、S 向下挖、顶着墙横挖，W 喷气上升（耗电），J 攻击、K 炸药、L 撤离信标。"}从 4 格以上落下会摔伤。
       ${H("分层")}越深越暗也越值钱：矿坑 → 洞穴（落石、瓦斯）→ 深海（氧气）→ 遗迹（坚岩、守卫）。铜铲到 60m，银铲到 90m，金铲全层。
       ${H("撤离")}在地面或撤离电梯里站定 1 秒、或用信标才算安全撤离；倒下只带回 30%，电量耗尽只带回 50%。
       ${H("遭遇")}每层有一个紫色遗物箱（三选一本次增益）；洞穴里的地下商人用背包矿物换东西；宝藏地鼠会逃跑，追上打倒掉一堆好矿；金铲能挖到遗迹最深处的砖室，打倒遗迹守护者才能开星图宝箱。
@@ -189,9 +194,9 @@ export function showHelp() {
       ${H("矿物")}矿物带出后按价值换成晶石，同时得到矿石；带星砂图标的矿物挖到时额外给星砂。图标依次是：晶石、矿石、星砂。${Object.entries(ORES).map(([id, o]) => `<div class="hp-orow"><img src="${oreIcon(id)}" alt=""><b>${o.name}</b><em><i class="cur gem"></i>${o.v}</em><em>${o.m ? `<img class="cur" src="${iconURL("ore", 1)}" alt="矿石">${o.m}` : ""}</em><em>${o.s ? `<img class="cur" src="${oreIcon("star")}" alt="星砂">${o.s}` : ""}</em><span>${Object.keys(o.zones).map((z) => ZONES.find((q) => q.id === z).name).join("、")}${o.light ? " · 会发光" : ""}</span></div>`).join("")}
       ${H("宝箱")}<div class="hp-orow"><img src="${chestIcon("plain")}" alt=""><b>普通宝箱</b><span>2～4 个本层矿物，50% 多掉星砂金矿，星砂 ${CHEST_STARS[ZONES[0].id][0]}～${CHEST_STARS[ZONES[ZONES.length - 1].id][1]}</span></div><div class="hp-orow"><img src="${chestIcon("relic")}" alt=""><b>紫色遗物箱</b><span>每层一个，三选一本次下潜的遗物增益</span></div><div class="hp-orow"><img src="${chestIcon("star")}" alt=""><b>星图宝箱</b><span>遗迹深处，金铲开启：4 个遗迹矿物 + 星砂 ${CHEST_STARS.star.join("～")}</span></div>
       ${H("梦境工坊")}最终减伤（矿场里每次受伤 -1，最多 2 级）、SSR 兑换卡、角色专属梦核（强化该角色的大招）。`],
-    ["梦境宠物", `${H("获得宠物")}击败首领获得宠物蛋（每个首领 1 颗，一局最多 3 颗；双首领算 2 颗并让上限 +1），放弃梦境裂隙有 35% 概率再得 1 颗，矿场安全撤离也有 35% 概率挖到一颗。在宠物仓库把蛋放进孵化槽（3 个），普通蛋 15 分钟、稀有蛋 30 分钟、史诗蛋 60 分钟后可孵化。直接孵化分别消耗 50、100、200 星砂。点击孵化槽可按剩余时间加速，每 15 分钟 50 星砂，不足 1 星砂向上取整；孵出随机种类的幼年体，可以拥有多只同种宠物。宠物图鉴每收集 3 种左右可领一次奖励（蛋、道具、经验池）。SSR 全部收齐后，每再抽到一张 SSR 获得 1 积攒点（兑换卡也可每张换 1 点）；在扭蛋机点「积攒」兑换：UR 宠物蛋 2 点（必出稀有及以上）、HUR 宠物蛋 5 点（必出史诗及以上）、淬灵露 2 点、流彩晶 5 点，九千问 20 点，以及兑换专属称号梦境收藏家 20 点（拾取范围 +20%、局内金币 +15%）、积攒之王 50 点（伤害 +8%、暴击率 +5%）。${H("孵化品质")}${eggOddsTable()}${H("品质与词条")}每只宠物有两条随机词条，按数值高低分普通 / 优秀 / 稀有 / 史诗 / 传说；流彩有三条顶级词条，概率 0.2% 起，每次没出 +0.05%，最高 5%。孵化有 6% 概率是异色。品质决定词条范围，例如灵动：普通 2~8%、优秀 4~11%、稀有 6~14%、史诗 9~17%、传说 12~20%、流彩 18~20%。淬灵露给传说及以下宠物随机一条词条 +2~5%（不超过该品质上限），流彩晶只给流彩宠物用，可突破上限到 150%。${H("词条类型")}蓝色标签作用于宠物，金色标签作用于携带它的角色；每只宠物从这六种里随机抽两条（流彩三条），不会重复。范围按品质依次为普通 / 优秀 / 稀有 / 史诗 / 传说。${traitTable()}${H("成长")}出战宠物随闯关获得经验（每 6 秒 1 点，清理战斗房 +4，首领 +8），累计 300 经验成长、1200 经验终极，达到即在战斗中当场进化，不需要材料；终极满经验后多出的经验进入经验池。${H("注入经验")}点经验条右侧的圆形加号：第一次点出现提示，之后每点一次从经验池注入 +300（经验池不足或接近满经验时按剩余数量），幼年到终极共点 4 次，途中自动进化。${H("放生")}未上锁、未出战的宠物可放生，点一次按钮变为「确定」，再点放生。返还经验池 = 品质基础值 + 当前累计经验的 50%。品质基础值：普通 100、优秀 200、稀有 300、史诗 400、传说 600、流彩 1000。例如：0 经验的普通幼年 100；300 经验的稀有成长 300 + 150 = 450；满经验的传说终极 600 + 600 = 1200。${H("融合")}选中一只宠物点「融合」，它就是主宠，再在格子里点另一只作为副宠（不限种族，上锁和出战中的不能用），两只合成一只 0 经验的幼年体：<br>• 种族：70% 与主宠相同，30% 与副宠相同；同种融合必为该种。<br>• 品质：取两只中较高的品质；两只同品质且在史诗以下（普通、优秀、稀有）时，另有 20% 升一阶。<br>• 词条：在结果品质的范围内随机两次，保留较好的一组。<br>• 异色：两只都不是异色 20%，一只异色 50%，两只都是异色必出异色；颜色在结果种族的异色里随机，不继承。<br>• 流彩：任一只是流彩则结果保留流彩；否则按当前流彩概率（和孵化共用保底）。<br>例如：异色普通（主宠）+ 原色传说（副宠）→ 品质传说，50% 异色，70% 是主宠的种族。${H("评分")}评分综合成长阶段与经验、词条数值、品质和异色：完美满词条的传说终极约 2000，流彩可以更高。
+    ["梦境宠物", `${H("获得宠物")}第 3 关后首次得蛋即开放仓库，第 5 关首通补缺。选择蛋开始孵化，到时领取后可出战。普通、稀有、史诗需要 15、30、60 分钟，分别可花 50、100、200 星砂立即孵化。27 只仓位与三个孵化槽独立，满仓需腾出位置才可开蛋。第 7 关开放融合和词条培养。
       ${H("宠物仓库")}大厅人物右上方是出战宠物（有蛋时显示数量），点击进入宠物仓库：右侧是蛋和全部宠物，上锁的排在前面；左侧是选中宠物的词条、经验和操作（出战、进化、注入经验、淬炼、融合、详情、放生）。“详情”可看技能演示和试用，切到其他种类时作为图鉴浏览。
-      ${H("跟随助战")}主线、无尽与合作模式中，宠物会靠近附近敌人，到攻击距离后停步普攻并自动释放技能；火龙攻击距离 ${PET_ATTACK_RANGE.dragon}、灵狐 ${PET_ATTACK_RANGE.fox}、冰凰 ${PET_ATTACK_RANGE.phoenix}。没有敌人且离主人较远时自动回跟，到身边停下，小范围移动不会反复踱步；宠物不承受伤害、不占传送人数。携带加成进入下一局生效，竞技场和矿场不出战、不提供加成。
+      ${H("跟随助战")}主线和合作模式中，宠物会靠近附近敌人，到攻击距离后停步普攻并自动释放技能；火龙攻击距离 ${PET_ATTACK_RANGE.dragon}、灵狐 ${PET_ATTACK_RANGE.fox}、冰凰 ${PET_ATTACK_RANGE.phoenix}。没有敌人且离主人较远时自动回跟，到身边停下，小范围移动不会反复踱步；宠物不承受伤害、不占传送人数。携带加成进入下一局生效，竞技场和矿场不出战、不提供加成。
       ${H("经验与进化")}携带出战的宠物获得经验：有效游玩每 6 秒 +1，清理战斗房 +4，首领 +8；暂停和长时间无操作不计。累计 ${PET_EVOLVE[2].xp} 经验进化为成长、${PET_EVOLVE[3].xp} 经验进化为终极，不需要其他材料：局内一达到就当场进化（光柱 + 提示），从经验池注入经验达到时也立即进化。
       ${H("终极骑乘")}只有终极可骑乘。电脑按 <b>R</b>，手机点右上角暂停旁的「骑乘」，再次操作下骑。骑乘移速 +25%，普攻与大招换成坐骑能力，角色小技能与闪避保留；下骑恢复自动助战。
       ${Object.values(PETS).map(d => `${H(d.name)}携带${d.passive} +${d.bonus.map(n => Math.round(n * 100) + "%").join(" / ")}（幼年 / 成长 / 终极）。助战：${d.attack}、${d.skill}。${d.trait}<br>骑乘：${d.rideDesc}`).join("")}
@@ -209,6 +214,8 @@ export function showHelp() {
   const open = (i) => {
     nav.querySelectorAll("button").forEach((b, k) => b.classList.toggle("on", k === i));
     main.innerHTML = `<div class="hp-t">${SECS[i][0]}</div>` + SECS[i][1];
+    if(SECS[i][0]==="模式与地图" && (load().story.high>=10||load().story.legacy))
+      main.append(btn("回看 · 草原之外","blue small",()=>import("./cinema.js").then(C=>C.playCinema(app,null,true))));
     main.scrollTop = 0;
   };
   SECS.forEach(([t], i) => {
@@ -510,6 +517,8 @@ export function showCards(game, me, ids, onPick) {
   document.body.classList.add("cards-open");
   const md = el("div", "modal cards-modal");
   md.innerHTML = `<div class="cm-wrap"><div class="cm-title outline">选择一张技能卡</div><div class="cm-sub o1">清场奖励 · 构筑你的混搭流派</div><div class="cards"></div><div class="build o1"></div><div class="muted cm-hint">点击卡牌选择</div></div>`;
+  const gap=recipe(me.cards);
+  if(gap && game.stage)$(".cm-sub",md).textContent=gap.name+" · "+(gap.gap?"还缺 "+gap.text:"已就绪");
   const wrap = $(".cards", md);
   const els = [];
   ids.forEach((id, i) => {
@@ -606,6 +615,11 @@ export function showPause(game, opts) {
   if (me) {
     const owned = Object.entries(me.cards);
     pauseBuild($(".build", md), me);
+    if(game?.stage){
+      const gap=recipe(me.cards);
+      md.querySelector("h2").textContent="第 "+game.stage.n+" 关 · 第 "+(game.roomIdx+1)+" 房";
+      md.querySelector(".pause-p").append(el("div","pause-context","保留容量 "+used(m.story.keep)+"/"+capacity(m)+(gap?"　"+gap.name+" · "+(gap.gap?"还缺 "+gap.text:"已就绪"):"")));
+    }
   }
   root.appendChild(md);
   return md;
@@ -673,7 +687,9 @@ export function showResult(r, onAgain, onLobby) {
     closeButton.focus();
   };
   const a = $(".acts", md);
-  if (onAgain) a.appendChild(btn("再来一局", "", onAgain));
+  if (r.adjust) a.appendChild(btn("调整构筑","green",r.adjust));
+  if (r.retry) a.appendChild(btn("首领再战","green",r.retry));
+  if (onAgain) a.appendChild(btn(r.again||"再来一局", "", onAgain));
   a.appendChild(btn("返回大厅", "blue", onLobby));
   root.appendChild(md);
   md.querySelectorAll("[data-cur]").forEach((b) => (b.onclick = () => import("./mineui.js").then((M) => M.showCurInfo(b.dataset.cur))));

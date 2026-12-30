@@ -263,6 +263,7 @@ function shopDialog(game, md, ev, hooks) {
     area.querySelector(".sh-wallet").innerHTML = `<img class="sh-cur" src="${iconURL("shovel_au", 2)}" alt="">${w.au} · <i class="cur gem"></i>${w.gem}`;
     grid.innerHTML = "";
     for (const g of shop.goods) {
+      if(g.egg && w.eggs===false)continue;
       const has = bought.includes(g.id), afford = g.cost.au ? w.au >= g.cost.au : w.gem >= g.cost.gem;
       const card = el("div", "sh-good" + (has ? " sold" : "") + (g.egg ? " e-" + g.egg : " e-card"));
       card.innerHTML = `<div class="sh-pic"></div><b class="o1">${g.name}</b><small class="o1">${g.sub}</small><span class="sh-price o1${afford ? "" : " poor"}">${price(g.cost)}</span>`;

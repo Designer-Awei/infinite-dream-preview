@@ -15,7 +15,7 @@ import { flyingMount } from './petcombat.js';
 import { NPCS } from "./route.js";
 import { drawWorldGround, drawMiniHud, tileTheme, tileHazard, wallTheme, refreshWorldTiles, drawWorldFloor, worldLabels, worldSprites, drawRegionFx, windAt } from "./world.js";
 import { verdictCells } from "./enemies.js";
-import { drawTitlePlate } from "./titles.js";
+import { halo, drawTitlePlate } from "./titles.js";
 
 const shovelIcon = (k) => icon("shovel_" + k);
 const HC = new Map();
@@ -167,7 +167,7 @@ export class Renderer {
     }
     g.fill();
     // live hazard floor: lava glows and bubbles, ice glints
-    if (m.hazard === "lava" || m.hazard === "ice" || m.biome) {
+    if (m.hazard !== "mud" || m.biome) {
       for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) if (m.mud[y * m.W + x]) {
         const hz = tileHazard(m, y * m.W + x);
         if (hz === "mud") continue;
@@ -193,7 +193,7 @@ export class Renderer {
             }
           } else {
             // 气流: chevrons drifting along the lane
-            const [ax, ay] = windAt(m, X + 16, Y + 16), u = ((this.t * 1.4 + (x + y) * 0.23) % 1) - 0.5, cxp = X + 16 + ax * u * 26, cyp = Y + 16 + ay * u * 26;
+            const [ax, ay] = m.biome ? windAt(m, X + 16, Y + 16) : [1,0], u = ((this.t * 1.4 + (x + y) * 0.23) % 1) - 0.5, cxp = X + 16 + ax * u * 26, cyp = Y + 16 + ay * u * 26;
             g.strokeStyle = "#ffffff";
             g.globalAlpha = 0.75 * Math.sin((u + 0.5) * Math.PI);
             g.lineWidth = 2;
@@ -243,6 +243,7 @@ export class Renderer {
           e.st==="charge" && e.x>cx-82 && e.x<cx+VIEW_W+82 && e.y>cy-42 && e.y<cy+VIEW_H+42)
         this.drawTelegraph(g,e);
     }
+    for(const p of game.players)if(!p.dead && p.title==="eternal")halo(g,p.x,p.y,this.t);
     if (m.world) drawWorldFloor(g, game, me, this.t); // (梦境大陆: boats at the piers, the boarding ring)
 
     // Warm per-rider recolours before mounting.
@@ -357,6 +358,16 @@ export class Renderer {
     g.setTransform(RS,0,0,RS,0,0);
     this.fx.drawAirShields(g);
     g.translate(-cx,-cy);
+    if(!m.world && me && (game.hazard==="bog" || game.hazard==="sand")){
+      const sand=game.hazard==="sand",r=sand?240:174;
+      const shade=g.createRadialGradient(me.x,me.y,r*.65,me.x,me.y,r*1.6);
+      shade.addColorStop(0,"transparent");shade.addColorStop(1,sand?"#d3904199":"#0d0b26dc");
+      g.fillStyle=shade;g.fillRect(cx,cy,VIEW_W,VIEW_H);
+      if(sand && game.time%14>10){
+        g.fillStyle="#ffe3a599";
+        for(let i=0;i<80;i++)g.fillRect(cx+(i*197+game.time*280)%VIEW_W,cy+(i*89)%VIEW_H,12,1);
+      }
+    }
     if (m.world && me) g.setTransform(RS, 0, 0, RS, 0, 0), drawRegionFx(g, game, me, cx, cy, this.t), g.translate(-cx, -cy); // (沙暴 / 幽暗 / 阵风)
     // overlays
     for (const e of game.enemies) if (e.x > vx0 && e.x < vx1 && e.y > vy0 && e.y < vy1) this.drawEmbers(g, e), this.drawEnemyBar(g, e);

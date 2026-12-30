@@ -12,13 +12,25 @@ const talkHint = () => (input.touch ? "按攻击键交谈" : "按 J 交谈");
 import { THEMES, WALL, WATER, BUSH, CRATE, BARREL, F, CRATE_HP } from "./map.js";
 import { load, save, mineState, grantCharacterXP } from "./save.js";
 import { grantEggs, petState, addPool } from "./petsave.js";
-import { ENEMIES } from "./data.js";
+import { tickChest } from "./campaign.js";
+import { recordCodex, recordCurios, rollCurio } from "./codex.js";
+import { ENEMIES, MAPS } from "./data.js";
 import { grantTitle, TITLES } from "./titles.js";
-import { layoutHome, homeState, homeTick, homeSave, updatePasture, pastureSprites, pastureActors, BUILD } from "./home.js";
+import { canDispatchMaterial, layoutHome, homeState, homeTick, homeSave, updatePasture, pastureSprites, pastureActors, BUILD } from "./home.js";
 import { questsFor, questBump, questText, eventsUpdate, eventSprites, tradeBuy, dirName } from "./worldevents.js";
 
 export const WORLD_W = 256, WORLD_H = 256, CHUNK = 16, WORLD_SEED = 20261122;
 const CPX = CHUNK * T; // 512 px a chunk
+// Physical indices are stable across existing fog, workshop and dispatch saves.
+export const recommended=[10,15,25,65,35,45,55];
+const danger=[
+  [.74,.78,.67,.79],[1,1.1,1,.92],[1.25,1.35,1.26,.97],[2.3,2.6,2.34,1.14],
+  [1.45,1.57,1.46,1],[1.64,1.82,1.73,1.04],[1.92,2.15,2,1.08]
+]; // ordinary, elite, boss, cadence
+export function todayBoss(i,date=new Date()){
+  const d=MAPS[BIOMES[i].id], day=Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000;
+  return d.bosses?.[day%2]||d.boss;
+}
 export const BIOMES = [
   { id: "grass", name: "数据草原", theme: 0, hazard: "mud", lv: "Lv 1–10 · 泥沼减速", hp: 1, mm: [111, 191, 72],
     pool: ["slime", "slime", "bat", "eyeball", "frog", "snake_vine", "beetle", "mushroom", "spider", "slime_purple"], elite: ["frog_big", "slime_purple", "frog"] },
@@ -50,7 +62,12 @@ const NEW_THEMES = [
     grass: ["#503e84", "#765dab", "#ae84d6", "#deb5fc", "#fbe4ff"],
     bush: "#c8b8f0", bushHi: "#e8dcff", bushLo: "#9a88c8", water: "#8ab8f0", waterHi: "#d0e8ff", waterLo: "#6a90d0", rim: "#ffffff", mud: "#b8d0f0", mudHi: "#e8f4ff", flowers: ["#ffd0f0", "#c8e8ff", "#fff6c0"] },
 ];
-for (const [k, th] of NEW_THEMES.entries()) (BIOMES[4 + k].theme = THEMES.length), THEMES.push(th);
+for (const [k, th] of NEW_THEMES.entries()) {
+  const b=BIOMES[4+k];
+  MAPS[b.id].theme=b.theme=THEMES.length;
+  THEMES.push(th);
+}
+BIOMES.forEach((b,i)=>b.lv="推荐主线 "+recommended[i]+" 关 · "+b.lv.split(" · ").slice(1).join(" · "));
 // the world's rock: each region's look with stone instead of plank tops (big rock masses read as cliffs, not decks)
 const STONE = [
   { top: "#a8aaa0", topHi: "#cfd0c4", front: "#6e7068", frontLo: "#52544c" },
@@ -385,7 +402,7 @@ export function buildWorld(seed) {
   const wp = [["草原传送门", ...wpG], ["冰原传送门", ...wpI], ["熔炉传送门", ...wpL], ["群岛传送门", ...wpS], ["沙海传送门", ...wpD], ["幽林传送门", ...wpF], ["浮庭传送门", ...wpC]];
   m.waypoints = wp.map(([name, x, y], k) => ({ id: k, name, x: x * T + T / 2, y: y * T + T / 2 }));
   const bossAt = [["boss_eye", ...bossG, 0], ["boss_frost", ...bossI, 1], ["boss_core", ...bossL, 2], ["boss_baku", main.x, main.y, 3], ["boss_colossus", ...bossD, 4], ["boss_myco", ...bossF, 5], ["boss_tempest", ...bossC, 6]];
-  m.bosses = bossAt.map(([type, x, y, b], k) => ({ id: k, type, x: x * T + T / 2, y: y * T + T / 2, region: b }));
+  m.bosses = bossAt.map(([, x, y, b], k) => ({ id: k, type:todayBoss(b), x: x * T + T / 2, y: y * T + T / 2, region: b }));
   const clear = (cx, cy, rx, ry) => {
     for (let dy = -ry; dy <= ry; dy++) for (let dx = -rx; dx <= rx; dx++) if (dx * dx / (rx * rx) + dy * dy / (ry * ry) <= 1) {
       const j = (cy + dy) * W + cx + dx;
@@ -472,9 +489,12 @@ export function buildWorld(seed) {
       if (!open(x, y) || tdist(x, y) < 16) continue;
       const b = BIOMES[m.biome[y * W + x]];
       if (b.locked) continue;
-      const elite = hash(x, y, seed + 44) < 0.05 + dd / 3000;
+      const region=m.biome[y*W+x];
+      if(!region && hash(x,y,seed+49)<.42)continue;
+      if(m.ferries?.some(f=>[f.a,f.b].some(a=>Math.hypot(a.x/T-x,a.y/T-y)<5)))continue;
+      const elite=hash(x,y,seed+44)<.04+recommended[region]/1600;
       const pool = elite ? b.elite : b.pool, type = pool[Math.floor(hash(x, y, seed + 45) * pool.length)];
-      list.push({ type, x: x * T + T / 2, y: y * T + T / 2, elite, k: k++, mul: (1 + dd / 100) * b.hp });
+      list.push({ type, x: x * T + T / 2, y: y * T + T / 2, elite, k: k++, region,mul:danger[region][elite?1:0] });
     }
     if (list.length) m.spawners.push({ key: cx + "," + cy, cx, cy, list });
   }
@@ -762,6 +782,10 @@ export function refreshWorldTiles(m) {
 
 // ---------------------------------------------------------------- save
 const KEY = "ai-girls-dungeon-world-v1", FOG = 64; // fog: 64×64 cells of 4×4 tiles
+export function eligibleRegions() {
+  const {bossDay}=loadWorldSave();
+  return BIOMES.map((_,i)=>i).filter(i=>canDispatchMaterial(bossDay,i));
+}
 export function loadWorldSave() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -794,7 +818,7 @@ export function explored(fog, mask = getWorld().fogLand) {
 export function worldSaveNow(g) {
   const ws = g.ws, p = g.players.find((q) => q.local) || g.players[0];
   if (!ws) return;
-  const d = { v: 1, opened: [...ws.opened], fog: fogString(ws.fog), x: p && !p.downed && !ws.ride ? Math.round(p.x) : null, y: p && !p.downed && !ws.ride ? Math.round(p.y) : null, chests: ws.opened.size, visits: ws.visits, gates: [...ws.gates], bossDay: ws.bossDay, flag: ws.flag, mats: ws.mats, nodeDay: ws.nodeDay, miles: ws.miles,
+  const d = { v: 1, hunts:ws.hunts, chestPaid:ws.chestPaid, opened: [...ws.opened], fog: fogString(ws.fog), x: p && !p.downed && !ws.ride ? Math.round(p.x) : null, y: p && !p.downed && !ws.ride ? Math.round(p.y) : null, chests: ws.opened.size, visits: ws.visits, gates: [...ws.gates], bossDay: ws.bossDay, flag: ws.flag, mats: ws.mats, nodeDay: ws.nodeDay, miles: ws.miles,
     cracked: [...new Set([...ws.cracked, ...(g.map.brokenWalls || []).filter((i) => g.map.cracked.has(i))])], quests: ws.quests };
   try {
     localStorage.setItem(KEY, JSON.stringify(d));
@@ -813,10 +837,17 @@ export function worldEnter(g) {
   for (const i of sv.cracked || []) if (m.cracked.has(i)) m.t[i] = F; // (裂纹岩 you have broken stays broken)
   g.map = m;
   g.ws = { chunks: new Map(), opened: new Set((sv.opened || []).filter((id) => m.chests.some((c) => c.id === id))) /* (chests moved by a world change drop out) */, fog: fogBytes(sv.fog), fogDirty: true, region: -1, saveT: 4, visits: (sv.visits || 0) + 1, gems: 0, chestsNow: 0,
-    gates: new Set(sv.gates), bossDay: sv.bossDay || {}, flag: sv.flag, loot: {}, bossesNow: 0,
+    hunts:sv.hunts||{}, chestPaid:{...sv.chestPaid}, gates: new Set(sv.gates), bossDay: sv.bossDay || {}, flag: sv.flag, loot: {}, bossesNow: 0,
     mats: MATS.map((_, k) => sv.mats?.[k] || 0), nodeDay: sv.nodeDay || {}, miles: sv.miles || [], shopArmed: true,
     cracked: (sv.cracked || []).filter((i) => m.cracked.has(i)), home: homeTick(homeState(), Date.now(), sv.bossDay || {}), arm: {},
     quests: sv.quests?.day === dayKey() ? sv.quests : questsFor(dayKey()) };
+  // Monotonic chest material counters allow an interrupted transfer to replay safely.
+  for(const [k,n] of Object.entries(load().story.materials||{})){
+    g.ws.mats[k]+=Math.max(0,n-(g.ws.chestPaid[k]||0));g.ws.chestPaid[k]=n;
+  }
+  refreshTargets(g);
+  g.ws.special=eliteTargets(m,g.ws.hunts);
+  teach(g,"camp","从营地出发","移动采集 · 点小地图寻路 · 暂停可离开大陆");
   homeSave(g.ws.home); // persist paused legacy slots before a later first clear or restart
   // every visit starts at home, by the 派遣告示板 (the camp if that spot were ever blocked);
   // your flag and the 传送门 take you back out
@@ -852,6 +883,16 @@ export function worldAwake(g, e, dt) {
     for (const p of g.players) if (!p.dead && !p.downed) ph = Math.min(ph, Math.hypot(p.x - e.home.x, p.y - e.home.y));
     e.outT = eh > L || ph > L + 120 || d > (e.worldBoss ? 780 : 560) ? (e.outT || 0) + dt : 0;
     if (e.outT > 2) (e.aggro = 0), (e.outT = 0), (e.returning = true), (e.announced = false);
+  }
+  if(e.aggro && !e.discovered) {
+    e.discovered=true;
+    if(!load().codex?.[e.type]?.seen)recordCodex({[e.type]:1});
+    if(e.special)teach(g,"elite","特殊精英","可掉本区藏品，10–15 分钟换点刷新 · 地图看金星");
+  }
+  if(e.worldBoss && e.aggro && e.phase && e.phase!==e.knownPhase){
+    e.knownPhase=e.phase;
+    const entry=load().codex?.[e.type];
+    if(entry && !(entry.phase>=e.phase)){entry.phase=e.phase;save();}
   }
   if (e.worldBoss && e.aggro) {
     g.map.center = e.arena; // (boss attacks that work round "the room's centre" use its arena)
@@ -899,7 +940,10 @@ function grant(g, kind, n) {
   } else if (kind === "stars") (mineState().stars += n), save();
   else if (kind === "pool") addPool(n);
   else if (kind === "xp" && me) grantCharacterXP(me.cid, n);
-  else if (kind.startsWith("mat")) g.ws.mats[+kind[3]] += n;
+  else if (kind.startsWith("mat")) {
+    g.ws.mats[+kind[3]]+=n;
+    teach(g,"materials","已获得区域材料","回营地工坊查看可兑换的物品");
+  }
   return award(g, LOOT_NAME[kind], n);
 }
 // the four regions' materials (by biome index): spent at the camp workshop
@@ -945,7 +989,28 @@ function showLoot(g, x, y, lines) {
   lines.forEach((t, k) => g.after(k * 0.28, () => g.text(x, y - 50 - k * 4, t, k ? "#ffe36a" : "#7fe0ff", 1.15, 2)));
 }
 export function worldKilled(g, e) {
+  if(e.special && g.ws){
+    recordCodex({},{[e.type]:1});
+    const h=g.ws.hunts[e.special];
+    h.until=Date.now()+Math.round(600000+Math.random()*300000);
+    h.turn++;
+    g.ws.special=eliteTargets(g.map,g.ws.hunts);
+    if(Math.random()<.04)worldCurio(g,e);
+    worldSaveNow(g);
+  }
   if (e.worldBoss && g.ws) {
+    if(g.enemies.some(q=>q!==e && !q.dead && q.worldBoss===e.worldBoss))return;
+    if(g.ws.bossDay[e.worldBoss-1]===dayKey())return;
+    const target=g.map.bosses[e.worldBoss-1];
+    e.region??=target.region;
+    e.type??=target.type;
+    tickChest(load(),Date.now(),eligibleRegions());
+    const first=!g.ws.bossDay[e.worldBoss-1];
+    if(e.type==="boss_eye")load().stats.eyeKills=(load().stats.eyeKills||0)+1;
+    recordCodex({},{[e.type]:1});
+    if(first)teach(g,"boss","区域派遣已开放","在告示板派遣空闲宠物，持续获得该区材料");
+    if(Math.random()<.35)worldCurio(g,e);
+
     // a region boss: today's kill (it is back tomorrow) and its loot
     const ws = g.ws;
     // Settle every dispatch against the OLD unlock state before recording this kill.
@@ -968,7 +1033,7 @@ export function worldKilled(g, e) {
   if (g.ws && e.chunk) quest(g, "kill", e.home ? g.map.biome[tileIdx(g.map, e.home.x, e.home.y)] : -1);
   if (e.elite && g.ws) {
     quest(g, "elite");
-    const p = e.lastBy ? g.player(e.lastBy) : null, b = g.map.biome[tileIdx(g.map, e.x, e.y)];
+    const p = e.lastBy ? g.player(e.lastBy) : null, b = e.region ?? g.map.biome[tileIdx(g.map, e.x, e.y)];
     if (MATS[b]) g.text(e.x, e.y - 40, grant(g, "mat" + b, 2), MATS[b].col, 1.1, 1.6);
     g.after(0.4, () => g.offerCards(p || g.players[0], 3));
   }
@@ -1169,9 +1234,15 @@ export function worldUpdate(g, dt) {
   ws.shopT = ws.standAt === "shop" ? 1 : 0;
   home(g, ws, m, me, dt);
   eventsUpdate(g, ws, m, me, dt, EH);
+  if(ws.ev)teach(g,"event","限时事件","按地图方向前往标记，在倒计时内完成目标");
+  if(ws.lessons?.length && !(g.banner?.t>0)){
+    const hint=ws.lessons.shift();
+    if(hint.key!=="event"||ws.ev){g.banner=hint;load().story.tips[hint.key]=true;save();}
+  }
   // 传送门: walk up to one to light it
   for (const w of m.waypoints) if (!ws.gates.has(w.id) && Math.hypot(me.x - w.x, me.y - w.y) < 34) {
     ws.gates.add(w.id);
+    teach(g,"gate","传送门已点亮","打开地图，选择亮起的门即可传送");
     g.text(w.x, w.y - 60, `${w.name} · 已点亮`, "#9ef0ff", 1.3, 1.8);
     g.vfx("holy/sunburst", w.x, w.y - 20, { palette: ["#06121e", "#0a3a5a", "#1a7ab0", "#3ac0e8", "#9ef0ff", "#ffffff", "#ffffff", "#ffffff"] });
     g.sound("portal", 0.3);
@@ -1508,7 +1579,55 @@ export function worldLabels(R, g, game, me) {
 }
 
 /** four times a second: residents of chunks coming into range wake into the world, far-away sleepers go back */
+function worldCurio(g,e){
+  const id=rollCurio(BIOMES[e.region].id);
+  if(!id)return;
+  const result=recordCurios([id]);
+  g.text(e.x,e.y-64,result.gems?"重复藏品 +40 晶石":"获得区域藏品","#ffe264",1.3,2);
+}
+export function teach(g,key,text,sub){
+  const ws=g.ws, m=load();
+  if(m.story.legacy||m.story.tips[key])return;
+  const queue=ws.lessons??=[];
+  if(!queue.some(h=>h.key===key))queue.push({key,text,sub,t:3.6});
+}
+export function refreshTargets(g){
+  const today=dayKey(), ws=g.ws;
+  if(ws.today===today)return;
+  ws.today=today;
+  for(const b of g.map.bosses){
+    b.type=todayBoss(b.region);
+    for(const e of g.enemies)if(e.worldBoss===b.id+1 && e.type!==b.type)e.dead=e.silent=true;
+  }
+}
+// Four independent, persistent hunts per collection region. Each path draws
+// from different walkable spawn points and moves on only when killed.
+export function eliteTargets(m,hunts){
+  const out=[];
+  for(let i=0;i<3;i++){
+    const points=m.spawners.flatMap(c=>c.list.filter(r=>r.region===i));
+    for(let j=0;j<4;j++){
+      const key=i+"-"+j,h=hunts[key]??={turn:0,until:0};
+      const path=points.filter((_,k)=>k%4===j);
+      if(path.length)out.push({...path[(Math.floor(path.length/2)+h.turn)%path.length],key,until:h.until,type:BIOMES[i].elite[j%3]});
+    }
+  }
+  return out;
+}
 function residents(g, ws, m, alive) {
+  refreshTargets(g);
+  const pets=load().pets;
+  if(pets.list.some(p=>p.stage===3))teach(g,"mount","终极宠物","出战后可骑乘，探索特殊地形与秘境");
+  if(pets.list.some(p=>p.uid!==pets.equipped && !ws.home.slots.some(s=>s.uid===p.uid))){
+    const ready=BIOMES.some((_,i)=>canDispatchMaterial(ws.bossDay,i));
+    teach(g,ready?"dispatch":"idle","空闲宠物",ready?"到告示板选宠派遣，稍后回来收获":"先击败一位区域首领，开放对应材料派遣");
+  }
+  for(const r of ws.special){
+    if(r.until>Date.now() || !alive.some(p=>Math.hypot(p.x-r.x,p.y-r.y)<920) || g.enemies.some(e=>e.special===r.key&&!e.dead))continue;
+    const e=g.spawnEnemy(r.type,r.x,r.y,true,0);
+    e.special=r.key;e.region=r.region;e.home={x:r.x,y:r.y};e.aggro=0;
+    e.hp=e.maxHp=e.hp*danger[r.region][1];
+  }
   // spawn the residents of chunks coming into range; put far-away sleepers back into their chunk
   for (const s of m.spawners) {
     const mx = s.cx * CPX + CPX / 2, my = s.cy * CPX + CPX / 2;
@@ -1528,14 +1647,14 @@ function residents(g, ws, m, alive) {
       const e = g.spawnEnemy(r.type, r.x, r.y, r.elite, 0);
       e.hp = e.maxHp = e.hp * r.mul;
       if (e.shieldMax) e.shieldHp = e.shieldMax = e.hp * 0.5;
-      e.home = { x: r.x, y: r.y };
+      e.region=r.region; e.home = { x: r.x, y: r.y };
       e.chunk = s.key;
       e.slot = r.k;
       e.aggro = 0;
     }
   }
   for (const e of g.enemies) {
-    if (!(e.chunk || e.worldBoss) || e.aggro || e.dead) continue;
+    if (!(e.chunk || e.special || e.worldBoss) || e.aggro || e.dead) continue;
     let d = 1e9;
     for (const p of alive) d = Math.min(d, Math.hypot(p.x - e.x, p.y - e.y));
     if (d < 1400) continue;
@@ -1551,11 +1670,11 @@ function residents(g, ws, m, alive) {
     let d = 1e9;
     for (const p of alive) d = Math.min(d, Math.hypot(p.x - B.x, p.y - B.y));
     if (d > 900) continue;
-    const e = g.spawnEnemy(B.type, B.x, B.y, false, 0), mul = BIOMES[B.region].hp * 0.9; // (about a dungeon boss's life: the world's builds are thinner)
+    const e = g.spawnEnemy(B.type, B.x, B.y, false, 0), mul = danger[B.region][2]; // (about a dungeon boss's life: the world's builds are thinner)
     e.hp = e.maxHp = e.hp * mul;
     e.home = { x: B.x, y: B.y };
     e.arena = { x: B.x, y: B.y };
-    e.worldBoss = B.id + 1;
+    e.worldBoss = B.id + 1; e.region=B.region; e.pace=danger[B.region][3];
     e.aggro = 0;
   }
   // a chunk whose residents are all gone (despawned or killed) can come back later

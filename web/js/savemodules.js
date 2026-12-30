@@ -7,6 +7,21 @@ export const SAVE_MODULES=Object.freeze([
   {id:'run',key:'ai-girls-dungeon-run-v1',version:1,name:'冒险续玩'},
 ]);
 const ids=a=>Array.isArray(a)&&a.every(id=>typeof id==='string'&&id.length>0);
+function validateStory(s){
+  const counts=x=>isObject(x)&&Object.values(x).every(n=>Number.isSafeInteger(n)&&n>=0);
+  const levels=a=>Array.isArray(a)&&a.every(n=>[4,8,12,16,19].includes(n));
+  if(!isObject(s)||s.v!==1||!Number.isInteger(s.high)||s.high<0||s.high>70||
+    !ids(s.keep)||!ids(s.pool)||!ids(s.notices)||!isObject(s.tips)||!isObject(s.history)||
+    !Array.isArray(s.compensation)||!s.compensation.every(ids)||!counts(s.shovels)||
+    !isObject(s.paid)||!Object.values(s.paid).every(levels)||!levels(s.credit)||
+    (s.materials!=null&&!counts(s.materials)))fail('STRUCTURE','主线进度无效');
+  if(s.chest!=null){
+    const c=s.chest;
+    if(!isObject(c)||!counts(c.loot)||!['at','stored','rare','gems','stars','rolls'].every(k=>Number.isSafeInteger(c[k])&&c[k]>=0)||
+      c.stored>86400000||c.rare>=14400000)fail('STRUCTURE','梦境宝箱数据无效');
+  }
+  for(const d of [s.retry,s.replay])if(d!=null)validateRun(d);
+}
 function validateRun(d){
   const run=d;
     const players=run?.cfg?.players,route=run?.game?.route,p=run?.player;
@@ -34,6 +49,7 @@ export function validateSnapshot(s){
     const d=p.data;
     if(m.id==='main'&&(!Array.isArray(d.chars)||typeof d.tokens!=='number'||!Number.isFinite(d.tokens)||d.tokens<0))fail('STRUCTURE','主存档角色或资产无效');
     if(m.id==='main'){
+      if(d.story!=null)validateStory(d.story);
       if(!ids(d.chars) || (d.sel!=null&&typeof d.sel!=='string') ||
          (d.titles?.seen!=null&&!ids(d.titles.seen))||(d.titles?.own!=null&&!isObject(d.titles.own))||
          (d.daily?.days!=null&&(!isObject(d.daily.days)||!Object.values(d.daily.days).every(isObject)))||

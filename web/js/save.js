@@ -1,4 +1,5 @@
 // Meta progression kept in the player's own browser (no account needed).
+import { initializeStory, guardPercent, syncPets } from "./campaign.js";
 import { START_CHARS, START_TOKENS, UNLOCKS, GACHA, CHAR_ORDER, LOADOUT_SLOTS } from "./data.js";
 
 import { progressFromXP, MAX_CHARACTER_XP } from "./progression.js";
@@ -27,12 +28,25 @@ const fresh = () => ({
   pets: { owned: {}, equipped: null },
 });
 
-let mem = null;
+let mem = null, batching = false, lastWritten = null;
+// Timed lobby effects must never flush an old profile over an import or another tab.
+export function profileCurrent() {
+  try { return !!mem && localStorage.getItem(KEY) === lastWritten; }
+  catch { return false; }
+}
+function writeMain() {
+  const text=serialize();
+  saveManager.write(KEY,text);
+  lastWritten=text;
+}
 const serialize = () => JSON.stringify(mem);
 export function load() {
   if (mem) return mem;
+  let legacy=false;
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) || "null");
+    lastWritten=localStorage.getItem(KEY);
+    const s = JSON.parse(lastWritten || "null");
+    legacy=!!s;
     mem = Object.assign(fresh(), s || {});
     // Preview-only transfer metadata is no longer interpreted. Known progress is unaffected.
     delete mem.__transferExtras;
@@ -42,11 +56,13 @@ export function load() {
   }
   let retired;
   mem.pets = normalizePets(mem.pets, ids=>{ retired=ids; });
+  const migrated=!mem.story;
+  initializeStory(mem,legacy);
   if (retired) {
     // UIDs and credit are one atomic main-key update. Only then remove
     // dispatches. The home loader also ignores pets absent after an interruption.
     try {
-      saveManager.write(KEY,serialize());
+      writeMain();
       const homeKey = SAVE_MODULES.find(m=>m.id==="home").key;
       const h = JSON.parse(localStorage.getItem(homeKey) || "null");
       if (h?.v===1 && h.slots?.some(s=>retired.has(s.uid))) {
@@ -66,11 +82,8 @@ export function load() {
   }
   // the starters are always owned (they have no unlock condition)
   if (Array.isArray(mem.chars) && START_CHARS.some((id) => !mem.chars.includes(id))) mem.chars = [...new Set([...START_CHARS, ...mem.chars])];
-  // The previous preview inserted qwen into every save as a free starter.
-  // End that trial without touching XP, equipment, cores or suspended runs.
-  if (mem.chars.includes("qwen") && !mem.redeemedChars?.qwen) {
-    mem.chars = mem.chars.filter(id => id !== "qwen");
-    if (mem.sel === "qwen") mem.sel = START_CHARS[0];
+  if(migrated) {
+    checkUnlocks();
     save();
   }
   if (!mem.name) {
@@ -79,9 +92,28 @@ export function load() {
   }
   return mem;
 }
-export function save() {
+// Defer nested writes (XP, pets, codex, check-in) until the full settlement is ready.
+export function settleOnce(fn) {
+  const before=serialize();
+  batching=true;
   try {
-    localStorage.setItem(KEY, serialize());
+    const result=fn();
+    syncPets(mem);
+    writeMain();
+    return result;
+  } catch(e) {
+    mem=JSON.parse(before);
+    mem.pets=normalizePets(mem.pets);
+    throw e;
+  } finally { batching=false; }
+}
+export function save() {
+  if (batching) return;
+  if (mem?.story) syncPets(mem);
+  try {
+    const text=serialize();
+    localStorage.setItem(KEY,text);
+    lastWritten=text;
   } catch {}
 }
 export const characterProgress = cid => progressFromXP(load().characterXP?.[cid]);
@@ -124,7 +156,7 @@ export function makeKit(cid) {
     tal[it.id] = lv;
   }
   for (const id of loadoutOf(cid)) if (id) eq[id] = m.talents[id] || 1;
-  return { tal, eq, level: characterProgress(cid).level, collection: collectionBonuses(m.curios), cards: [...m.cards], core: (m.cores || {})[cid] ? 1 : 0, pet: equippedPet(m), title: (m.titles && m.titles.eq) || null };
+  return { guard:guardPercent(m), petUid:m.pets.equipped, tal, eq, level: characterProgress(cid).level, collection: collectionBonuses(m.curios), cards: [...m.cards], core: (m.cores || {})[cid] ? 1 : 0, pet: equippedPet(m), title: (m.titles && m.titles.eq) || null };
 }
 
 /** Check unlock conditions; returns newly unlocked char ids. */
@@ -234,9 +266,10 @@ saveManager.connect({
     load();
     const text = serialize();
     localStorage.setItem(KEY, text);
+    lastWritten=text;
     if (localStorage.getItem(KEY) !== text) throw new Error('主存档保存后回读失败');
   },
-  invalidate: () => { mem = null; },
+  invalidate: () => { mem = lastWritten = null; },
 });
 
 // ---------------------------------------------------------------- 梦境矿场 (mine) meta

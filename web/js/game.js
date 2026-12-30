@@ -1,6 +1,7 @@
 import {blade,canDive} from "./qwen.js";
 // The simulation: players, enemies, bullets, zones, pickups, rooms. The host (or solo) runs it; clients mirror it.
-import { T, BAL, AFFIXES, CURSES, CURSE_MAX, CHARS, CHAR_ORDER, ELEM, ELEM_KEYS, REACTIONS, reactionKey, ENEMIES, RUN, ITEMS, ITEM_WEIGHTS, CARDS, fusionCards, EVOLUTIONS, evoReady, RARITY, REWARD, MAPS, endlessRoom, PVP_MODES, PACTS, FIXED_PACT } from "./data.js";
+import { T, BAL, AFFIXES, CURSES, CURSE_MAX, CHARS, CHAR_ORDER, ELEM, ELEM_KEYS, REACTIONS, reactionKey, ENEMIES, RUN, ITEMS, ITEM_WEIGHTS, CARDS, fusionCards, EVOLUTIONS, evoReady, RARITY, REWARD, MAPS, endlessRoom, PVP_MODES, PACTS } from "./data.js";
+import { stage } from "./campaign.js";
 import { applyTitle } from "./titles.js";
 import { makeRoute, nodeRoom, EVENTS, CHALLENGES, NODE, PORTAL_PAL, NPCS, SLOT_SYMS, slotPayout, CHEST_FATES, CHEST_BOONS, MIMIC_DEW } from "./route.js";
 import { clamp, dist, dist2, angTo, R, rng, nid, TAU } from "./util.js";
@@ -29,10 +30,11 @@ export class Game {
     this.petTrial = !pvp && !!opt.petTrial;
     this.petFields = [];
     // mode options: map (chapter) for PVE, endless corridor, PVP rule set
-    this.opt = { map: MAPS[opt.map] ? opt.map : "grass", endless: !!opt.endless, pvpMode: PVP_MODES[opt.pvpMode] ? opt.pvpMode : "brawl", pact: (opt.world && !pvp) || typeof opt.daily === "string" ? { ...FIXED_PACT } : cleanPact(opt.pact), ...(typeof opt.daily === "string" ? { daily: opt.daily } : {}), ...(typeof opt.twinBoss === "boolean" ? { twinBoss: opt.twinBoss } : {}), ...(opt.world && !pvp ? { world: true } : {}) }; // world: 梦境大陆; twinBoss: force 双首领 on/off (tests)
+    this.opt = { map: MAPS[opt.map] ? opt.map : "grass", endless: !!opt.endless, pvpMode: PVP_MODES[opt.pvpMode] ? opt.pvpMode : "brawl", pact: opt.world || opt.daily || opt.stage ? {} : cleanPact(opt.pact), trial:!!opt.trial, stage:opt.stage, replay:!!opt.replay, changes:opt.changes, noRift:!!opt.noRift, ...(typeof opt.daily === "string" ? { daily: opt.daily } : {}), ...(typeof opt.twinBoss === "boolean" ? { twinBoss: opt.twinBoss } : {}), ...(opt.world && !pvp ? { world: true } : {}) }; // world: 梦境大陆; twinBoss: force 双首领 on/off (tests)
     this.endless = !pvp && this.opt.endless;
     this.world = !!this.opt.world; // 梦境大陆: the open world (world.js) instead of a run of rooms
     this.mapDef = MAPS[this.opt.map];
+    this.stage=opt.stage ? stage(opt.stage) : null;
     this.pvpRule = PVP_MODES[this.opt.pvpMode];
     this.seed = seed;
     this.fx = fx;
@@ -146,7 +148,7 @@ export class Game {
       resetPet(this, p);
       this.fx.spawn("arcane/magic-circle-cast", p.x, p.y + 4, { palette: ELEM[CHARS[p.cid].elem].ramp, speed2: 1.8 });
     }
-    this.banner = { text: "梦境大陆", sub: "自由探索 · 四大区域、宝箱与渡口", t: 2.6 };
+    this.banner = { text: "梦境大陆", sub: "自由探索 · 七大区域、宝箱与渡口", t: 2.6 };
     this.onUi("world");
   }
   /** after a room: a fork was chosen by walking into one of its portals; otherwise the route goes on by itself */
@@ -214,9 +216,9 @@ export class Game {
         p.st.ultG *= 1.3;
         p.ult = Math.max(p.ult, 0.5);
       }
-      if (eq.u_echo) applyCard(this, p, "echo");
-      if (eq.u_second_ult) applyCard(this, p, "second_ult");
-      if (eq.u_links) applyCard(this, p, "fs_" + R.pick(CHAR_ORDER.filter((id) => id !== p.cid)));
+      if (eq.u_echo && !p.cards.echo) applyCard(this, p, "echo");
+      if (eq.u_second_ult && !p.cards.second_ult) applyCard(this, p, "second_ult");
+      if (eq.u_links) { const links=CHAR_ORDER.filter(id=>id!==p.cid && !p.cards["fs_"+id]); if(links.length) applyCard(this,p,"fs_"+R.pick(links)); }
       if (eq.t_startcard) {
         const n = Math.min(2, +eq.t_startcard || 1);
         if (this.pvp) {
@@ -247,16 +249,16 @@ export class Game {
   mapRoom(def) {
     const md = this.mapDef;
     // a map with several bosses picks one per run from the seed
-    // 每日梦境: its final boss is always 食梦兽
-    if (def && def.kind === "boss" && this.opt.daily && !this.endless) return { ...def, boss: "boss_baku" };
+    if (def?.kind==="boss" && this.stage) return {...def,boss:this.stage.boss};
     if (def && def.kind === "boss" && md.boss) return { ...def, boss: md.bosses ? md.bosses[Math.floor(rng(this.seed + 9157)() * md.bosses.length)] : md.boss };
-    if (!def || !def.waves || !md.swap) return def;
+    if (!def || !def.waves || (!md.swap && !md.residents)) return def;
     const rr = rng(this.seed + 4242 + (def.waves.length || 0));
     const sw = md.swap, el = md.elites || [];
     return { ...def, waves: def.waves.map((w) => w.map((k) => {
       const base = k.replace("*", ""), star = k.endsWith("*") ? "*" : "";
       // elites: half of them are this map's own elite monster
       if (star && el.length && rr() < 0.5) return el[Math.floor(rr() * el.length)] + star;
+      if (md.residents) return rr.pick(md.residents)+star;
       const opts = sw[base] ? (Array.isArray(sw[base][0]) ? sw[base] : [sw[base]]) : [];
       let x = rr();
       for (const [t, c] of opts) if ((x -= c) < 0) return t + star;
@@ -267,19 +269,19 @@ export class Game {
   roomMap(idx) {
     if (this.pvp) return MAPS[this.opt.map] || MAPS.grass;
     if (!this.endless) return this.mapDef;
-    const ids = Object.keys(MAPS);
+    const ids = ["grass","ice","lava"];
     return MAPS[ids[Math.floor(idx / 10) % ids.length]];
   }
   loadRoom(idx, def) {
     // 诅咒·失血: every new room costs a life point (never the last one)
-    if (this.curses?.includes("bleed") && idx > 0) for (const p of this.players) if (!p.dead && p.hp > 1) (p.hp--), (p.hurtT = 0.3);
+    if (!this.restoring && this.curses?.includes("bleed") && idx > 0) for (const p of this.players) if (!p.dead && p.hp > 1) (p.hp--), (p.hurtT = 0.3);
     if (this.endless && idx % 10 === 0) this.raresSeen = 0;
     this.room = def;
     const kind = def.kind;
-    this.twinBoss = kind === "boss" && !this.pvp && !this.petTrial && (this.opt.twinBoss ?? rng(this.seed + idx * 577 + 13)() < (this.pact.boss ? 0.3 : TWIN_BOSS_CHANCE));
+    this.twinBoss = !this.stage && !this.opt.daily && kind === "boss" && !this.pvp && !this.petTrial && (this.opt.twinBoss ?? rng(this.seed + idx * 577 + 13)() < (this.pact.boss ? 0.3 : TWIN_BOSS_CHANCE));
     const md = this.roomMap(idx);
     // every room uses its own map's look and floor hazard (the boss fights on home ground); shops have no hazard patches
-    this.hazard = md.hazard;
+    this.hazard = md.id==="isle" ? ["mud","ice","wind","sand","bog","lava","mud"][idx%7] : md.hazard;
     this.map = generateRoom(this.pvp ? "combat" : kind === "event" ? "shop" : kind, this.seed + idx * 1013, md.theme, { hazard: this.hazard, koth: this.pvp && this.opt.pvpMode === "koth" });
     if (kind === "shop" || kind === "event") this.map.mud.fill(0);
     // a fork after this room: its portals stand in a row through the centre, so keep that strip open
@@ -348,10 +350,10 @@ export class Game {
     if (this.pvp) this.phase = "pvp";
     // an event room: a visitor stands left of the middle, clear of the portal(s) that open there; walk up and press attack to talk
     if (kind === "event") this.npc = { x: this.map.center.x - 5 * T, y: this.map.center.y - 20, id: NPCS[def.event] ? def.event : "altar", talked: false };
-    const floor = this.endless ? `无尽回廊 · 第 ${idx + 1} 层` : `第 ${idx + 1} 层 · ${md.name}`;
+    const floor = this.stage ? `第 ${this.stage.n} 关 · 房间 ${idx+1}/7` : this.endless ? `无尽回廊 · 第 ${idx + 1} 层` : `第 ${idx + 1} 层 · ${md.name}`;
     this.banner = { text: this.pvp ? `竞技场 · ${this.pvpRule.name}` : kind === "boss" ? (this.endless ? `第 ${idx + 1} 层 · 首领` : `首领 · ${(ENEMIES[def.boss] || ENEMIES.boss_eye).name}`) : kind === "shop" ? "补给站" : floor, sub: this.pvp ? this.pvpRule.goalText : kind === "shop" ? "扭蛋机 / 补给 · 准备好后进入传送门" : kind === "boss" ? "击败它！" : md.hazardText || "清除所有敌人", t: 2.4 };
     // a boss arrives with a name card: its name and title
-    if (kind === "boss" && !this.pvp) { const bd = ENEMIES[def.boss] || ENEMIES.boss_eye; this.banner = { text: bd.name, sub: (this.endless ? `第 ${idx + 1} 层 · ` : "") + (bd.title || "首领"), t: 3, boss: true }; }
+    if (kind === "boss" && !this.pvp) { const bd = ENEMIES[def.boss] || ENEMIES.boss_eye; this.banner = { text: this.stage?.name || bd.name, sub: this.stage?.hint || (this.endless ? `第 ${idx + 1} 层 · ` : "") + (bd.title || "首领"), t: 3, boss: true }; }
     if (this.twinBoss) this.banner = { text: `${(ENEMIES[def.boss] || ENEMIES.boss_eye).name} ×2`, sub: "双首领 · 击败两只首领 · 奖励翻倍", t: 3, boss: true };
     if (def.event) this.banner = { text: EVENTS[def.event].name, sub: `走近${NPCS[def.event].name}，按攻击键交谈`, t: 2.4 };
     else if (def.challenge) this.banner = { text: `挑战 · ${CHALLENGES[def.challenge].name}`, sub: CHALLENGES[def.challenge].desc + " · 清场额外选一次卡", t: 3 };
@@ -389,6 +391,13 @@ export class Game {
       return true;
     }
     const list = [...waves[this.wave]];
+    // Trim only a few regular spawns in the two introductory fights.
+    if (this.stage?.n<=2 && this.room.kind==="combat") {
+      const trim=Math.min(list.length-2,Math.round(list.length*(this.stage.n===1 ? .22 : .12)));
+      for(let i=list.length-1,left=trim;i>=0 && left>0;i--) {
+        if(!list[i].endsWith("*")) { list.splice(i,1); left--; }
+      }
+    }
     const np = this.players.length;
     const extra = Math.round(list.length * BAL.coop.count * (np - 1));
     const rr = rng(this.seed + this.roomIdx * 97 + this.wave);
@@ -401,7 +410,7 @@ export class Game {
     });
     // 精英巢穴: three nests of this map join the first wave, spread out away from the players (one is elite)
     if (this.room.nest && this.wave === 0 && this.host) {
-      const md = this.roomMap(this.roomIdx), type = "nest_" + (ENEMIES["nest_" + md.id] ? md.id : "grass"), picks = [];
+      const md = this.roomMap(this.roomIdx), type = md.id==="desert" ? "nest_sand" : "nest_" + (ENEMIES["nest_" + md.id] ? md.id : "grass"), picks = [];
       for (const s of spots) if (picks.length < 3 && picks.every((q) => dist(q.x, q.y, s.x, s.y) > 140)) picks.push(s);
       picks.forEach((s, i) => this.spawnEnemy(type, s.x, s.y, i === 0, 0.9 + i * 0.2));
       this.banner = { text: "精英巢穴", sub: "摧毁全部巢穴 · 清场开箱必有 SR 以上", t: 2.4 };
@@ -420,7 +429,7 @@ export class Game {
   }
   spawnEnemy(type, x, y, elite = false, delay = 0.8) {
     const d = ENEMIES[type], np = this.players.length;
-    const mapK = this.endless ? 1 : this.mapDef.hp || 1;
+    const mapK = this.endless || this.world || this.opt.daily ? 1 : (this.mapDef.hp || 1)*(this.stage ? d.boss ? this.stage.hp : this.stage.mobs : 1);
     const roomHP=this.endless?endlessEnemyHP(this.roomIdx+1):1.5*(1+BAL.roomHp*Math.max(0,this.roomIdx));
     const hpMul = roomHP * (1 + BAL.coop.hp * (np - 1)) * (elite ? 3 : 1) * mapK;
     const bossK = (1 + BAL.coop.hp * (np - 1)) * mapK * (this.endless ? .55*endlessEnemyHP(this.roomIdx+1)/endlessEnemyHP(10) : 1);
@@ -434,6 +443,7 @@ export class Game {
     // 噩梦契约
     if (this.pact.hp) e.hp *= 1 + 0.25 * this.pact.hp;
     if (this.pact.boss && d.boss) e.hp *= 1.5;
+    if (this.opt.changes?.speed && d.spd && !elite && !d.boss) e.def={...d,spd:d.spd*this.opt.changes.speed};
     if (this.pact.speed && d.spd) e.def = { ...d, spd: d.spd * 1.2 };
     // 精英词缀
     if (elite && !d.boss && !d.mirror && this.host) {
@@ -442,7 +452,8 @@ export class Game {
     }
     e.maxHp = e.hp;
     if (e.affix === "shield") e.shieldHp = e.shieldMax = e.hp * 0.5;
-    this.seen[type] = 1;
+    if(!this.world) this.seen[type] = 1;
+    if(this.stage && !this.restoring)this.onUi("discover",type);
     this.enemies.push(e);
     if (delay > 0) this.fx.spawn("spawn/spawn-portal", x, y + 4, { layer: "back", speed2: 1.6, life: delay + 0.4, palette: elite ? ["#1a0800", "#4a1a00", "#8a3a00", "#c86a10", "#ffa030", "#ffd070", "#fff0c0", "#ffffff"] : undefined });
     return e;
@@ -893,7 +904,7 @@ export class Game {
     this.shake = Math.max(this.shake, e.elite ? 6 : 2);
     if (this.mode === "solo") this.hitStop = Math.max(this.hitStop || 0, e.elite || e.boss ? 0.09 : 0.025);
     // last enemy of the last wave: a beat of slow motion
-    if (e.chunk || e.worldBoss) worldKilled(this, e);
+    if (e.chunk || e.special || e.worldBoss) worldKilled(this,e);
     if (this.mode === "solo" && this.phase === "fight" && !this.world && this.enemies.every((o) => o.dead) && this.wave >= (this.room.boss ? 0 : (this.room.waves || []).length - 1)) this.slowmo = 0.7;
     // drops
     const [c0, c1] = e.def.coin;
@@ -917,7 +928,7 @@ export class Game {
     if (e.def.split && !e.boss) for (const s of [-1, 1]) this.spawnEnemy(e.def.split, e.x + s * 16, e.y + 4, false, 0.15);
     if (e.type === "wisp" && e.st !== "boom") this.explodeAt(e.x, e.y, 34, 0, 12, null);
     if (e.boss) this.bossDown(e);
-    this.killedTypes[e.type] = (this.killedTypes[e.type] || 0) + 1;
+    if(!e.special && !e.worldBoss)this.killedTypes[e.type] = (this.killedTypes[e.type] || 0) + 1;
     // a rare monster's 藏品 (one of its map's set not owned yet, when there is one)
     if (e.def.rare && this.host) {
       this.dropCurio(e.def.rare, e.x, e.y);
@@ -925,6 +936,7 @@ export class Game {
   }
   dropCurio(mapId, x, y) {
     const id = rollCurio(mapId, undefined, this.curiosFound);
+    if(!id)return;
     this.curiosFound.push(id);
     this.text(x, y - 40, `获得藏品：${CURIOS[id].name}`, "#ffd84a", 1.3, 2.2);
     this.sound("ssr");
@@ -1183,12 +1195,12 @@ export class Game {
     this.emit({ t: "win" });
   }
   bossDown(e) {
-    if (this.host && !this.pvp && Math.random() < .35) {
+    if (!this.world && this.host && !this.pvp && Math.random() < .35) {
       const mapId = Object.keys(MAPS).find(id => MAPS[id] === this.roomMap(this.roomIdx)) || this.opt.map;
       this.dropCurio(mapId, e.x, e.y);
     }
     // 双首领: the first one down only bursts; the room is won (and the minions swept) when the last boss falls
-    if (this.enemies.some((q) => q !== e && q.boss && !q.dead && q.hp > 0)) {
+    if (this.enemies.some((q) => q !== e && q.boss && (!this.world||q.worldBoss===e.worldBoss) && !q.dead && q.hp > 0)) {
       this.shake = 10;
       this.vfx("explosions/plasma-explosion", e.x, e.y - 30, { palette: ["#1a0610", "#4a1028", "#8a2040", "#d04060", "#ff8090", "#ffd0d0", "#ffffff"] });
       this.text(e.x, e.y - 60, "还剩一只！", "#ffd84a", 1.4, 1.4);
@@ -1199,14 +1211,14 @@ export class Game {
     this.vfx("explosions/plasma-explosion", e.x, e.y - 30, { palette: ["#1a0610", "#4a1028", "#8a2040", "#d04060", "#ff8090", "#ffd0d0", "#ffffff"] });
     this.after(0.5, () => this.vfx("ui/confetti", e.x, e.y - 40));
     this.sound("win");
-    for (const q of this.enemies) if (!q.dead && !(this.world && q.home)) q.hp = 0, this.kill(q, null); // (梦境大陆: only its summons, not the residents around)
+    for (const q of this.enemies) if (!q.dead && !(this.world && (q.home||q.boss))) q.hp = 0, this.kill(q, null); // (梦境大陆: only its summons, not the residents around)
     if (this.world) for (const b of this.bullets) if (b.side === "e" && Math.hypot(b.x - e.x, b.y - e.y) < 900) b.life = 0; // (its shots vanish with it)
   }
 
   // ------------------------------------------------------------ bullets
   mkBullet(p, o) {
     return {
-      id: nid(), side: o.side || "p", owner: p ? p.id : null, x: o.x, y: o.y, vx: Math.cos(o.a) * o.spd * (o.side === "e" && this.pact.bullet ? 1 + 0.2 * this.pact.bullet : 1), vy: Math.sin(o.a) * o.spd * (o.side === "e" && this.pact.bullet ? 1 + 0.2 * this.pact.bullet : 1), // 噩梦契约·弹幕加速
+      id: nid(), side: o.side || "p", owner: p ? p.id : null, x: o.x, y: o.y, vx: Math.cos(o.a) * o.spd * (o.side === "e" && (this.pact.bullet || this.opt.changes?.bullet) ? (this.opt.changes?.bullet || 1 + 0.2 * this.pact.bullet) : 1), vy: Math.sin(o.a) * o.spd * (o.side === "e" && (this.pact.bullet || this.opt.changes?.bullet) ? (this.opt.changes?.bullet || 1 + 0.2 * this.pact.bullet) : 1), // 噩梦契约·弹幕加速
       r: o.r || 4, dmg: o.dmg, elem: o.elem, kind: o.kind, life: o.life ?? 1.2, pierce: o.pierce || 0, bounce: o.bounce || 0, hits: new Set(),
       splash: o.splash || 0, splashDmg: o.splashDmg || 0, slow: o.slow, burn: o.burn, knock: o.knock || 0, fusion: o.fusion, from: o.from, t: 0,
       h: o.h || 0, wave: o.wave, shieldGive: o.shieldGive, noReact: o.noReact, big: o.big, arcTo: o.arcTo, onLand: o.onLand,
@@ -1596,8 +1608,9 @@ export class Game {
     // (it is counted at the settlement either way)
     if (this.room.kind === "boss") this.dropShovel();
     if (this.room.kind === "boss" && this.twinBoss) this.dropShovel(true);
+    if(this.room.kind==="boss" && this.stage)this.onUi("wonRoom");
     // a boss sometimes leaves a 梦境裂隙: a 90-second dig (solo only)
-    if (this.room.kind === "boss" && this.mode === "solo" && !this.petTrial && Math.random() < RIFT_CHANCE) {
+    if (this.room.kind === "boss" && this.mode === "solo" && !this.petTrial && !this.opt.noRift && Math.random() < RIFT_CHANCE) {
       this.banner = { text: "梦境裂隙出现！", sub: "限时挖宝的机会", t: 2 };
       this.vfx("arcane/portal", this.map.center.x, this.map.center.y + 8, { layer: "back", life: 3 });
       this.after(1.8, () => this.onUi("rift"));
@@ -1880,6 +1893,8 @@ export class Game {
 
   // ------------------------------------------------------------ players
   updatePlayer(p, dt) {
+    // The portal choice is final once everyone is inside. Freeze the actor during the fade.
+    if(this.leaving){p.moving=false;return;}
     if (this.host && p.input.mount) { toggleMount(this, p); p.input.mount = false; }
     p.animT += dt;
     for (const k in p.buff) if (p.buff[k] > 0) p.buff[k] -= dt;
@@ -1917,6 +1932,7 @@ export class Game {
     if (onHz && hz === "ice") spd *= 1.12;
     if (onHz && hz === "sand") spd *= 0.55; // 流沙 (遗迹沙海)
     if (onHz && hz === "bog") spd *= 0.72; // 瘴沼 (幽影森林)
+    if (!this.world && hz==="sand" && this.time%14>11) spd*=.8;
     if (this.world && p.regionSlow) spd *= p.regionSlow; // (沙暴 headwind)
     if (p.buff.breath > 0) spd *= 0.7;
     let mx = inp.mx || 0, my = inp.my || 0;
@@ -1942,9 +1958,9 @@ export class Game {
       moveCircle(this.map, p, p.ivx * dt, p.ivy * dt);
     } else {if(flying)p.ivx=p.ivy=0;moveCircle(this.map, p, mx * spd * dt, my * spd * dt, flying, flying);}
     // 气流 (云巅浮庭): a wind lane carries you along its arrow; 沙暴 / 阵风 push everyone a little (world.js sets p.push)
-    if (this.world && !remote && !(p.dashT > 0)) {
+    if ((this.world || hz==="wind") && !remote && !(p.dashT > 0)) {
       let wx = p.push ? p.push[0] : 0, wy = p.push ? p.push[1] : 0;
-      if (onHz && hz === "wind") { const [ax, ay] = windAt(this.map, p.x, p.y); (wx += ax * 75), (wy += ay * 75); }
+      if (onHz && hz === "wind") { const [ax, ay] = this.world ? windAt(this.map,p.x,p.y) : [1,0]; (wx += ax * 75), (wy += ay * 75); }
       if (wx || wy) moveCircle(this.map, p, wx * dt, wy * dt, flying, flying);
     }
     if (remote) p.moving = ml > 0.1;
@@ -2174,7 +2190,7 @@ export class Game {
           q.y += Math.sin(a) * 320 * dt;
         }
         if (bd < 16 && q.t > 0.3) {
-          const ck = best.st.coin * (this.pact.poor ? 0.5 : 1) * (this.curses.includes("greed") ? 0.65 : 1), v = Math.random() < (ck % 1) ? Math.ceil(ck) : Math.floor(ck); // 噩梦契约·贫瘠噩梦
+          const ck = best.st.coin * (this.pact.poor ? 0.5 : this.opt.changes?.coins || 1) * (this.curses.includes("greed") ? 0.65 : 1), v = Math.random() < (ck % 1) ? Math.ceil(ck) : Math.floor(ck); // 噩梦契约·贫瘠噩梦
           best.coins += v;
           this.runStats.coins += v;
           this.sound("coin", 0.05);

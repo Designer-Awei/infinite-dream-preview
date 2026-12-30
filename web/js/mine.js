@@ -63,15 +63,6 @@ function tileArt(kind, zone, v, extra) {
       base(zone.dirt);
       for (let i = 0; i < 4; i++) px(r.int(2, 20), r.int(2, 20), 2, 2, shade(zone.dirt[0], 0.7));
       break;
-    case "root":
-      base(zone.dirt);
-      g.strokeStyle = "#e8d8a0";
-      g.lineWidth = 1.5;
-      g.beginPath();
-      g.moveTo(r.int(0, 24), 0);
-      for (let y = 4; y <= 24; y += 5) g.lineTo(r.int(2, 22), y);
-      g.stroke();
-      break;
     case "stone":
       base(zone.stone);
       for (let i = 0; i < 3; i++) {
@@ -1532,8 +1523,8 @@ export class Dive {
         const i = r * MW + c, t = this.t[i], X = c * MT, Y = r * MT, v = (c * 7 + r * 13) % 4;
         if (t === T.BOULDER) g.drawImage(tileArt("bg", z, v), X, Y);
         switch (t) {
+          case T.ROOT: // shallow root blocks keep their own hardness, no idle fracture
           case T.DIRT: g.drawImage(tileArt("dirt", z, v), X, Y); break;
-          case T.ROOT: g.drawImage(tileArt("root", z, v), X, Y); break;
           case T.STONE: g.drawImage(tileArt("stone", z, v), X, Y); break;
           case T.GAS: g.drawImage(tileArt("gas", z, v), X, Y); if (radar >= 1) (g.globalAlpha = 0.55 + 0.25 * Math.sin(this.time * 4)), g.drawImage(tileArt("gasmark", z, v), X, Y), (g.globalAlpha = 1); break;
           case T.HARD: g.drawImage(tileArt("hard", z, v), X, Y); break;

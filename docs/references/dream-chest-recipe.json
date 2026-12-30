@@ -1,0 +1,67 @@
+{
+  "provider": "PixelLab",
+  "file": "web/assets/ui/dream-chest.webp",
+  "sha256": "c578cf4cb7771c0e1a58ef2d00fef61834263a619fcb2ea585c5b7feeab40d68",
+  "format": "lossless WebP",
+  "cell": [
+    144,
+    144
+  ],
+  "columns": 11,
+  "firstFrame": {
+    "job": "generate-image-v2",
+    "choice": 0,
+    "offset": [
+      24,
+      42
+    ],
+    "request": {
+      "image_size": {
+        "width": 96,
+        "height": 96
+      },
+      "description": "An original closed wooden treasure chest sprite for an exquisite pixel roguelike RPG. A compact domed lid, three warm chestnut plank boards, heavy polished honey gold bands wrapping the sides, deep navy blue metal feet, gold studs, a large luminous turquoise diamond gem centered on the gold clasp. A tiny gold crescent moon inlay on the deep indigo blue top central panel. Closed lid. Centered horizontal, front view from slightly above, very slight three-quarter view showing a sliver of right side. Entire chest visible. Bold clean dark purple pixel outlines, intentional chunky clusters, rich 5 tone shading, glossy sharp rim lights, light from upper left. Chest fills 78 percent width, sits low at the bottom with headroom for opening its lid. Transparent background, no floor, no external glow, no coins, no particles, no text, no shadow, no border, no other objects.",
+      "seed": 2612309,
+      "no_background": true
+    }
+  },
+  "animation": "animate-with-text-v3",
+  "rows": [
+    {
+      "state": "ready",
+      "first": "padded closed",
+      "last": "padded closed",
+      "request": {
+        "action": "Looping idle animation of a closed magical wooden chest. Completely stationary chest, anchored feet, lid stays fully closed. A white specular glint sweeps across the gold trim. The turquoise gem on front pulses bright cyan once and tiny star sparkles appear then vanish. Locked camera, no zoom, no movement of chest.",
+        "frame_count": 8,
+        "seed": 2612309,
+        "no_background": true,
+        "enhance_prompt": false
+      }
+    },
+    {
+      "state": "full",
+      "first": "padded closed",
+      "last": "padded closed",
+      "request": {
+        "action": "A closed overfilled magic treasure chest wiggles with excitement. The lid bounces a few pixels twice as a bright golden glow leaks through the horizontal seam of its lid. Two little gold sparkles float up and vanish. Remains closed, returns to rest. Base anchored to ground. Locked camera, no zoom.",
+        "frame_count": 8,
+        "seed": 2612309,
+        "no_background": true,
+        "enhance_prompt": false
+      }
+    },
+    {
+      "state": "open",
+      "first": "padded closed",
+      "last": "generated",
+      "request": {
+        "action": "A beautiful game loot chest opens ONCE. The solid base, feet, clasp and lower boards are anchored completely stationary to the ground. The curved wooden lid flips up and back on its rear hinge, revealing the luminous golden interior filled with gold coins and a few glistening turquoise gems. A brief burst of pixel sparkles. Final pose is OPEN with lid raised and gold visible, holds still. Locked camera. Same wooden chest, same angle, no zoom.",
+        "frame_count": 10,
+        "seed": 2612309,
+        "no_background": true,
+        "enhance_prompt": false
+      }
+    }
+  ]
+}

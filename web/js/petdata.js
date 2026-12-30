@@ -238,8 +238,8 @@ export function normalizePets(value, onTrim) {
   // rb: hatches / fusions since the last 流彩 (its chance grows with it)
   // eggs by kind (an old save's number is plain 宠物蛋) and 积攒 items
   const ev = value?.eggs, eggs = {}, items = {};
-  for (const k of EGG_KINDS) eggs[k] = clampInt(typeof ev === "number" ? (k === "base" ? ev : 0) : ev?.[k], 0, 999);
-  for (const k of Object.keys(PET_ITEMS)) items[k] = clampInt(value?.items?.[k], 0, 999);
+  for (const k of EGG_KINDS) eggs[k] = clampInt(typeof ev === "number" ? (k === "base" ? ev : 0) : ev?.[k], 0, Number.MAX_SAFE_INTEGER);
+  for (const k of Object.keys(PET_ITEMS)) items[k] = clampInt(value?.items?.[k], 0, Number.MAX_SAFE_INTEGER);
   // 孵化槽 ({ kind, t0, dur } or null) and the 图鉴 rewards already claimed
   const slots = Array.from({ length: SLOTS }, (_, i) => {
     const v = value?.slots?.[i];

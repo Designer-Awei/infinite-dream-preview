@@ -3,7 +3,11 @@ import { VIEW_H, VIEW_W, setViewW, CHARS, REWARD, ELEM, RS, setRS, MAPS, MAP_ORD
 import { loadAll, A } from "./assets.js";
 import { loadFx, FxLayer } from "./fx.js";
 import { Renderer } from "./render.js";
-import { Game } from "./game.js";
+import { advance, stage, current, capacity, used, expanded, trialReward, open, condition } from "./campaign.js";
+import { settleOnce } from "./save.js";
+import { loadRun, closeRun, cleanReceipt } from "./runsave.js";
+import { eligibleRegions } from "./world.js";
+import { Game, applyCard } from "./game.js";
 import { input, initInput, consume } from "./input.js";
 import { initAudio, playMusic, sfx, setSound, setMusic } from "./audio.js";
 import { trackExperienceTime, sessionExperience } from "./progression.js";
@@ -17,7 +21,7 @@ import * as UI from "./ui.js";
 import { showLobby, showGacha } from "./lobby.js";
 import { Net } from "./net.js";
 import { initUpdater } from "./updater.js";
-import { saveRun, clearRun, restoreRun, canCheckpoint } from "./runsave.js";
+import { saveRun, restoreRun, canCheckpoint } from "./runsave.js";
 import { grantTitle } from "./titles.js";
 import { PETS, PET_EVOLVE, MINE_EGG_CHANCE, petExperience } from "./petdata.js";
 import { grantPetXP, grantEggs, petState, findPet, addPool } from "./petsave.js";
@@ -77,15 +81,13 @@ function resize() {
 
 /** the solo mode picked in the lobby: { map, endless } (falls back to an unlocked map) */
 export function playMode() {
-  const m = load(), pm = m.playMode || {};
-  const map = MAPS[pm.map] && mapUnlocked(pm.map) ? pm.map : "grass";
-  return { map, endless: !!pm.endless && endlessUnlocked(), pact: m.pact || {}, ...(pm.world ? { world: true } : {}) };
+  const m=load(), n=current(m);
+  return {map:stage(n).map,stage:n, noRift:!open(m,"mine")||n===3&&m.story.high===2};
 }
 export function mapUnlocked(id) {
-  const need = MAPS[id] && MAPS[id].need, m = load();
-  return !need || ((m.maps || {})[need] || 0) > 0;
+  return MAP_ORDER.includes(id) && load().story.high>=MAP_ORDER.indexOf(id)*10;
 }
-export const endlessUnlocked = () => (load().stats.runs || 0) > 0;
+export const endlessUnlocked=()=>false;
 
 export const app = {
   game: null,
@@ -99,11 +101,15 @@ export const app = {
   petLiveXP() {
     const g = this.game, me = this.me;
     if (!g || !g.host || g.pvp || this.petTrial || this.ended || !me?.pet) return;
-    const uid = petState().equipped, p = uid && findPet(uid);
+    const uid = me.kit.petUid || petState().equipped, p = uid && findPet(uid);
     if (!p || p.stage >= 3 || p.id !== me.pet.id) return;
     const total = petExperience({ seconds: this.progressSession?.seconds, rooms: g.runStats.xpRooms, bosses: g.runStats.xpBosses });
     const add = total - (this.petGranted || 0);
     if (add <= 0 || p.xp + add < PET_EVOLVE[p.stage + 1].xp) return;
+    if(canCheckpoint(this)){
+      const key=g.opt.replay?"replay":"main";
+      (load().story.liveXP??={})[key]={seed:g.seed,uid,total};
+    }
     grantPetXP(uid, add);
     this.petGranted = total;
     const np = findPet(uid);
@@ -115,16 +121,28 @@ export const app = {
     this.beginLoading({ mode: "solo", pvp: false, petTrial: id, seed: (Math.random() * 1e9) | 0, players: [{id:1,cid:m.sel,name:m.name,kit:{...makeKit(m.sel),pet:{id,stage:3}}}], myId:1, opt:{map:"grass",petTrial:true} });
   },
 
-  startSolo() {
+  startSolo(pm=playMode()) {
+    const state=load();
+    if(pm.world && !open(state,"world"))return UI.toast(condition("world"));
+    if(pm.trial && (!open(state,"trial") || !MAP_ORDER.includes(pm.map) || (MAP_ORDER.indexOf(pm.map)+1)*10>state.story.high || !pactLevel(pm.pact)))return UI.toast("需通关该场景并选择契约");
+    if(pm.stage) {
+      if(pm.stage>current(state) || pm.stage<1 || !Number.isInteger(pm.stage))return;
+      pm={stage:pm.stage,replay:pm.stage<=state.story.high,map:stage(pm.stage).map,noRift:!open(state,"mine")||pm.stage===3&&state.story.high===2};
+      if(!pm.replay) {
+        if(used(state.story.keep)>capacity(state))return import("./storyui.js").then(U=>U.showBuild(()=>this.startSolo(pm)));
+        state.story.pending=false;
+      }
+    }
+
     const m = load();
     this.net = null;
     if (!m.tutorialSeen) {
       m.tutorialSeen = true;
       save();
       UI.clear(); // drop the lobby (and its white launch wipe) so the tutorial is visible
-      return UI.showTutorial(() => this.startSolo());
+      return UI.showTutorial(() => this.startSolo(pm));
     }
-    const pm = playMode();
+    save();
     this.beginLoading({ mode: "solo", pvp: false, seed: (Math.random() * 1e9) | 0, players: [{ id: 1, cid: m.sel, name: m.name, kit: makeKit(m.sel) }], myId: 1, opt: pm });
   },
   /** two sliding doors shut over the screen (if they aren't shut already); resolves once closed */
@@ -193,7 +211,8 @@ export const app = {
       },520);
       setTimeout(() => {
         d.remove();
-        if(entry && this.enteringWorld===entry){ this.worldWarmup=null;this.enteringWorld=null;this.hudT=0;this.ft=16;this.lastNow=performance.now(); }
+        if(entry && this.enteringWorld===entry){ this.worldWarmup=null;this.enteringWorld=null;this.hudT=0;this.ft=16;this.lastNow=performance.now();
+          if(this.focusRegion!=null)import("./worldui.js").then(U=>U.showWorldMap(this.game,this.me,this)); }
       }, 1200);
     }
   },
@@ -228,30 +247,43 @@ export const app = {
     playMusic(cfg.pvp ? "boss" : "battle");
     renderer.follow(g, this.me, 0, true);
     // equipped SSR talents of every player (host / solo simulates them)
+    if (!cfg.resume && g.stage && !g.opt.replay) {
+      for(const [id,n] of Object.entries(expanded(load().story.keep,this.me.cid)))
+        for(let i=0;i<n;i++) applyCard(g,this.me,id);
+    }
     if (cfg.mode !== "client" && !cfg.resume) g.applyLoadouts();
+    if(!cfg.resume && g.stage)saveRun(this);
+    if(cfg.resume?.offers) this.onGameUi("cards",this.me.id);
+    if(cfg.resume?.victory)g.victory();
     // 每日梦境: the day's 梦境祝福
     if (cfg.opt?.daily && cfg.mode !== "client" && !cfg.resume) applyBlessing(g, dailyOf(cfg.opt.daily).blessing);
   },
   /** 每日梦境: today's fixed run — its girl (locked or not), map, seed, two 噩梦契约 terms */
   startDaily() {
+    if(!open(load(),"daily"))return UI.toast(condition("daily"));
     const m = load(), dd = dailyOf();
     this.net = null;
-    this.beginLoading({ mode: "solo", pvp: false, seed: dd.seed, players: [{ id: 1, cid: dd.cid, name: m.name, kit: makeKit(dd.cid) }], myId: 1, opt: { map: dd.map, endless: false, pact: dd.pact, daily: dd.key } });
+    this.beginLoading({ mode: "solo", pvp: false, seed: dd.seed, players: [{ id: 1, cid: dd.cid, name: m.name, kit: makeKit(dd.cid) }], myId: 1, opt: { map: dd.map, endless: false, changes: dd.changes, daily: dd.key } });
   },
   /** 冒险续玩: rebuild the saved solo run and drop the player at the start of its room */
   resumeRun(d) {
+    const active=loadRun(!!d.cfg.opt?.replay);
+    if(!active || d.cfg.seed!==active.cfg.seed || d.at!==active.at)return this.toLobby();
     try {
       this.begin({ ...d.cfg, resume: d });
     } catch (e) {
       console.error(e);
-      clearRun();
-      UI.toast("存档的冒险无法继续，已清除");
+      UI.toast("冒险恢复失败，已保留存档");
       this.toLobby();
     }
   },
   onGameUi(kind, pid) {
     const g = this.game;
     if (!g) return;
+    if(kind==="discover"){
+      if(!load().codex?.[pid]?.seen)recordCodex({[pid]:1});
+      return;
+    }
     if (kind === "cards") {
       if (pid !== this.me.id) return;
       const ids = g.cardOffers[pid];
@@ -272,6 +304,7 @@ export const app = {
     else if (kind === "win") this.endRun(true);
     else if (kind === "pvpwin") this.endPvp();
     else if (kind === "transition") fade();
+    else if(kind==="wonRoom") saveRun(this,true);
     else if (kind === "rift") this.offerRift();
     else if (kind === "event") {
       this.paused = true;
@@ -288,21 +321,23 @@ export const app = {
         openChest: () => (this.game === g ? g.openCurseChest(me.id) : null),
         settleSlot: () => this.game === g && g.settleSlot(me.id),
         // 奇遇商人: what the account holds, and a purchase paid from it (金铲 / 晶石), goods straight into the account
-        wallet: () => ({ au: mineState().shovels.au || 0, gem: load().tokens || 0 }),
+        wallet: () => ({ eggs:open(load(),"eggs"), au: mineState().shovels.au || 0, gem: load().tokens || 0 }),
         bought: () => (this.game === g && g.npc?.bought) || [],
         buy: (good) => {
           if (this.game !== g) return { ok: false, reason: "" };
           const chk = g.merchantCheck(good.id);
           if (!chk.ok) return chk;
           const m = load(), ms = mineState();
+          if(good.egg && !open(m,"eggs"))return {ok:false,reason:condition("eggs")};
           if (good.cost.au && (ms.shovels.au || 0) < good.cost.au) return { ok: false, reason: "金铲不够" };
           if (good.cost.gem && (m.tokens || 0) < good.cost.gem) return { ok: false, reason: "晶石不够" };
           if (good.cost.au) ms.shovels.au -= good.cost.au;
           if (good.cost.gem) m.tokens -= good.cost.gem;
           if (good.card) ms.cards = (ms.cards || 0) + good.card;
-          save();
-          if (good.egg) grantEggs(1, good.egg);
           g.merchantBought(me.id, good.id);
+          if(canCheckpoint(this))(m.story.purchases??={})[g.opt.replay?"replay":"main"]={key:g.seed+"-"+g.roomIdx,ids:g.npc.bought.slice()};
+          if(good.egg)grantEggs(1,good.egg,"奇遇商人");
+          save();
           return { ok: true };
         },
         close: () => {
@@ -331,26 +366,56 @@ export const app = {
       else if (!g.pvp) playMusic("battle");
     }
   },
-  endRun(win) {
+  endRun(win,abandon=false) {
     if (this.ended) return;
     this.ended = true;
-    clearRun();
     if (this.petTrial) {
       const id = this.petTrial, rs = this.game.runStats;
       UI.showResult({title:"宠物试炼结束",sub:`${PETS[id].name} · 试用收益不保存`,rows:[["清理房间",rs.rooms],["击败敌人",rs.kills],["造成伤害",Math.round(rs.dmg)]],extras:[["宠物试用","未消耗货币，不保存收益"]],tokens:0,win,cid:this.me.cid},()=>this.startPetTrial(id),()=>this.toLobby());
       return;
     }
+    const g=this.game, o=g.opt;
+    let result;
+    try {
+      result=settleOnce(()=>this.settleRun(win,abandon));
+    } catch(err) {
+      console.error(err);
+      this.ended=false;
+      return UI.showMsg("结算未保存","请确认本机有可用存储空间。","重试",()=>this.endRun(win,abandon));
+    }
+    cleanReceipt();
+    const retry=loadRun(o.replay);
+    const last=win && !o.replay && [10,70].includes(o.stage);
+    const again=this.net||last ? null : o.daily ? ()=>this.startDaily() :
+      o.trial ? ()=>this.startSolo(o) : o.stage && (!win||o.replay) ? ()=>this.startSolo({stage:o.stage}) :
+      ()=>this.startSolo();
+    if(o.stage) {
+      result.again=win ? o.replay?"再次回刷":"继续" : "整关重打";
+      if(!win && retry?.retry && retry.cfg.seed===g.seed)result.retry=()=>this.resumeRun(retry);
+      if(win&&!o.replay)result.adjust=()=>import("./storyui.js").then(U=>U.showBuild());
+    }
+    UI.showResult(result,again,()=>this.toLobby());
+  },
+  settleRun(win,abandon) {
     const g = this.game, m = load(), rs = g.runStats;
     const o = g.opt, endless = g.endless, md = g.mapDef;
     m.maps = m.maps || {};
-    const first = win && !endless && !o.daily && !m.maps[o.map]; // (每日梦境 doesn't count toward map progress)
-    const mul = endless ? 1 : md.reward || 1;
+    const story=m.story;
+    const first=win && o.stage===story.high+1 && !o.replay;
+    if(o.stage){
+      const h=story.history[o.stage]??={wins:0,losses:0,retries:0};
+      if(win)h.wins++;else h.losses++;
+      if(rs.paidRooms)h.retries++;
+      if(first)h.first=Date.now();
+    }
+    if(g.mode==="solo" && !o.trial && (!o.daily || this.cfg.resume))closeRun(g,!abandon && !win && !!o.stage && g.roomIdx===6);
+    const mul = endless || o.daily ? 1 : md.reward || 1;
     const riftBonus = (rs.riftDeclines || 0) * REWARD.riftSkip;
     // 双首领 pays its boss reward twice
     // 噩梦契约: +8% 晶石 a level on the run's own earnings
     const plv = g.opt.daily ? 0 : pactLevel(g.pact), pmul = 1 + 0.08 * plv; // (每日梦境's fixed terms pay no 契约 bonus)
-    const tokens = Math.round((rs.rooms * REWARD.room + rs.kills * REWARD.kill + rs.elites * REWARD.elite + (rs.boss ? REWARD.boss : 0) + (rs.twinBosses || 0) * REWARD.boss) * mul * pmul) + (first ? REWARD.firstBoss : 0) + riftBonus;
-    if (win && !endless && !o.daily) m.maps[o.map] = (m.maps[o.map] || 0) + 1;
+    const tokens = Math.round((Math.max(0,rs.rooms-(rs.paidRooms||0)) * REWARD.room + rs.kills * REWARD.kill + rs.elites * REWARD.elite + (rs.boss ? REWARD.boss : 0) + (rs.twinBosses || 0) * REWARD.boss) * mul * pmul) + (first ? REWARD.firstBoss : 0) + riftBonus;
+    if (win && !endless && !o.daily && !o.trial) m.maps[o.map] = (m.maps[o.map] || 0) + 1;
     const prevBest = m.stats.endlessBest || 0;
     if (endless) m.stats.endlessBest = Math.max(prevBest, rs.rooms);
     m.tokens += tokens;
@@ -360,11 +425,14 @@ export const app = {
     m.stats.runs++;
     if (!endless) m.stats.best = Math.max(m.stats.best, rs.rooms);
     if (rs.boss) m.stats.bossKills++;
+    m.stats.eyeKills=(m.stats.eyeKills||0)+(g.killedTypes.boss_eye||0);
     save();
     const unl = checkUnlocks();
     // 梦境矿场 shovels: a boss always drops one; a decent run sometimes gives a copper one
-    const drops = rs.shovels?.length ? [...rs.shovels] : [rs.shovel || rollShovel(rs)].filter(Boolean);
-    for (const drop of drops) mineState().shovels[drop]++;
+    const drops = rs.paidRooms && !win ? [] : rs.shovels?.length ? [...rs.shovels] : [rs.shovel || rollShovel(rs)].filter(Boolean);
+    const stock=open(m,"mine") ? mineState().shovels : story.shovels;
+    for(const drop of drops)stock[drop]=(stock[drop]||0)+1;
+    const delivered=first && o.stage===3 && !story.legacy ? Object.entries(stock).flatMap(([k,n])=>Array(n).fill(k)) : drops;
     if (drops.length) save();
     sfx(win ? "win" : "lose");
     const rows = [[endless ? "到达层数" : "清理房间", endless ? rs.rooms + "" : rs.rooms + " / 7"], ["击败敌人", rs.kills], ["精英", rs.elites], ["元素反应", rs.reactions], ["造成伤害", Math.round(rs.dmg)], ["承受伤害", rs.hurt || 0], ["技能卡", Object.keys(this.me.cards).length]];
@@ -372,49 +440,50 @@ export const app = {
     const extras = [];
     const petTotal = petExperience({seconds:this.progressSession?.seconds,rooms:rs.xpRooms,bosses:rs.xpBosses});
     // the rest of the run's pet xp goes to the carried pet; what a full (or maxed-out) pet can't take fills the 经验池
-    const petLeft = this.me.pet ? Math.max(0, petTotal - (this.petGranted || 0)) : 0, petAdd = petLeft && grantPetXP(petState().equipped || this.me.pet.id, petLeft);
-    const petXP = this.me.pet && (this.petGranted || 0) + petAdd, petOver = this.me.pet && findPet(petState().equipped) ? petLeft - petAdd : 0;
+    const petLeft = this.me.pet ? Math.max(0, petTotal - (this.petGranted || 0)) : 0, petAdd = petLeft && grantPetXP(this.me.kit.petUid || petState().equipped || this.me.pet.id, petLeft);
+    const petXP = this.me.pet && (this.petGranted || 0) + petAdd, petOver = this.me.pet && findPet(this.me.kit.petUid||petState().equipped) ? petLeft - petAdd : 0;
     if (petXP) extras.push(["宠物经验",`${PETS[this.me.pet.id].name} +${petXP}`]);
     if (petOver > 0 && addPool(petOver)) extras.push(["经验池", `+${petOver}（宠物经验溢出）`]);
     // 宠物蛋：每击败一个首领 1 颗（一局最多 3 颗），在宠物仓库孵化
     // 双首领 counts as two bosses and lifts the cap by one; a declined 梦境裂隙 sometimes leaves one more
-    const eggs = grantEggs(Math.min(3 + (rs.twinBosses || 0), rs.xpBosses || 0) + (rs.riftEggs || 0));
+    const natural = open(m,"eggs") && (story.legacy || story.high>=5 || Math.random()<.25)
+      ? Math.min(3 + (rs.twinBosses || 0), rs.xpBosses || 0) : 0;
+    const eggs = open(m,"eggs") && grantEggs(natural + (rs.riftEggs || 0));
     if (eggs) extras.push(["宠物蛋", `+${eggs}（宠物仓库孵化）`]);
     if (rs.perfect) extras.push(["完美闪避", `${rs.perfect} 次`]);
     // 每日梦境: check-in, the streak day's reward, a first clear's bonus
-    if (o.daily) extras.push(...finishDaily(o.daily, win, rs.rooms));
+    if(first && o.stage===10)story.arenaSeed=g.seed+g.roomIdx*1013;
+    if (first)extras.push(...advance(m,o.stage,this.me.cards,mineState(),eligibleRegions()));
+    if (o.daily && !abandon) extras.push(...finishDaily(o.daily, win, rs.rooms));
     if (rs.twinBosses) extras.push(["双首领", `${rs.twinBosses} 次 · 首领奖励翻倍`]);
-    if (plv) {
-      // a clear (a won chapter, or ten endless floors) records the level per map and pays new milestones once
-      const cleared = endless ? rs.rooms >= 10 : win, key = endless ? "endless" : o.map;
-      m.pactBest = m.pactBest || {};
-      m.pactClaim = m.pactClaim || [];
-      let note = `等级 ${plv} · 晶石 ×${pmul.toFixed(2)}`;
-      if (cleared) {
-        if (plv > (m.pactBest[key] || 0)) (m.pactBest[key] = plv), (note += " · 新纪录");
-        for (const ms of PACT_MILESTONES) if (plv >= ms.lv && !m.pactClaim.includes(ms.lv)) {
-          m.pactClaim.push(ms.lv);
-          if (ms.gems) m.tokens += ms.gems;
-          if (ms.cards) { const ms2 = mineState(); ms2.cards = (ms2.cards || 0) + ms.cards; }
-          if (ms.title) grantTitle("nightmare");
-          save();
-          for (const [kind, n] of ms.eggs || []) grantEggs(n, kind);
-          extras.push(["契约里程碑", `噩梦 ${ms.lv} · ${ms.name}`]);
+    if(plv) {
+      if(win && o.trial)extras.push(...trialReward(m,o.map,plv));
+      else if(!o.trial && (endless ? rs.rooms>=10 : win)){
+        // Legacy suspended run, only the old global track can pay it.
+        const key=endless?"endless":o.map;
+        m.pactBest[key]=Math.max(plv,m.pactBest[key]||0);
+        if(!endless)extras.push(...trialReward(m,key,plv));
+        else for(const r of PACT_MILESTONES)if(r.lv<=plv && !(m.pactClaim||[]).includes(r.lv)){
+          (m.pactClaim??=[]).push(r.lv); story.credit.push(r.lv);
+          m.tokens+=r.gems||0; mineState().cards+=r.cards||0;
+          for(const [k,n] of r.eggs||[])grantEggs(n,k,"旧版无尽");
+          if(r.title)grantTitle("nightmare");
+          extras.push(["旧版无尽",r.name]);
         }
       }
-      save();
-      extras.push(["噩梦契约", note]);
+      extras.push(["噩梦试炼", "等级 "+plv+" · 晶石 ×"+pmul.toFixed(2)]);
     }
     if (xp.gained) extras.push([xp.after.level > xp.before.level ? "角色升级" : "角色经验", `+${xp.gained} · Lv.${xp.after.level}`]);
-    if (first) extras.push([`首通 ${md.name}`, "+" + REWARD.firstBoss + '<i class="cur gem"></i>']);
-    if (first) {
+    if (first) extras.push([`首通第 ${o.stage} 关`, "+" + REWARD.firstBoss + '<i class="cur gem"></i>']);
+    if(first && o.stage===1)extras.push(["跨关构筑","点「调整构筑」选卡带到下一关"]);
+    if (first && o.stage%10===0) {
       const nx = MAP_ORDER.find((id) => MAPS[id].need === o.map);
       if (nx) extras.push(["🔓 新地图", MAPS[nx].name]);
     }
     if (endless && rs.rooms > prevBest) extras.push(["无尽新纪录", rs.rooms + " 层"]);
     if (!endless && mul > 1) extras.push(["地图加成", "×" + mul]);
     if (unl.length) extras.push(["🔓 新角色解锁", unl.map((id) => CHARS[id].short).join("、")]);
-    if (drops.length) extras.push(["梦境矿场", Object.keys(SHOVELS).filter(k => drops.includes(k)).map(k => `${SHOVELS[k].name}×${drops.filter(d => d === k).length}`).join("、")]);
+    if (delivered.length) extras.push([open(m,"mine")?"梦境矿场":"铲子暂存", Object.keys(SHOVELS).filter(k => delivered.includes(k)).map(k => `${SHOVELS[k].name}×${delivered.filter(d => d === k).length}`).join("、")]);
     // 诅咒宝箱: 淬灵露 found this run go into the 宠物仓库
     if (rs.eventItems) {
       const ps = petState(); // (one read: petState() re-normalizes the save object each call)
@@ -444,10 +513,9 @@ export const app = {
       this.riftLoot = null;
     }
     const title = endless ? `无尽回廊 · 第 ${rs.rooms} 层` : win ? "通关！幻觉已破除" : "倒下了…";
-    const sub = (o.daily ? "每日梦境 · " : "") + (endless ? (rs.rooms > prevBest ? "刷新了最佳纪录！" : `最佳纪录 ${Math.max(prevBest, rs.rooms)} 层`) : win ? `${CHARS[this.me.cid].name} 击败了${md.name}的幻觉之眼` : "再接再厉，构筑会更强！");
-    UI.showResult({ title, sub, rows, extras, tokens, win: win || (endless && rs.rooms > prevBest), cid: this.me.cid },
-      this.net ? null : o.daily ? () => this.startDaily() : () => this.startSolo(),
-      () => this.toLobby());
+    const sub=(o.stage ? (o.replay?"回刷":"主线")+"第 "+o.stage+" 关 · " : o.daily?"每日梦境 · ":o.trial?"噩梦试炼 · ":"")+
+      (win ? "击败"+(g.stage?.name || ENEMIES[g.room?.boss]?.name || md.name) : "本局收获已保留");
+    return {title,sub,rows,extras,tokens,win:win||(endless&&rs.rooms>prevBest),cid:this.me.cid};
   },
   /** 梦境大陆: leaving (pause → 离开大陆). The world's progress is already saved; the visit pays its kills, elites and
    *  a quarter of the gold carried, plus character and pet xp for the time spent (gold chests paid on the spot) */
@@ -456,6 +524,7 @@ export const app = {
     this.ended = true;
     const g = this.game, m = load(), rs = g.runStats, ws = g.ws;
     worldSaveNow(g);
+    checkUnlocks();
     const gold = Math.floor((this.me.coins || 0) / 4), tokens = rs.kills * REWARD.kill + rs.elites * REWARD.elite + gold;
     m.tokens += tokens;
     m.stats.kills += rs.kills;
@@ -468,13 +537,13 @@ export const app = {
     const xp = grantCharacterXP(this.me.cid, sessionExperience({ seconds: this.progressSession?.seconds, rooms: 0, bosses: 0, win: false }));
     if (xp.gained) extras.push([xp.after.level > xp.before.level ? "角色升级" : "角色经验", `+${xp.gained} · Lv.${xp.after.level}`]);
     const petTotal = petExperience({ seconds: this.progressSession?.seconds, rooms: 0, bosses: 0 });
-    const petLeft = this.me.pet ? Math.max(0, petTotal - (this.petGranted || 0)) : 0, petAdd = petLeft && grantPetXP(petState().equipped || this.me.pet.id, petLeft);
+    const petLeft = this.me.pet ? Math.max(0, petTotal - (this.petGranted || 0)) : 0, petAdd = petLeft && grantPetXP(this.me.kit.petUid || petState().equipped || this.me.pet.id, petLeft);
     if (petAdd) extras.push(["宠物经验", `${PETS[this.me.pet.id].name} +${(this.petGranted || 0) + petAdd}`]);
     const met = recordCodex(g.seen, g.killedTypes);
     if (met.length) extras.push(["📖 怪物图鉴", `新收录 ${met.length} 种`]);
     sfx("win");
     const rows = [["击败敌人", rs.kills], ["区域首领", ws.bossesNow], ["本次宝箱", ws.chestsNow], ["已开宝箱", `${ws.opened.size} / ${g.map.chests.length}`], ["造成伤害", Math.round(rs.dmg)], ["技能卡", Object.keys(this.me.cards).length]];
-    UI.showResult({ title: "离开梦境大陆", sub: `探索度 ${explored(ws.fog)}% · 下次从这里继续`, rows, extras, tokens: tokens + ws.gems, win: true, cid: this.me.cid }, () => this.startSolo(), () => this.toLobby());
+    UI.showResult({ title: "离开梦境大陆", sub: `探索度 ${explored(ws.fog)}% · 下次从这里继续`, rows, extras, tokens: tokens + ws.gems, win: true, cid: this.me.cid }, () => this.startSolo({world:true,map:"grass"}), () => this.toLobby());
   },
   endPvp() {
     if (this.ended) return;
@@ -491,6 +560,7 @@ export const app = {
   },
   // ---------------------------------------------------------- 梦境矿场
   startDive({ shovel }) {
+    if(!open(load(),"mine"))return UI.toast(condition("mine"));
     restoreBossQuality(); leaveWorldQuality();
     const m = load(), ms = mineState();
     if (!ms.shovels[shovel]) return;
@@ -577,7 +647,7 @@ export const app = {
     save();
     res.questsDone = progressQuests(res).map(questText);
     // 矿场掉蛋：a safe extraction with something dug or fought finds a 宠物蛋 now and then
-    res.petEgg = res.how === "extract" && (res.dug > 0 || res.kills > 0) && Math.random() < MINE_EGG_CHANCE ? grantEggs(1) : 0;
+    res.petEgg = res.how === "extract" && (res.dug > 0 || res.kills > 0) && Math.random() < MINE_EGG_CHANCE ? grantEggs(1,"base","矿场") : 0;
     res.codexNew = recordCodex(res.seenTypes, res.killTypes);
     this.dive = null;
     MUI.hideMineHud();
@@ -631,8 +701,9 @@ export const app = {
         this.pauseMd = null;
         if (this.net) return this.toLobby();
         if (this.game.world) return this.endWorld(); // 梦境大陆: leave with the visit's rewards, progress kept
+        if(this.game.stage && this.game.runStats.boss)return this.game.victory();
         this.game.phase = "over";
-        this.endRun(false);
+        this.endRun(false,true);
       },
       ...(this.game.world ? { quitLabel: "离开大陆", quitClass: "blue" } : {}),
     });

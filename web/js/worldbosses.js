@@ -15,7 +15,7 @@ const phaseOf = (e) => {
   return f > 0.66 ? 1 : f > 0.33 ? 2 : 3;
 };
 function newPhase(g, e, lines, col, adds) {
-  const ph = phaseOf(e);
+  const ph = Math.min(g.stage?.phases??3,phaseOf(e));
   if (e.phase === ph) return ph;
   const first = e.phase == null;
   e.phase = ph;

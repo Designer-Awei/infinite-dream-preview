@@ -22,8 +22,10 @@ import { checkTitles, titleState, titleHTML, TITLE_ORDER, TITLES, TITLE_RARITY, 
 import { showTitles, announceTitles } from "./titleui.js";
 import { showDaily } from "./dailyui.js";
 import { dailyOf, checkedToday, streakNow } from "./daily.js";
-import { btn, toast, clear, showNet, showHelp, showUnlock, uiRoot } from "./ui.js";
-import { app, playMode, mapUnlocked, endlessUnlocked } from "./main.js";
+import { showMsg, btn, toast, clear, showNet, showHelp, showUnlock, uiRoot } from "./ui.js";
+import { open as available, condition, current, stage, used } from "./campaign.js";
+import { mountChest, launchStage, showScene, showBuild } from "./storyui.js";
+import { app, playMode, mapUnlocked } from "./main.js";
 import { worldPreview, worldExplored } from "./world.js";
 import { showPets } from "./petui.js";
 import { drawEgg } from "./petwh.js";
@@ -90,11 +92,11 @@ function islandCanvas(elemColor) {
     g.fillRect(x, y, 1, 2);
     if (i % 4 === 0) g.fillRect(x - 1, y + 1, 3, 1);
   }
-  // props: bushes and a crate on the rim
+  // Bushes sit behind the separate chest sprite.
   g.drawImage(lobbyShrub(0, 1), 8, top - 30);
   g.drawImage(lobbyShrub(0, 3), 26, top - 22);
   g.drawImage(lobbyShrub(0, 2), W - 48, top - 28);
-  g.drawImage(crateSprite("crate"), W - 70, top - 16);
+
   return c;
 }
 
@@ -108,10 +110,13 @@ export function showLobby() {
   if (!m.chars.includes(m.sel)) m.sel = m.chars[0];
   const s = el("div", "screen lobby lb" + (entered ? " quick" : ""));
   entered = true;
+  s.map=playMode().map;
+  s.tab="adv";
+  s.trial=false;
   const pulls = Math.floor(m.tokens / GACHA.cost1);
   s.innerHTML = `<div class="sparkles"></div><div class="lb-glow"></div>
   <div class="topbar">
-    <div class="logo outline">无限梦境<span>INFINITE DREAM</span></div>
+    <div class="lb-brand"><div class="logo outline">无限梦境<span>INFINITE DREAM</span></div><button class="ttl-entry" title="称号"></button></div>
     <div class="spacer"></div>
     <button class="pill o1 name-pill" title="点击改名"><span>👤</span><span class="pname"></span></button>
     <button class="pill o1 curpill" data-cur="gem"><i class="cur gem"></i><span class="tok">${m.tokens}</span></button>
@@ -120,7 +125,6 @@ export function showLobby() {
     <button class="btn gray small fs-btn" title="全屏">⛶</button>
     <button class="btn gray small set-btn" title="设置"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.97 10.09 L22.90 10.54 L22.90 13.46 L19.97 13.91 L18.99 16.28 L20.74 18.67 L18.67 20.74 L16.28 18.99 L13.91 19.97 L13.46 22.90 L10.54 22.90 L10.09 19.97 L7.72 18.99 L5.33 20.74 L3.26 18.67 L5.01 16.28 L4.03 13.91 L1.10 13.46 L1.10 10.54 L4.03 10.09 L5.01 7.72 L3.26 5.33 L5.33 3.26 L7.72 5.01 L10.09 4.03 L10.54 1.10 L13.46 1.10 L13.91 4.03 L16.28 5.01 L18.67 3.26 L20.74 5.33 L18.99 7.72Z M15.6 12 A3.6 3.6 0 1 0 8.4 12 A3.6 3.6 0 1 0 15.6 12Z"/></svg></button>
   </div>
-  <button class="ttl-entry" title="称号"></button>
   <div class="lb-left"><div class="lb-info"></div><div class="lb-roster"></div></div>
   <div class="lb-center"><div class="lb-rays"></div><div class="lb-motes">${Array.from({ length: 14 }, (_, i) => `<i style="left:${8 + ((i * 37) % 84)}%;animation-delay:${(i * 0.53) % 4}s;animation-duration:${3 + (i % 4) * 0.7}s"></i>`).join("")}</div><div class="lb-island"></div><div class="lb-hero"><img alt=""></div><div class="lb-name outline"></div></div>
   <div class="lb-right">
@@ -135,19 +139,20 @@ export function showLobby() {
   const te = q(".ttl-entry", s);
   const drawTtl = () => {
     const t = titleState(), n = Object.keys(t.own).filter((id) => TITLES[id]).length;
+    q(".lb-island",s).classList.toggle("eternal",t.eq==="eternal");
     te.innerHTML = t.eq ? titleHTML(t.eq) : `<span class="ttl t-c te-none"><i class="tt-sh"></i><b>称号 ${n}/${TITLE_ORDER.length}</b></span>`;
     te.classList.toggle("winged", !!te.querySelector(".hex"));
   };
   te.onclick = () => (sfx("click"), showTitles("adv", drawTtl));
-  const freshTitles = checkTitles();
+  const freshTitles = m.story.pending || m.story.cinema ? [] : checkTitles();
   drawTtl();
-  if (freshTitles.length) setTimeout(() => s.isConnected && announceTitles(freshTitles, drawTtl), 700);
+  if (freshTitles.length && !m.story.cinema && !m.story.pending) setTimeout(() => s.isConnected && announceTitles(freshTitles, drawTtl), 700);
   q(".name-pill", s).onclick = () => (sfx("click"), showRename(s));
   q(".set-btn", s).onclick = () => (sfx("click"), showSettings());
   // the partner entry (宠物仓库): the carried pet (with its 异色), else the most grown one; an egg when there are only eggs
   const pets=petState(),pet=pets.list.find((p)=>p.uid===pets.equipped)||pets.list[0];
   const eggs=eggCount(pets)+pets.slots.filter(Boolean).length,eggKind=['hur','ur','base'].find((k)=>pets.eggs[k]>0)||'base';
-  if(pet||eggs){
+  if(available(m,"pets")){
     const entry=el('button','lb-pet pet-entry','<span class="lb-pet-preview"></span>');
     entry.title='宠物仓库';entry.setAttribute('aria-label','宠物仓库');q('.lb-right',s).appendChild(entry);
     if(pet)setPetPreview(petPreview(entry.querySelector('span'),pet.id,pet.stage,'lobby',true,false,true),{skin:pet.skin});
@@ -176,12 +181,17 @@ export function showLobby() {
   const tile = (icon, label, cls, fn, badge, sub = "") => {
     const t = el("button", "lb-tile " + cls, `<span class="ti">${icon}</span><span class="tt"><span class="tl outline">${label}</span>${sub ? `<small class="o1">${sub}</small>` : ""}</span>${badge ? `<i class="badge o1">${badge}</i>` : ""}`);
     t.onclick = () => (sfx("click"), fn());
+    const key=cls.slice(2);
+    if(key!=="net"&&!available(m,key)) {
+      t.classList.add("gated");t.querySelector(".badge")?.remove();
+      t.onclick=()=>toast(condition(key));
+    }
     tiles.appendChild(t);
   };
   tile("🎰", "扭蛋机", "t-gacha", () => showGacha(), pulls > 0 && !gachaDone() ? Math.min(99, pulls) : "", "抽天赋卡");
   const msh = mineState(), shovels = msh.shovels.cu + msh.shovels.ag + msh.shovels.au + (msh.freePend || 0);
   tile('<img src="assets/ui/mine-pick.png" alt="">', "梦境矿场", "t-mine", () => import("./mineui.js").then((M) => M.showMineHub()), shovels || "", "搜 · 打 · 撤");
-  if (claimable()) q(".t-mine", s).insertAdjacentHTML("beforeend", `<i class="rdot" title="有可领取的每日委托"></i>`);
+  if (available(m,"mine") && claimable()) q(".t-mine", s).insertAdjacentHTML("beforeend", `<i class="rdot" title="有可领取的每日委托"></i>`);
   tile("👥", "联机模式", "t-net", () => showNet());
   q(".help-btn", s).onclick = () => (sfx("click"), showHelp());
   q(".codex-btn", s).onclick = () => (sfx("click"), import("./codex.js").then((C) => C.showCodex()));
@@ -189,24 +199,29 @@ export function showLobby() {
   // 冒险续玩: an unfinished solo run turns the button into 继续冒险 (asks 继续 / 放弃 first)
   const saved = loadRun();
   const pb = btn(`<span class="pt">${saved ? "继续冒险" : "开始冒险"}</span>`, "big play-btn" + (saved ? " resume" : ""), () => {
-    if (loadRun()) return offerResume(app, () => updatePlay(s));
-    // 每日梦境 selected: its panel first (today's girl, terms, calendar), 开始挑战 there launches
-    if (load().playMode?.daily) return showDaily(() => (s.classList.add("launch"), app.closeDoors().then(() => app.startDaily())), mapPreview);
-    // launch: the hero leaps off the island while two doors slide shut, then the run starts behind them
-    s.classList.add("launch");
-    app.closeDoors().then(() => app.startSolo());
+    if(s.tab==="daily")return showDaily(()=>app.startDaily(),mapPreview);
+    if(s.tab==="world")return app.startSolo({world:true,map:"grass"});
+    if(s.trial)return app.startSolo({map:s.map,trial:true,pact:m.pact});
+    if(saved&&!saved.cfg.opt?.stage)return offerResume(app);
+    if(s.map!==playMode().map || m.story.high===70)return showScene(app,s.map);
+    launchStage(app,current(m));
   });
   // 噩梦契约 chip beside the play button: shows the level, opens the terms
   const prow = el("div", "lb-playrow");
   const plv = pactLevel(m.pact || {});
   const pk = el("button", "pact-chip" + (plv ? " on" : ""), `<span class="pc-t outline">噩梦</span><span class="pc-n outline">${plv}</span>`);
-  // (大陆 / 每日 have a fixed difficulty: there the chip is their 玩法说明 instead — updatePlay swaps its face)
+  // The world and daily tabs reuse this slot for their own help.
   pk.onclick = () => {
     sfx("click");
-    const pm = load().playMode || {};
-    if (pm.world) return import("./worldui.js").then((M) => M.showWorldHelp(app));
-    if (pm.daily) return import("./dailyui.js").then((M) => M.showDailyHelp(app));
-    import("./pactui.js").then((P) => P.showPacts(() => updatePlay(s)));
+    if (s.tab==="world")return import("./worldui.js").then(M=>M.showWorldHelp(app));
+    if (s.tab==="daily")return import("./dailyui.js").then(M=>M.showDailyHelp(app));
+    const last=Math.floor(m.story.high/10)-1;
+    if(last<0)return;
+    const id=MAP_ORDER[Math.min(last,MAP_ORDER.indexOf(s.map))];
+    import("./pactui.js").then(P=>P.showPacts(id,s.trial,active=>{
+      s.trial=active;s.map=active?id:playMode().map;
+      renderModes(s);updatePlay(s);
+    }));
   };
   prow.append(pk, pb);
   play.appendChild(prow);
@@ -218,13 +233,13 @@ export function showLobby() {
     const ps = petState(), space = warehouseSpace(ps), ready = Math.min(space.free,readySlots(ps)), stock = eggCount(ps), free = ps.slots.some((x) => !x);
     const msg = ready ? `${ready} 颗蛋可以开蛋了` : stock && free ? `${stock} 颗宠物蛋待孵化` : "";
     const slides = [];
-    if (!checkedToday()) {
+    if (available(m,"daily") && !checkedToday()) {
       const dd = dailyOf(), sk = streakNow();
       slides.push({ daily: true, dur: 12000, cls: "daily-note", title: "每日梦境",
         html: `<img class="g-cal" src="assets/ui/daily.png" alt=""><div class="g-tx"><b>每日梦境未打卡</b><span class="g-sub">${CHARS[dd.cid].short} · ${MAPS[dd.map].name}${sk ? ` · 已连续 ${sk} 天` : ""}</span></div><small class="g-go"><span class="g-gl">去挑战 </span>▶</small>`,
         click: () => (sfx("click"), s._modeGo && s._modeGo("daily")) });
     }
-    if (msg) {
+    if (msg && available(m,"pets")) {
       const readyKind = ps.slots.find((x) => x && x.t0 + x.dur <= Date.now())?.kind;
       slides.push({ egg: [ready ? 1 : 0, readyKind || ["hur", "ur", "base"].find((k) => ps.eggs[k] > 0) || "base"], cls: "egg-note", title: "宠物仓库",
         html: `<div class="g-tx"><b>${msg}</b></div><small class="g-go">去仓库 ▶</small>`, click: () => (sfx("click"), showPets(() => showLobby())) });
@@ -250,6 +265,11 @@ export function showLobby() {
     // order: [daily] first, then the rest in turn with the daily notice slipped back in between each
     const rest = slides.filter((x) => !x.daily), daily = slides.find((x) => x.daily);
     const seq = daily ? rest.flatMap((x) => [daily, x]) : rest;
+    // One-time unlock messages must not replace the daily/egg rotation.
+    if(m.story.notices.length) setTimeout(()=>{
+      if(!s.isConnected || pinned || document.querySelector(".modal") || !m.story.notices.length)return;
+      toast(m.story.notices.shift()); save();
+    },1100);
     let k = 0;
     let pinned = false;
     s._showUnlockGoal = id => {
@@ -258,7 +278,7 @@ export function showLobby() {
       if (!pinned) return show(seq[k]);
       const amount = u.exchange ? m.stash : m.stats[u.stat];
       const label = u.exchange ? "积攒点" : ({
-        kills:"击败敌人", reactions:"元素反应", pulls:"累计抽卡", bossKills:"击败幻觉之眼"
+        kills:"击败敌人", reactions:"元素反应", pulls:"累计抽卡", eyeKills:"击败幻觉之眼"
       })[u.stat] || u.text;
       const action = u.exchange ? "去兑换" : u.stat === "pulls" ? "去扭蛋" : u.map ? "去草原" : "去冒险";
       const progress = u.map ? "" : ` ${Math.min(amount || 0, u.need)}/${u.need}`;
@@ -290,7 +310,22 @@ export function showLobby() {
   // tap the hero: one of three drawn reaction clips, picked at random but never the same twice in a row
   q(".lb-hero", s).onclick = () => heroReact(s);
   const fresh = m.chars.filter((c) => !START_CHARS.includes(c) && !m.seenUnlock.includes(c));
-  if (fresh.length) setTimeout(() => {
+  if(saved?.victory)return app.resumeRun(saved);
+  if(m.story.cinema || m.story.pending || m.story.mineInvite || m.story.compensation.length){
+    setTimeout(()=>{
+      if(!s.isConnected)return;
+      if(m.story.cinema)return import("./cinema.js").then(C=>C.playCinema(app,showLobby));
+      if(m.story.mineInvite){
+        m.story.mineInvite=false;save();
+        const md=showMsg("梦境矿场已开放","铲子已交付。用铲子下潜，安全带回矿石升级装备，积攒星砂强化大招。","稍后前往");
+        q(".row",md).append(btn("进入矿场","blue",()=>import("./mineui.js").then(M=>M.showMineHub())));
+      }else if(m.story.compensation.length){
+        const md=showMsg("旧版试炼核账","","知道了",()=>{m.story.compensation=[];save();});
+        const details=q(".muted",md);details.classList.add("migration-list");
+        details.innerText=m.story.compensation.map(row=>row.join(" · ")).join("\n");
+      }else {m.story.pending=false;save();showBuild();}
+    },350);
+  } else if (fresh.length) setTimeout(() => {
     if (s.isConnected && !m.seenUnlock.includes(fresh[0])) showUnlock(fresh[0]);
   }, 900);
 }
@@ -457,6 +492,8 @@ function renderHero(s, id, swap) {
     const isl = q(".lb-island", s);
     isl.innerHTML = "";
     isl.appendChild(islandCanvas(e.color));
+    mountChest(isl);
+    isl.classList.toggle("eternal",titleState().eq==="eternal");
     q(".lb-name", s).innerHTML = `<span class="${(load().cores || {})[id] ? "core-name" : ""}">${c.short}</span><small>${c.title}</small>`;
   };
   if (swap) {
@@ -501,6 +538,7 @@ function renderHero(s, id, swap) {
     `;
   q(".li-more", info).onclick = () => (sfx("click"), showCharDetail(id));
   info.querySelector(".li-skills").onclick = () => (sfx("click"), showCharDetail(id));
+  q(".li-kit",info).classList.toggle("gated",!available(load(),"talents"));
   q(".li-kit", info).onclick = () => (sfx("click"), showLoadout(id, () => renderHero(s, id, false)));
   s._showUnlockGoal(id);
   updatePlay(s, id);
@@ -532,6 +570,7 @@ export function showCharDetail(id) {
 
 // ------------------------------------------------------------------ talent loadout (one page per character)
 export function showLoadout(cid, onClose) {
+  if(!available(load(),"talents"))return toast(condition("talents"));
   if (uiRoot().querySelector(".kit-modal")) return;
   const c = CHARS[cid], m = load();
   const md = el("div", "modal kit-modal");
@@ -607,63 +646,51 @@ export function showLoadout(cid, onClose) {
 }
 
 // ------------------------------------------------------------------ mode carousel (swipe left/right on the lobby)
-const MODE_IDS = [...MAP_ORDER, "endless", "world", "daily"]; // world: 梦境大陆 (open world); daily: 每日梦境 (opens its panel from the play button)
-// the carousel shows one group at a time; the tabs under it switch groups: 冒险 (the three main maps and 无尽, swiped
-// through, with dots), 大陆, 每日
-const MODE_GROUPS = [["adv", "冒险", [...MAP_ORDER, "endless"]], ["world", "大陆", ["world"]], ["daily", "每日", ["daily"]]];
+const MODE_GROUPS = [["adv","冒险",MAP_ORDER],["world","大陆",["world"]],["daily","每日",["daily"]]];
+const tint=lv=>lv>=19?"#ff86da":lv>=16?"#ff5555":lv>=12?"#ffce42":lv>=8?"#c296ff":lv>=4?"#5dcaff":"#e4ecff";
 const groupOf = (id) => (id === "world" ? "world" : id === "daily" ? "daily" : "adv");
-let lastAdv = null;
-let modesAbort = null;
-const modeOpen = (id) => (id === "daily" || id === "world" ? true : id === "endless" ? endlessUnlocked() : mapUnlocked(id));
-let modeInit = false;
+let modesAbort=null;
 function renderModes(s) {
-  const m = load();
-  if (!modeInit) {
-    modeInit = true;
-    m.playMode = { map: "grass", endless: false };
-    save();
-  }
-  const pm = playMode();
+  const m=load();
   const box = q(".lb-modes", s), dots = q(".lm-dots", box);
   const old = q(".lm-track", box), track = old.cloneNode(false); // (a fresh track: no listeners left from the last group)
   old.replaceWith(track);
-  const curId = m.playMode?.daily ? "daily" : m.playMode?.world ? "world" : pm.endless ? "endless" : pm.map;
-  const grp = MODE_GROUPS.find((g) => g[0] === groupOf(curId)), ids = grp[2];
-  if (grp[0] === "adv") lastAdv = curId;
+  const curId=s.tab==="adv"?s.map:s.tab;
+  const grp=MODE_GROUPS.find(g=>g[0]===s.tab),ids=grp[2];
   track.classList.toggle("single", ids.length === 1);
+  const lv=pactLevel(m.pact);
+  track.dataset.rim = !s.trial||!lv||navigator.hardwareConcurrency<=2 ? "" : lv===19 ? "rainbow" : lv>=16 ? "pulse" : lv>=12 ? "gold" : lv>=8 ? "wave" : lv>=4 ? "blue" : "soft";
   track.innerHTML = ids.map((id) => {
-    const ok = modeOpen(id);
+    const z=MAP_ORDER.indexOf(id), ok=s.trial ? m.story.high>=(z+1)*10 : mapUnlocked(id);
     if (id === "daily") {
       const dd = dailyOf(), done = checkedToday(), sk = streakNow();
       return `<div class="mcard pv daily" data-id="daily"><img class="mc-map" src="${mapPreview(dd.map)}" alt="" draggable="false"><img class="mc-face" src="assets/head_${dd.cid}.png" alt="" draggable="false"><span class="mc-k">每日</span><div class="mc-info"><b class="mc-t">每日梦境</b><span class="mc-foot">${done ? "已打卡" : "未打卡"}</span></div></div>`;
     }
     if (id === "world")
       return `<div class="mcard pv world" data-id="world"><img class="mc-map" src="${worldPreview()}" alt="" draggable="false"><span class="mc-k">大陆</span><div class="mc-info"><b class="mc-t">梦境大陆</b><span class="mc-foot">探索 ${worldExplored()}%</span></div></div>`;
-    if (id === "endless")
-      return `<div class="mcard pv${ok ? "" : " lock"}" data-id="endless"><img class="mc-map" src="${mapPreview("endless")}" alt="" draggable="false"><span class="mc-k">无尽</span><div class="mc-info"><b class="mc-t">无尽回廊</b><span class="mc-foot">${ok ? `最佳 ${m.stats.endlessBest || 0} 层` : "🔒 完成任意一局解锁"}</span></div></div>`;
-    const d = MAPS[id], clears = (m.maps || {})[id] || 0;
-    return `<div class="mcard pv${ok ? "" : " lock"}" data-id="${id}"><img class="mc-map" src="${mapPreview(id)}" alt="" draggable="false"><span class="mc-k">主线 ${MAP_ORDER.indexOf(id) + 1}/${MAP_ORDER.length}</span><div class="mc-info"><b class="mc-t">${d.name}</b><span class="mc-foot">${ok ? (id==="grass" ? "入门" + (clears ? ` · 通关${clears}` : "") : `通关${clears}`) : `🔒 先通关${MAPS[d.need].name}`}</span></div></div>`;
+    const d=MAPS[id], end=(z+1)*10, best=m.pactBest[id]||0;
+    const foot=s.trial ? (!ok?"需过 "+end:best?"最高 "+best:"未挑战") :
+      !ok?"未解锁":m.story.high>=end?(end===70?"全部通关":"已通关"):"第 "+current(m)+" 关";
+    return `<div class="mcard pv${ok?"":" lock"}${s.trial?" trial-card":""}" style="--trial:${ok?tint(lv):"#999"};--best:${tint(best)}" data-id="${id}" data-level="${lv}"><img class="mc-map" src="${mapPreview(id)}" alt="" draggable="false"><span class="mc-k">${s.trial?"试炼 "+lv:"主线 "+(z+1)+"/7"}</span><div class="mc-info"><b class="mc-t">${d.name}</b><span class="mc-foot">${foot}</span></div></div>`;
   }).join("");
-  // the group tabs (equal widths); 冒险 carries the dots of its four cards
+  // the group tabs (equal widths); three position hints regardless of scene count
   dots.className = "lm-dots lm-tabs";
-  dots.innerHTML = MODE_GROUPS.map(([g, name, gi]) => `<button class="lm-tab${g === grp[0] ? " on" : ""}" data-g="${g}"><span class="o1">${name}</span>${g === "adv" && g === grp[0] ? `<em>${gi.map(() => "<i></i>").join("")}</em>` : ""}</button>`).join("");
+  dots.innerHTML = MODE_GROUPS.map(([g, name]) => `<button class="lm-tab${g === grp[0] ? " on" : ""}" data-g="${g}"><span class="o1">${name}</span>${g === "adv" && g === grp[0] ? `<em aria-hidden="true"><i></i><i></i><i></i></em>` : ""}</button>`).join("");
+  for(const key of ["daily","world"])q('.lm-tab[data-g="'+key+'"]',dots).classList.toggle("gated",!available(m,key));
   const dotEls = [...dots.querySelectorAll("em i")];
   const cards = [...track.children];
   let cur = Math.max(0, ids.indexOf(curId));
   const mark = (i) => {
     cards.forEach((c, k) => c.classList.toggle("on", k === i));
-    dotEls.forEach((d, k) => d.classList.toggle("on", k === i));
+    const dot = i===0 ? 0 : i===cards.length-1 ? 2 : 1;
+    dotEls.forEach((d,k)=>d.classList.toggle("on",k===dot));
   };
   const choose = (i) => {
     if (i === cur) return;
     cur = i;
     mark(i);
     const id = ids[i];
-    if (grp[0] === "adv") lastAdv = id;
-    // remember the mode even when it is still locked (the play button says so); no lobby re-render
-    const keepMap = (m.playMode && m.playMode.map) || "grass";
-    m.playMode = id === "daily" ? { map: keepMap, endless: false, daily: true } : id === "world" ? { map: keepMap, endless: false, world: true } : id === "endless" ? { map: keepMap, endless: true } : { map: id, endless: false };
-    save();
+    if(s.tab==="adv")s.map=id;
     sfx("card");
     updatePlay(s);
   };
@@ -689,11 +716,11 @@ function renderModes(s) {
   };
   // the notice bar's 每日梦境 shortcut slides the carousel to a mode card
   const setMode = (id) => {
-    const keepMap = (m.playMode && m.playMode.map) || "grass";
-    m.playMode = id === "daily" ? { map: keepMap, endless: false, daily: true } : id === "world" ? { map: keepMap, endless: false, world: true } : id === "endless" ? { map: keepMap, endless: true } : { map: id, endless: false };
-    save();
+    s.tab=groupOf(id);s.trial=false;
+    s.map=s.tab==="adv"?id:playMode().map;
   };
   s._modeGo = (id) => {
+    if(groupOf(id)!=="adv" && !available(m,id))return toast(condition(id));
     if (groupOf(id) !== grp[0]) return setMode(id), renderModes(s), updatePlay(s);
     go(ids.indexOf(id));
   };
@@ -741,14 +768,22 @@ function renderModes(s) {
       go(best);
     }
   }, { signal });
-  cards.forEach((c, k) => (c.onclick = () => k !== cur && !justDragged && go(k)));
+  cards.forEach((c,k)=>c.onclick=()=>{
+    if(justDragged)return;
+    if(k!==cur)return go(k);
+    if(s.tab==="adv")showScene(app,ids[k],null,s.trial);
+  });
   dots.onclick = (e) => {
     const k = dotEls.indexOf(e.target);
-    if (k >= 0) return go(k);
+    if (k >= 0) return go(cur+k-1);
     const tab = e.target.closest(".lm-tab");
     if (!tab || tab.dataset.g === grp[0]) return;
     sfx("card");
-    setMode(tab.dataset.g === "adv" ? lastAdv || "grass" : tab.dataset.g);
+    if(tab.dataset.g!=="adv" && !available(m,tab.dataset.g)){
+      toast(condition(tab.dataset.g));
+      if(tab.dataset.g!=="world")return;
+    }
+    setMode(tab.dataset.g==="adv"?playMode().map:tab.dataset.g);
     renderModes(s);
     updatePlay(s);
   };
@@ -757,7 +792,7 @@ function renderModes(s) {
 }
 /** a thumbnail of a real in-game arena of that map (ground, water, walls, bushes, crates); endless = the 3 maps side by side */
 const previews = {};
-function mapPreview(id) {
+export function mapPreview(id) {
   if (previews[id]) return previews[id];
   const W = 360, H = 170, c = document.createElement("canvas");
   c.width = W;
@@ -812,20 +847,19 @@ function updatePlay(s, cid) {
   const m = load(), pb = q(".play-btn", s);
   if (!pb) return;
   if (cid) s.dataset.cid = cid;
-  const pm = m.playMode || {}, id = pm.daily ? "daily" : pm.world ? "world" : pm.endless ? "endless" : pm.map || "grass";
-  const charOk = pm.daily || m.chars.includes(s.dataset.cid || m.sel), mOk = modeOpen(id); // (the daily brings its own girl)
-  const saved = loadRun(); // 冒险续玩 takes the button over whatever is selected
-  pb.disabled = !saved && (!charOk || !mOk);
-  pb.classList.toggle("resume", !!saved);
-  q(".pt", pb).textContent = saved ? "继续冒险" : pm.daily ? "每日梦境" : !charOk ? "未解锁" : !mOk ? "模式未解锁" : pm.world ? "进入大陆" : "开始冒险";
-  const pk = q(".pact-chip", s);
-  if (pk) {
-    const guide = !!(pm.world || pm.daily), v = pactLevel(m.pact || {});
-    pk.classList.toggle("guide", guide);
-    pk.classList.toggle("on", !guide && !!v);
-    pk.innerHTML = guide ? `<span class="pc-ico">📖</span><span class="pc-t outline">说明</span>` : `<span class="pc-t outline">噩梦</span><span class="pc-n outline">${v}</span>`;
-  }
-
+  const adv=s.tab==="adv", z=MAP_ORDER.indexOf(s.map), guide=!adv;
+  const hero=s.tab==="daily"||m.chars.includes(s.dataset.cid||m.sel);
+  const ok=adv ? (s.trial?m.story.high>=(z+1)*10:mapUnlocked(s.map)) : available(m,s.tab);
+  const d=adv && !s.trial && s.map===playMode().map && loadRun();
+  pb.disabled=!ok||(!hero&&!d);
+  pb.classList.toggle("resume",!!d);
+  q(".pt",pb).textContent=!ok?"未解锁":d?.retry?"首领再战":d?"继续冒险":!hero?"未解锁":s.tab==="daily"?"每日梦境":s.tab==="world"?"进入大陆":s.trial?"开始试炼":m.story.high>=(z+1)*10?"选择关卡":m.story.high?"继续冒险":"开始冒险";
+  const pk=q(".pact-chip",s);
+  pk.hidden=!(guide||available(m,"trial"));
+  pk.style.display=pk.hidden?"none":"";
+  pk.classList.toggle("guide",guide);
+  pk.classList.toggle("on",s.trial);
+  pk.innerHTML=guide?'<span class="pc-ico">📖</span><span class="pc-t outline">说明</span>':'<span class="pc-t outline">噩梦</span>'+(s.trial?'<span class="pc-n outline">'+pactLevel(m.pact)+'</span>':'');
 }
 
 function showSettings() {
@@ -948,10 +982,15 @@ function stashPreview(n) {
 
 let pullBusy = false, latestPull = () => {};
 export function showGacha() {
+  if(!available(load(),"gacha"))return toast(condition("gacha"));
   clear();
   playMusic("lobby");
   const root = uiRoot();
   const m = load();
+  if(!m.story.legacy&&!m.story.tips.pull&&!m.stats.pulls){
+    m.story.tips.pull=true;save();
+    setTimeout(()=>{if(s.isConnected)toast("点单抽获得天赋 · 通用天赋自动生效，SSR 可在天赋页装配",4200);},350);
+  }
   const s = el("div", "screen gacha2");
   s.innerHTML = `<div class="sparkles"></div>
   <div class="topbar"><button class="btn gray small back-btn">◀ 返回</button><div class="logo outline">扭蛋机<span>算力抽卡</span></div><div class="spacer"></div><button class="pill o1 curpill" data-cur="gem"><i class="cur gem"></i><span class="tok">${m.tokens}</span></button></div>
@@ -1086,6 +1125,7 @@ function showPool() {
 
 /** SSR 兑换卡 (bought in 梦境工坊 with 星砂): same card grid as the pool; tap → effect preview with the 兑换 button */
 export function showExchange(after) {
+  if(!available(load(),"gacha"))return toast(condition("gacha"));
   const m = load(), ms = mineState();
   const stash={...STASH_ITEM,desc:"消耗1张兑换卡，获得1积攒点；可兑换角色、宠物道具和称号。",exchangeStash:true};
   const list = [...GACHA.pool.filter((it) => it.r === "SSR"),stash];
@@ -1446,7 +1486,7 @@ const ssrOwned = () => {
 export const TIPS = [
   ["矿场撤离能挖到宠物蛋", "去矿场", () => import("./mineui.js").then((M) => M.showMineHub())],
   ["梦境藏品提供永久加成", "看藏品", () => import("./codex.js").then((C) => (C.showCodex(), document.querySelector(".cdx-md .cdx-tab:last-child")?.click()))],
-  ["积攒点可换 HUR 宠物蛋", "去兑换", () => (showGacha(), showStash())],
+  ["积攒点可换 HUR 宠物蛋", "去兑换", () => available(load(),"gacha") ? (showGacha(), showStash()) : toast(condition("gacha"))],
   ["同品质融合有机会升品", "去仓库", () => showPets(() => showLobby())],
   ["两只异色融合必出异色", "去仓库", () => showPets(() => showLobby())],
   ["孵化越多流彩概率越高", "去仓库", () => showPets(() => showLobby())],
@@ -1465,10 +1505,11 @@ const STASH_ROWS = [
 // 积攒兑换 · the exchange-only titles, listed after the pet items
 const STASH_TITLES = () => TITLE_ORDER.filter((id) => TITLES[id].stash).map((id) => [`title_${id}`, TITLE_RARITY[TITLES[id].r].name, TITLES[id].name, TITLES[id].fxText, TITLES[id].stash, null, id]);
 function showStash() {
+  if(!available(load(),"gacha"))return toast(condition("gacha"));
   const m = load(), n = m.stash || 0, own = titleState().own;
   const rows = [
     ["char_qwen", "角色", CHARS.qwen.name, CHARS.qwen.title + " · 永久解锁", UNLOCKS.qwen.need, null, null, "qwen"],
-    ...STASH_ROWS, ...STASH_TITLES()
+    ...(available(m,"eggs")?STASH_ROWS:[]), ...STASH_TITLES()
   ];
   const md = el("div", "modal stash-md");
   const ico = (kind, r, tid) => (kind ? `<canvas class="st-egg" data-k="${kind}"></canvas>` : tid ? `<span class="st-ttl">${titleHTML(tid)}</span>` : `<i class="st-ico ${r.toLowerCase()}"></i>`);

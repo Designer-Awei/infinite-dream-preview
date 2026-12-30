@@ -68,7 +68,7 @@ export function updateEnemy(g, e, dt) {
   }
   const sp = e.def.spd * (e.slowT > 0 ? 1 - e.slowK : 1) * (e.elite ? 1.1 : 1);
   e.t += dt;
-  e.cd -= dt;
+  e.cd -= dt * (e.boss ? g.stage?.pace ?? e.pace ?? 1 : 1);
   e.face = p.x < e.x ? -1 : 1;
   const walk = (k = 1) => {
     let dir;
@@ -421,7 +421,7 @@ export function updateEnemy(g, e, dt) {
 // ----------------------------------------------------------------- the boss: 幻觉之眼
 function bossEye(g, e, p, d, dt) {
   const frac = e.hp / e.maxHp;
-  const phase = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
+  const phase = Math.min(g.stage?.phases??3, frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3);
   if (e.phase !== phase) {
     e.phase = phase;
     if (phase > 1) {
@@ -430,6 +430,13 @@ function bossEye(g, e, p, d, dt) {
       g.sound("boss");
       spawnBossAdds(g, e, phase === 2 ? ["bat", "bat", "wisp", "wisp"] : ["ghost", "wisp", "wisp", "bat", "bat"]);
     }
+  }
+  if (g.stage?.n===8 && frac<.65 && !e.reflected && g.host) {
+    e.reflected=true;
+    const clone=g.spawnEnemy("eyeball",e.x+60,e.y,false,.6);
+    clone.def={...clone.def,sprite:e.def.sprite,name:"幻眼残像"};
+    clone.sizeK=.52; clone.hp=clone.maxHp=e.maxHp*.06;
+    g.text(clone.x,clone.y-45,"残像","#cbb4ff");
   }
   const speedK = phase === 3 ? 1.35 : phase === 2 ? 1.15 : 1;
   // drift toward the room's center line, keep some distance
@@ -469,6 +476,7 @@ function bossEye(g, e, p, d, dt) {
   if (phase >= 3) opts.push("spiral", "summon");
   if (phase >= 2) opts.push("gaze");
   let k = opts[(Math.random() * opts.length) | 0];
+  if ([4,10].includes(g.stage?.n) && !e.gazed) {k="gaze"; e.gazed=true;}
   if (e.forcePick) (k = e.forcePick), (e.forcePick = null); // tests
   g.sound("laser", 0.2);
   switch (k) {
@@ -490,7 +498,7 @@ function bossEye(g, e, p, d, dt) {
       break;
     }
     case "burst": {
-      const waves = phase === 1 ? 3 : 4, n = phase === 3 ? 22 : 16;
+      const waves = g.stage?.n===1 ? 1 : phase===1 ? 3 : 4, n=g.stage?.n===1 ? 9 : phase===3 ? 22 : 16;
       for (let w = 0; w < waves; w++)
         g.after(w * 0.35, () => {
           if (e.dead) return;
@@ -531,9 +539,10 @@ function bossEye(g, e, p, d, dt) {
 }
 export function spawnBossAdds(g, e, list) {
   if (g.enemies.length > 14) return;
+  if(g.stage) list=list.slice(0, Math.max(0,g.stage.adds-g.enemies.filter(q=>!q.boss&&!q.dead).length));
   list.forEach((t, i) => {
     const a = (i / list.length) * TAU;
-    g.spawnEnemy(t, e.x + Math.cos(a) * 70, e.y + Math.sin(a) * 50, false, 0.7);
+    g.spawnEnemy(t, e.x + Math.cos(a) * 70, e.y + Math.sin(a) * 50, g.stage?.n===9 && i===0, 0.7);
   });
 }
 
@@ -549,10 +558,11 @@ function bossFrost(g, e, p, d, dt) {
     g.text(e.x, e.y - 90, "分裂！", "#a8e0ff", 1.6, 1.3);
     g.sound("boss");
     const twin = g.spawnEnemy("boss_frost", e.x + 50, e.y + 10, false, 0.2);
+    if(e.worldBoss)Object.assign(twin,{worldBoss:e.worldBoss,home:e.home,arena:e.arena,pace:e.pace,region:e.region,aggro:1,announced:true});
     twin.sizeK = 0.72; twin.r = e.r; twin.splitDone = true; twin.maxHp = e.maxHp; twin.hp = e.hp; twin.phase = e.phase;
     e.x -= 30;
   }
-  const frac = e.hp / e.maxHp, phase = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
+  const frac = e.hp / e.maxHp, phase = Math.min(g.stage?.phases??3, frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3);
   if (e.phase !== phase) {
     e.phase = phase;
     if (phase > 1) {
@@ -632,7 +642,7 @@ function bossCore(g, e, p, d, dt) {
     e.flash = Math.max(e.flash || 0, Math.sin(e.t * 30) > 0 ? 0.05 : 0);
     return;
   }
-  const frac = e.hp / e.maxHp, phase = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
+  const frac = e.hp / e.maxHp, phase = Math.min(g.stage?.phases??3, frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3);
   if (e.phase !== phase) {
     e.phase = phase;
     if (phase > 1) {
@@ -721,7 +731,7 @@ function bossCore(g, e, p, d, dt) {
 // thorny vines sweep round it. On every phase change it shuts itself in bark for 2.5 s (takes 20% damage) and calls
 // in vine snakes.
 function bossRoot(g, e, p, d, dt) {
-  const frac = e.hp / e.maxHp, phase = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
+  const frac = e.hp / e.maxHp, phase = Math.min(g.stage?.phases??3, frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3);
   e.face = 1;
   e.guardT = Math.max(0, (e.guardT || 0) - dt);
   if (e.phase !== phase) {
@@ -738,9 +748,9 @@ function bossRoot(g, e, p, d, dt) {
   const k = phase === 3 ? 1.3 : phase === 2 ? 1.12 : 1;
   for (const q of g.alivePlayers()) if (dist(q.x, q.y, e.x, e.y) < e.r + 14) g.hurt(q, 1, e);
   if (e.cd > 0 || !g.host) return;
-  const opts = ["roots", "spores", "roots"];
-  if (phase >= 2) opts.push("cage", "roots");
-  if (phase >= 3) opts.push("sweep", "cage");
+  const opts = g.stage?.n===3 ? ["roots"] : ["roots", "spores", "roots"];
+  if (phase >= 2 && g.stage?.n!==5 && g.stage?.n!==9) opts.push("cage", "roots");
+  if (phase >= 3 && g.stage?.n!==9) opts.push("sweep", "cage");
   // never the same special twice in a row
   let pick = opts[(Math.random() * opts.length) | 0];
   if (pick === e.lastPick && pick !== "roots") pick = "roots";
@@ -830,7 +840,7 @@ export const vineAngle = (z) => (z.id % 7) * 0.9 + Math.max(0, z.t - 0.6) * 2.1;
 // copy; only the real one, the one with a shadow, takes damage from the fight). Ice lances fly down marked lines;
 // a frost ring spreads out from her (dodge through it); from phase 3, icicles drop on marked spots.
 function bossWitch(g, e, p, d, dt) {
-  const frac = e.hp / e.maxHp, phase = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
+  const frac = e.hp / e.maxHp, phase = Math.min(g.stage?.phases??3, frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3);
   const c = g.map.center;
   if (e.phase !== phase) {
     const first = e.phase == null;
@@ -952,7 +962,7 @@ function witchClone(g, e, p, d, dt) {
 // burning trail, a ring marks where it will burst out, and it erupts there. From phase 2 a fire ring as it surfaces;
 // from phase 3 it dives twice in a row.
 function bossWorm(g, e, p, d, dt) {
-  const frac = e.hp / e.maxHp, phase = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
+  const frac = e.hp / e.maxHp, phase = Math.min(g.stage?.phases??3, frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3);
   e.face = 1;
   if (e.phase !== phase) {
     const first = e.phase == null;
@@ -1128,7 +1138,7 @@ function bossBaku(g, e, p, d, dt) {
     e.vulnT = Math.max(e.vulnT || 0, 0.2);
     return;
   }
-  const frac = e.hp / e.maxHp, phase = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
+  const frac = e.hp / e.maxHp, phase = Math.min(g.stage?.phases??3, frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3);
   if (e.phase !== phase) {
     const first = e.phase == null;
     e.phase = phase;
@@ -1271,7 +1281,7 @@ function bossJudge(g, e, p, d, dt) {
     e.flash = Math.max(e.flash || 0, Math.sin(e.t * 30) > 0 ? 0.05 : 0);
     return;
   }
-  const frac = e.hp / e.maxHp, phase = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
+  const frac = e.hp / e.maxHp, phase = Math.min(g.stage?.phases??3, frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3);
   if (e.phase !== phase) {
     const first = e.phase == null;
     e.phase = phase;

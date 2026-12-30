@@ -5,7 +5,7 @@ import { idleSeq } from "./hero-idle.js";
 import { el } from "./util.js";
 import { uiRoot, btn } from "./ui.js";
 import { sfx } from "./audio.js";
-import { TITLES, TITLE_ORDER, TITLE_RARITY, TITLE_TABS, titleState, equipTitle, checkTitles, titleHTML, drawTitlePlate } from "./titles.js";
+import { halo, TITLES, TITLE_ORDER, TITLE_RARITY, TITLE_TABS, titleState, equipTitle, checkTitles, titleHTML, drawTitlePlate } from "./titles.js";
 import { A, lobbySheet } from "./assets.js";
 import { load } from "./save.js";
 
@@ -122,6 +122,7 @@ function preview(cv, getId) {
     g.beginPath();
     g.ellipse(px, py, 14, 5, 0, 0, Math.PI * 2);
     g.fill();
+    if(getId()==="eternal")halo(g,px,py,t);
     // Draw source art at device pixel density: preserve true source detail and
     // pixel-art edges even at large DPR, with a stable floor/foot anchor.
     g.setTransform(1, 0, 0, 1, 0, 0);

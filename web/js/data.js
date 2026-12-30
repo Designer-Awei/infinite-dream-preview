@@ -135,7 +135,7 @@ export const UNLOCKS = {
   grok: { text: "累计击败 120 个敌人", stat: "kills", need: 120 },
   doubao: { text: "累计抽卡 10 次", stat: "pulls", need: 10 },
   claude: { text: "累计触发 40 次元素反应", stat: "reactions", need: 40 },
-  glm: { text: "击败首领【幻觉之眼】", stat: "bossKills", need: 1, map: "grass" },
+  glm: { text: "击败首领【幻觉之眼】", stat: "eyeKills", need: 1, map: "grass" },
 };
 
 // ---------------------------------------------------------------- enemies
@@ -251,14 +251,22 @@ export const ROOM_NAMES = { combat: "战斗", shop: "补给站", boss: "首领" 
 // swap: some enemies of the base run are replaced by the map's residents: [type, chance] or a list of them (chances add up)
 // rare: each map's rare monster (ENEMIES[*].rare) shows up in a combat room now and then
 export const MAPS = {
-  grass: { name: "数据草原", theme: 0, hazard: "mud", hazardText: "泥沼会减速 · 清除所有敌人", hp: 1, reward: 1, desc: "入门地图：泥沼减速，藤蔓蛇碰到会减速，首领是幻觉之眼。", need: null,
+  grass: { name: "数据草原", theme: 0, hazard: "mud", hazardText: "泥沼会减速 · 清除所有敌人", hp: 1, reward: 1, desc: "避开泥沼和藤蔓蛇，留意弹幕与根刺。", need: null,
     swap: { snake: [["snake_vine", 0.5], ["beetle", 0.35]], bat: [["snake_vine", 0.15], ["spider", 0.3]], slime: [["mushroom", 0.3], ["spider", 0.15]], frog: ["beetle", 0.25], jelly: ["drone", 0.3], skull: ["drone", 0.25] }, elites: ["frog_big"], boss: "boss_eye", bosses: ["boss_eye", "boss_root"] },
-  ice: { name: "显存冰原", theme: 2, hazard: "ice", hazardText: "冰面会打滑 · 清除所有敌人", hp: 1.3, reward: 1.35, desc: "冰面会打滑；霜冻爬虫、冰晶眼球会让你减速，首领是冰封史莱姆王。", need: "grass",
+  ice: { name: "显存冰原", theme: 2, hazard: "ice", hazardText: "冰面会打滑 · 清除所有敌人", hp: 1.3, reward: 1.35, desc: "冰面打滑，避开霜冻爬虫和冰晶眼球。", need: "grass",
     swap: { slime: [["slime_blue", 0.6], ["hedgehog", 0.25]], slime_purple: [["hedgehog", 0.4], ["turtle", 0.3]], frog: [["hedgehog", 0.3], ["turtle", 0.25], ["ghost", 0.25]], skull: ["drone", 0.25], bat: ["bat_ice", 0.7], eyeball: [["eye_ice", 0.5], ["frostling", 0.35]], snake: [["snake_ice", 0.6], ["bat_ice", 0.3]], jelly: ["jelly_ice", 0.7], wisp: ["frostling", 0.5] }, elites: ["slime_frost"], boss: "boss_frost", bosses: ["boss_frost", "boss_witch"] },
-  lava: { name: "算力熔炉", theme: 3, hazard: "lava", hazardText: "熔岩会灼烧 · 清除所有敌人", hp: 1.6, reward: 1.7, desc: "熔岩地块持续灼烧（敌人也会）；熔岩史莱姆死后留下火池，炎蝠碰到会着火，首领是过热核心。", need: "ice",
+  lava: { name: "算力熔炉", theme: 3, hazard: "lava", hazardText: "熔岩会灼烧 · 清除所有敌人", hp: 1.6, reward: 1.7, desc: "熔岩会持续灼烧，留意炎蝠和火池。", need: "ice",
     swap: { slime: ["slime_lava", 0.75], slime_purple: [["slime_lava", 0.45], ["snail", 0.3]], eyeball: [["imp", 0.3], ["skull", 0.25], ["snail", 0.2]], ghost: ["drone", 0.3], bat: [["bat_fire", 0.6], ["imp", 0.25]], jelly: ["skull", 0.4], frog: [["salamander", 0.45], ["slime_lava", 0.3]], snake: [["salamander", 0.5], ["snake_lava", 0.5]], wisp: ["imp", 0.5] }, elites: ["skull_core"], boss: "boss_core", bosses: ["boss_core", "boss_worm"] },
+  desert: { name:"遗迹沙海", theme:3, hazard:"sand", hazardText:"流沙减速 · 躲开沙暴", hp:1.8, reward:1.8, desc:"穿过流沙，避开巨像定向重击。", need:"lava",
+    residents:["scorpion","snake_sand","slime_sand","bat_sand","skull_sand","beetle_sand"], elites:["scorpion_king","skull_sand"], boss:"boss_colossus" },
+  forest: { name:"幽影森林", theme:0, hazard:"bog", hazardText:"瘴沼有毒 · 避开孢子", hp:2, reward:1.9, desc:"在林间寻找亮处，绕过菌母的孢子和毒池。", need:"desert",
+    residents:["moth","mushroom_shadow","spider_shadow","frog_bog","ghost","wisp_shadow","snake_vine"], elites:["spider_shadow","mushroom_shadow"], boss:"boss_myco" },
+  cloud: { name:"云巅浮庭", theme:2, hazard:"wind", hazardText:"留意风向 · 躲开落雷", hp:2.2, reward:2, desc:"逆风调整落点，避开风暴之灵的落雷。", need:"forest",
+    residents:["skylark","jelly_cloud","slime_cloud","eye_cloud","wisp_cloud","drone"], elites:["jelly_cloud","eye_cloud"], boss:"boss_tempest" },
+  isle: { name:"幻梦群岛", theme:1, hazard:"mud", hazardText:"梦境交错 · 留意脚下", hp:2.4, reward:2.1, desc:"地形逐房变化，击破食梦兽的梦境。", need:"cloud",
+    residents:["slime_purple","ghost","jelly","wisp","eyeball","bat","frog"], elites:["skull","frog_big","jelly"], boss:"boss_baku" },
 };
-export const MAP_ORDER = ["grass", "ice", "lava"];
+export const MAP_ORDER = ["grass", "ice", "lava", "desert", "forest", "cloud", "isle"];
 for (const k in MAPS) MAPS[k].id = k;
 export const PVP_MODES = {
   brawl: { name: "自由混战", goal: 5, koScore: true, goalText: "先拿到 5 次击倒者获胜", desc: "击倒对手得 1 分，先到 5 分获胜。" },
@@ -300,8 +308,6 @@ export const PACTS = [
   { id: "noshield", name: "护盾停转", desc: "护盾不会自动回复", max: 1, pts: 3 },
 ];
 export const PACT_MAX = PACTS.reduce((a, q) => a + q.max * q.pts, 0);
-// 每日梦境 and 梦境大陆 play at one fixed difficulty: every 噩梦契约 at its top level except 护盾停转
-export const FIXED_PACT = Object.fromEntries(PACTS.filter((q) => q.id !== "noshield").map((q) => [q.id, q.max]));
 export const pactLevel = (pact = {}) => PACTS.reduce((a, q) => a + Math.min(q.max, Math.max(0, pact[q.id] | 0)) * q.pts, 0);
 export const PACT_MILESTONES = [
   { lv: 4, name: "UR 宠物蛋 ×1", eggs: [["ur", 1]] },
