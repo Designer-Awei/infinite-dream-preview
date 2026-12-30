@@ -37,6 +37,8 @@ with sync_playwright() as w:
         pick(cid)
         assert page.inner_text(".unlock-note b")==label and page.inner_text(".unlock-note .g-go")==action
         assert page.locator(".lb-hero.dark").count()==1 and page.locator(f".rcard[data-cid={cid}].locked .lock").count()==1
+        assert page.locator(".rcard.locked .bar").count()==0
+        assert page.locator(".rcard.locked").evaluate_all("""cards=>cards.every(c=>{const lock=c.querySelector('.lock'),icon=lock?.querySelector('.ic');if(!icon||lock.children.length!==1)return false;const a=lock.getBoundingClientRect(),b=icon.getBoundingClientRect();return Math.abs((a.left+a.right-b.left-b.right)/2)<=1&&Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<=1;})""")
         assert page.locator(".play-btn").is_disabled()
         f=page.evaluate("""cid=>{let c=document.querySelector('.lb-hero canvas.lb-anim'), img=document.querySelector('.rcard[data-cid='+cid+'] img:not(.el-ico)'), d=c.getContext('2d').getImageData(0,0,256,256).data;
           return {a:getComputedStyle(c).filter,b:getComputedStyle(img).filter,loaded:img.complete&&img.naturalWidth>0,color:d.some((v,i)=>i%4===0&&v>35&&d[i+3]>0&&Math.max(v,d[i+1],d[i+2])-Math.min(v,d[i+1],d[i+2])>20)}}""",cid)

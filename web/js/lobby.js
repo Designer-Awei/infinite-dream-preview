@@ -7,7 +7,7 @@ import { START_CHARS, CHARS, CHAR_ORDER, ELEM, UNLOCKS, GACHA, RARITY, REACTIONS
 import { redeemCharacter, STASH_ITEM, redeemExchangeCard } from "./save.js";
 import { characterProgress } from "./save.js";
 import { claimable } from "./minequests.js";
-import { PLAYER_NAME_MAX, load, save, unlockProgress, pull, checkUnlocks, ssrDone, gachaDone, loadoutOf, setLoadout, mineState } from "./save.js";
+import { PLAYER_NAME_MAX, load, save, pull, checkUnlocks, ssrDone, gachaDone, loadoutOf, setLoadout, mineState } from "./save.js";
 import { sfx, setSound, setMusic, playMusic } from "./audio.js";
 import { el } from "./util.js";
 import { iconURL, skillIcon } from "./icons.js";
@@ -407,7 +407,7 @@ function renderRoster(s) {
     d.title = c.short;
     if (!open) {
       d.title += " · " + UNLOCKS[id].text;
-      d.insertAdjacentHTML("beforeend", `<div class="lock o1"><div class="ic">🔒</div><div class="bar"><i style="width:${Math.round(unlockProgress(id) * 100)}%"></i></div></div>`);
+      d.insertAdjacentHTML("beforeend", `<div class="lock o1"><div class="ic">🔒</div></div>`);
     }
     d.setAttribute("aria-label", d.title);
     return d;
@@ -1501,8 +1501,6 @@ function showStash() {
     const lobby = q(".lobby.lb", uiRoot());
     if (lobby) {
       lobby._showUnlockGoal(lobby.dataset.cid);
-      const fill = q('.rcard[data-cid="qwen"] .bar i', lobby);
-      if (fill) fill.style.width = Math.round(unlockProgress("qwen") * 100) + "%";
     }
     sync();
   }));

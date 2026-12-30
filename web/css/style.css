@@ -63,8 +63,6 @@ body:not(.ingame) #stage::after { display: none; }
 .rcard.sel { transform: translateY(-6px); border-color: #fff; box-shadow: 0 0 0 3px var(--y2), 0 6px 0 var(--ink); }
 .rcard.locked img { filter: brightness(.53) saturate(.85) opacity(.94); }
 .rcard .lock { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; text-align: center; padding: 4px; gap: 3px; background: rgba(10,6,24,.35); }
-.rcard .lock .bar { width: 80%; height: 6px; border: 2px solid var(--ink); background: #2a1a3a; border-radius: 4px; overflow: hidden; }
-.rcard .lock .bar i { display: block; height: 100%; background: var(--g1); }
 .rcard .lock .ic { font-size: 18px; }
 .rcard .el { position: absolute; top: 3px; left: 3px; font-size: 11px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; }
 
