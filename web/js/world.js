@@ -680,7 +680,20 @@ let prefetching = null;
 export function drawWorldGround(g, m, cx, cy) {
   const a0 = Math.max(0, Math.floor(cx / CPX)), a1 = Math.min(m.W / CHUNK - 1, Math.floor((cx + VIEW_W) / CPX));
   const b0 = Math.max(0, Math.floor(cy / CPX)), b1 = Math.min(m.H / CHUNK - 1, Math.floor((cy + VIEW_H) / CPX));
-  for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) g.drawImage(tileAtCache(m, a, b), a * CPX - cx, b * CPX - cy);
+  // At fractional backing scales (e.g. 2.25×), adjacent drawImage rectangles
+  // otherwise antialias their shared edge against the dark clear colour.
+  // Round shared boundaries in device pixels, not tile widths independently.
+  // Only the ground blits use this transform; actor positions and camera stay unchanged.
+  const tr = g.getTransform();
+  const px = (a) => Math.round((a * CPX - cx) * tr.a + tr.e);
+  const py = (b) => Math.round((b * CPX - cy) * tr.d + tr.f);
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) {
+    const x = px(a), y = py(b);
+    g.drawImage(tileAtCache(m, a, b), x, y, px(a + 1) - x, py(b + 1) - y);
+  }
+  g.restore();
   if (prefetching) return;
   for (let b = b0 - 1; b <= b1 + 1; b++) for (let a = a0 - 1; a <= a1 + 1; a++) {
     if (a < 0 || b < 0 || a >= m.W / CHUNK || b >= m.H / CHUNK || tiles.has(a + "," + b)) continue;
