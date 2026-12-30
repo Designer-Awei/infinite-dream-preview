@@ -3258,6 +3258,7 @@ body.touchmode .pet-ride-btn small { display:none; }
 .res2 .acts:has(.btn:nth-child(3)){gap:5px;display:flex;flex-wrap:wrap}
 .scene-sheet main{display:grid;grid-template-columns:44% 1fr;gap:4%;margin:5px 0}
 .scene-map{position:relative;display:flex;flex-direction:column;gap:7px}
+.scene-progress{-webkit-text-stroke:2.5px #000;paint-order:stroke fill;text-shadow:none}
 .scene-map>img{width:100%;height:clamp(72px,24vh,123px);object-fit:cover;image-rendering:pixelated;border-radius:8px}
 .scene-map>span{position:absolute;top:7px;left:9px;color:#fff9d8;font-size:1.12em}
 .level-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;flex:1}
@@ -3315,15 +3316,18 @@ body.touchmode .pet-ride-btn small { display:none; }
 .keep-card img{width:28px;height:28px;float:left;margin-right:7px;image-rendering:pixelated}
 .keep-card:active{transform:translateY(2px)}
 .keep-card:disabled{opacity:.68}
-.chest-sprite{display:block;background:url(../assets/ui/dream-chest.webp) 0 0/1100% 300% no-repeat;aspect-ratio:1;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 3px 0 #170e30aa)}
+.chest-sprite{display:block;background:url(../assets/ui/dream-chest.webp) 0 75%/1100% 500% no-repeat;aspect-ratio:1;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 3px 0 #170e30aa)}
 .dream-chest .chest-sprite{position:absolute;width:116%;left:-8%;bottom:0}
 .dream-chest:active .chest-sprite{bottom:-3px}
-.ready>.chest-sprite{animation:chest-ready 3.6s steps(8,end) infinite;filter:drop-shadow(0 0 4px #58eeff)}
-.full>.chest-sprite{background-position-y:50%;animation:chest-full 2.2s steps(8,end) infinite;filter:drop-shadow(0 0 6px #ffbc21)}
-.opened>.chest-sprite{background-position-y:100%;animation:chest-open .68s steps(10,end) both;filter:drop-shadow(0 0 8px #ffd260)}
-@keyframes chest-ready{0%{background-position-x:0}23%,100%{background-position-x:80%}}
+/* Rows are independent PixelLab strips. The final idle frame matches the first. */
+button.dream-chest:not(.ready)>.chest-sprite,.chest-stage.empty>.chest-sprite{animation:chest-idle 2.6s steps(10,end) infinite}
+.ready>.chest-sprite{background-position-y:0;animation:chest-ready 2.3s steps(8,end) infinite;filter:drop-shadow(0 0 4px #58eeff)}
+.full>.chest-sprite{background-position-y:25%;animation:chest-full 2.2s steps(8,end) infinite;filter:drop-shadow(0 0 6px #ffbc21)}
+.opened>.chest-sprite{background-position-y:50%;animation:chest-strip .68s steps(10,end) both;filter:drop-shadow(0 0 8px #ffd260)}
+@keyframes chest-idle{0%{background-position-x:0}85%,100%{background-position-x:100%}}
+@keyframes chest-ready{0%{background-position-x:0}56%,100%{background-position-x:80%}}
 @keyframes chest-full{0%{background-position-x:0}48%,100%{background-position-x:80%}}
-@keyframes chest-open{from{background-position-x:0}to{background-position-x:100%}}
+@keyframes chest-strip{from{background-position-x:0}to{background-position-x:100%}}
 .chest-sheet main{display:grid;grid-template-columns:36% 1fr;gap:12px}
 .chest-stage{display:grid;place-items:center;align-content:center;background:radial-gradient(ellipse,#9874ec66,transparent 70%)}
 .chest-stage .chest-sprite{width:min(100%,clamp(124px,43vh,190px));margin-bottom:3px}

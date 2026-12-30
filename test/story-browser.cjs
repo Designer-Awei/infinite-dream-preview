@@ -184,6 +184,11 @@ module.exports=async(page,out,mode)=>{
       await shot("full-"+width);
       await tap('.chest-sheet header button');
       await tap('.mcard.on');await visible('.story-sheet button');
+      assert(await page.locator('.scene-map>span').evaluate(e=>{
+        const s=getComputedStyle(e);
+        return e.textContent==='已通关 9/10' && s.textShadow==='none' &&
+          parseFloat(s.webkitTextStrokeWidth)>0 && s.paintOrder.startsWith('stroke');
+      }));
       await tap('.scene-sheet footer button.blue');
       await visible('.build-sheet header button,.build-sheet footer button');
       await shot("context-"+width);
@@ -199,6 +204,22 @@ module.exports=async(page,out,mode)=>{
     });
     await page.waitForTimeout(800);await tap('.chest-sheet footer button');
     await page.waitForSelector('.lb-pet');
+    await page.waitForTimeout(650);
+    assert(await page.locator('.dream-chest .chest-sprite').evaluate(e=>{
+      const idle=e.getAnimations().find(a=>a.animationName==='chest-idle');
+      if(!idle||idle.effect.getTiming().iterations!==Infinity)return false;
+      idle.pause();
+      const samples=new Set();
+      for(let i=0;i<26;i++){
+        idle.currentTime=i*100;
+        samples.add(getComputedStyle(e).backgroundPosition);
+      }
+      idle.play();
+      return samples.size===11;
+    }));
+    await tap('.dream-chest');
+    assert(await page.locator('.chest-sheet footer button').isDisabled());
+    await tap('.chest-sheet header button');
     return;
   }
   if(mode==='rules'){
@@ -348,11 +369,25 @@ module.exports=async(page,out,mode)=>{
   if(mode==='cinema'){
     await page.evaluate(()=>{m.story.high=10;m.story.cinema='pending';m.tutorialSeen=true;S.save();L.showLobby();});
     await page.waitForSelector('.cg-skip');await page.reload();
+    await page.evaluate(()=>{
+      const draw=CanvasRenderingContext2D.prototype.drawImage;
+      window.cgCheck={frames:new Set(),stretched:false,late:false};
+      CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+        if(this.canvas.closest('.story-cg') && args.length===8 &&
+           (image.src?.endsWith('/eyeball.png') || (image.height===69 && args[2]===52))){
+          if(args[6]!==args[7])cgCheck.stretched=true;
+          if(document.querySelector('.cg-caption').textContent==='梦境大陆，已开放')cgCheck.late=true;
+          if(image instanceof HTMLCanvasElement)cgCheck.frames.add(args[0]);
+        }
+        return draw.call(this,image,...args);
+      };
+    });
     await page.getByRole('button',{name:'继续播放'}).tap();
     for(const [ms,name] of [[1800,'eye'],[4000,'bridge'],[7750,'panorama'],[2500,'landing']]){
       await page.waitForTimeout(ms);await shot(name);
     }
     await page.getByRole('button',{name:'继续主线'}).tap({timeout:9000});
+    assert(await page.evaluate(()=>!cgCheck.late&&!cgCheck.stretched&&cgCheck.frames.size>=12));
     await page.evaluate(async()=>{
       const {playCinema}=await import("./js/cinema.js"),m=(await import("./js/save.js")).load();
       if(m.story.cinema||m.story.high!==10||localStorage.getItem('ai-girls-dungeon-world-v1')||m.codex?.boss_eye?.seen)throw Error('CG wrote world');

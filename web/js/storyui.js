@@ -98,7 +98,7 @@ export function showScene(app,id,n,trial=false) {
         el("p","","七房独立挑战，主线构筑和进度保留。"));
     }else{
       const choices=el("div","level-grid");
-      left.append(el("span","outline","已通关 "+cleared+"/10"),choices);
+      left.append(el("span","scene-progress","已通关 "+cleared+"/10"),choices);
       for(const q of stages(id)){
         const state=q.n<=s.high?"已通关":q.n===current(m)?"当前":"未开放";
         const cell=el("button","level-choice"+(q.n<=s.high?" clear":q.n===current(m)?" current":" locked"),q.n);
@@ -185,9 +185,24 @@ export function mountChest(island) {
   button.onclick=()=>{
     if(document.querySelector(".chest-sheet"))return;
     sfx("click");
-    let receipt=null;
+    let receipt=null,openedAt=0;
     const {md,body,foot,close}=sheet("梦境宝箱","chest-sheet",()=>{
-      if(receipt && ["base","ur","hur"].some(k=>receipt.loot[k]))import("./lobby.js").then(L=>L.showLobby());
+      if(!receipt)return;
+      // Egg rewards rebuild the lobby. Animate the replacement chest after it mounts.
+      const elapsed=performance.now()-openedAt;
+      const settleLid=()=>{
+        const target=document.querySelector("button.dream-chest:not(.ready)");
+        if(!target||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+        // Closing via the header or backdrop can interrupt the opening strip.
+        // Start at the matching lid position, even during the claim cooldown.
+        const sprite=target.firstElementChild;
+        const lid=sprite.animate([{backgroundPosition:"0% 100%"},{backgroundPosition:"50% 100%"}],
+          {duration:550,easing:"steps(5,end)"});
+        lid.currentTime=Math.max(0,4-Math.floor(elapsed/100))*110;
+      };
+      if(["base","ur","hur"].some(k=>receipt.loot[k])){
+        import("./lobby.js").then(L=>{L.showLobby();settleLid();});
+      }else settleLid();
     });
     body.innerHTML=`<div class="chest-stage"><i class="chest-sprite"></i><span class="outline"></span></div>
       <div class="chest-ledger"><div class="chest-clock"></div><div class="bar"><i></i></div>
@@ -204,6 +219,7 @@ export function mountChest(island) {
       document.querySelector(".tok").textContent=load().tokens;
       button.classList.remove("ready","full");
       claim.textContent="收下";claim.disabled=true;
+      openedAt=performance.now();
       q(".chest-stage").className="chest-stage opened";
       q(".chest-stage span").textContent="已领取";
       q(".chest-clock").textContent="本次收获已入账";

@@ -1,7 +1,7 @@
 {
   "provider": "PixelLab",
   "file": "web/assets/ui/dream-chest.webp",
-  "sha256": "c578cf4cb7771c0e1a58ef2d00fef61834263a619fcb2ea585c5b7feeab40d68",
+  "sha256": "16c679f20c42fb176cc6fa218503d2c6c71f13a2381240fb7be38473e1bf96e0",
   "format": "lossless WebP",
   "cell": [
     144,
@@ -32,9 +32,9 @@
       "first": "padded closed",
       "last": "padded closed",
       "request": {
-        "action": "Looping idle animation of a closed magical wooden chest. Completely stationary chest, anchored feet, lid stays fully closed. A white specular glint sweeps across the gold trim. The turquoise gem on front pulses bright cyan once and tiny star sparkles appear then vanish. Locked camera, no zoom, no movement of chest.",
-        "frame_count": 8,
-        "seed": 2612309,
+        "action": "Subtle looping pixel art animation. A magical turquoise clasp radiates a golden reflection along the curved gold bands of this completely still closed chest. Two small, beautiful gold four-point stars one after another sparkle just above the lid, brighten then fade away. Tiny gold motes drift upwards. The lid remains closed. No camera motion, no scaling, no change to the structure.",
+        "frame_count": 10,
+        "seed": 2612312,
         "no_background": true,
         "enhance_prompt": false
       }
@@ -59,6 +59,30 @@
         "action": "A beautiful game loot chest opens ONCE. The solid base, feet, clasp and lower boards are anchored completely stationary to the ground. The curved wooden lid flips up and back on its rear hinge, revealing the luminous golden interior filled with gold coins and a few glistening turquoise gems. A brief burst of pixel sparkles. Final pose is OPEN with lid raised and gold visible, holds still. Locked camera. Same wooden chest, same angle, no zoom.",
         "frame_count": 10,
         "seed": 2612309,
+        "no_background": true,
+        "enhance_prompt": false
+      }
+    },
+    {
+      "state": "idle",
+      "first": "padded closed",
+      "last": "padded closed",
+      "request": {
+        "action": "Seamless soft idle loop. The closed magical treasure chest is perfectly still. The turquoise diamond clasp gently illuminates, grows a bright cyan core, and dims. Three tiny cyan four-pointed stardust sparks drift up from the gem at different times, twinkle and fade away like fireflies. Soft cyan reflected highlights on nearby gold. Subtle living magic. The lid remains tightly closed. Feet, wood and gold bands completely motionless. No extra objects, no camera movement.",
+        "frame_count": 10,
+        "seed": 2612310,
+        "no_background": true,
+        "enhance_prompt": false
+      }
+    },
+    {
+      "state": "close",
+      "first": "open frame 10",
+      "last": "padded closed",
+      "request": {
+        "action": "A single smooth closing motion of this open wooden treasure chest. The domed lid swings down on its back hinge, covering all gold coins. It settles shut with a tiny soft rebound. A little cyan magic glint twinkles once on the turquoise diamond clasp as the lock engages. The base and feet stay perfectly still, locked camera, same size and perspective.",
+        "frame_count": 10,
+        "seed": 2612311,
         "no_background": true,
         "enhance_prompt": false
       }
