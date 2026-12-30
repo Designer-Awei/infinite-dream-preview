@@ -8,7 +8,7 @@ export const SAVE_MODULES=Object.freeze([
 ]);
 const ids=a=>Array.isArray(a)&&a.every(id=>typeof id==='string'&&id.length>0);
 function validateRun(d){
-  for(let run=d;run!=null;run=run.parked){
+  const run=d;
     const players=run?.cfg?.players,route=run?.game?.route,p=run?.player;
     if(run.v!==1||!isObject(run.cfg)||!Array.isArray(players)||!players.length||
        !players.every(x=>isObject(x)&&typeof x.cid==='string'&&x.cid&&(x.kit==null||isObject(x.kit)))||
@@ -19,20 +19,13 @@ function validateRun(d){
        (route!=null&&!(Array.isArray(route)&&!route.length)&&
          (!Array.isArray(route.cols)||!route.cols.every(col=>Array.isArray(col)&&col.every(isObject)))))
       fail('STRUCTURE','冒险续玩数据无效');
-  }
 }
 export function validateSnapshot(s){
   safeData(s);
   if(s.saveVersion!==SAVE_VERSION)fail('VERSION','玩家数据版本不受支持，请重新导出最新存档');
   if(!isObject(s.modules))fail('STRUCTURE','存档模块清单无效');
-  for(const [id,part] of Object.entries(s.modules)){
-    if(SAVE_MODULES.some(m=>m.id===id))continue;
-    if(!/^[a-zA-Z][a-zA-Z0-9_.-]{0,95}$/.test(id)||!isObject(part)||(Object.hasOwn(part,"required")&&part.required!==false)||
-       !Number.isSafeInteger(part.version)||part.version<1||!(part.data===null||isObject(part.data)))
-      fail('VERSION','无法安全保留新增存档模块');
-  }
+  for(const id of Object.keys(s.modules))if(!SAVE_MODULES.some(m=>m.id===id))fail('VERSION','存档含本版未支持的模块，请更新游戏后导入');
   for(const m of SAVE_MODULES){
-    if(m.optional && !Object.hasOwn(s.modules,m.id))continue;
     const p=s.modules[m.id];
     if(!isObject(p)||!Object.hasOwn(p,'data'))fail('MODULE_MISSING',`完整存档缺少「${m.name}」模块`);
     if(p.version!==m.version)fail('VERSION',`${m.name}模块版本不受支持`);
@@ -41,7 +34,7 @@ export function validateSnapshot(s){
     const d=p.data;
     if(m.id==='main'&&(!Array.isArray(d.chars)||typeof d.tokens!=='number'||!Number.isFinite(d.tokens)||d.tokens<0))fail('STRUCTURE','主存档角色或资产无效');
     if(m.id==='main'){
-      if(Object.hasOwn(d,'__transferExtras') || !ids(d.chars) || (d.sel!=null&&typeof d.sel!=='string') ||
+      if(!ids(d.chars) || (d.sel!=null&&typeof d.sel!=='string') ||
          (d.titles?.seen!=null&&!ids(d.titles.seen))||(d.titles?.own!=null&&!isObject(d.titles.own))||
          (d.daily?.days!=null&&(!isObject(d.daily.days)||!Object.values(d.daily.days).every(isObject)))||
          (d.playMode?.map!=null&&typeof d.playMode.map!=='string')||
@@ -53,10 +46,6 @@ export function validateSnapshot(s){
       const pets=d.pets?.list;
       if(pets!=null&&(!Array.isArray(pets)||pets.some(p=>!isObject(p)||typeof p.id!=='string'||typeof p.uid!=='string')||
          new Set(pets.map(p=>p.uid)).size!==pets.length))fail('STRUCTURE','宠物记录无效');
-    }
-    if(m.optional){
-      if(!m.validate?.(d))fail('STRUCTURE','附加进度结构无效');
-      continue;
     }
     if(m.id!=='main'&&d.v!==1)fail('VERSION',`${m.name}数据版本不受支持`);
     if(m.id==='world'){

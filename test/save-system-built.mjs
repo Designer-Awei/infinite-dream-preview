@@ -45,6 +45,8 @@ try{
   await a.waitForFunction(()=>document.querySelector('.toast')?.textContent.includes('已复制存档码'));
   assert.equal(await a.evaluate(()=>navigator.clipboard.readText()),code);
   const expected=await a.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,JSON.parse(localStorage.getItem(k))])),keys);
+  const activeCount=Math.min(count,27);
+  assert.equal(expected[keys[0]].pets.list.length,activeCount);
   if(count===8){
     assert.equal(await a.locator('.save-meta,.save-msg,.save-panel .muted').count(),0);
     for(const [width,height] of [[804,360],[667,375],[896,400]]){await a.setViewportSize({width,height});await a.locator('.save-code').focus();await layout(a);await a.screenshot({path:out+`/export-${width}.png`});}
@@ -62,7 +64,7 @@ try{
   await b.locator('.save-code').fill('');await b.locator('.save-code').focus();await b.keyboard.press('ControlOrMeta+V');
   await b.waitForFunction(()=>!document.querySelector('.save-panel .acts button:first-child').disabled);
   assert.equal(await b.locator('.save-code').inputValue(),code);
-  assert.equal(await b.locator('.save-field').filter({has:b.locator('.save-field-label',{hasText:'宠物'})}).locator('.save-field-value').innerText(),String(count));
+  assert.equal(await b.locator('.save-field').filter({has:b.locator('.save-field-label',{hasText:'宠物'})}).locator('.save-field-value').innerText(),String(activeCount));
   const layoutAfter=await layout(b);assert.equal(layoutAfter.height,layoutBefore.height);assert.equal(layoutAfter.top,layoutBefore.top);
   if(count===8){
     for(const [width,height] of [[804,360],[667,375],[896,400],[1280,720]]){
@@ -78,7 +80,7 @@ try{
   const extra=await b.evaluate(()=>Object.keys(localStorage).filter(k=>/backups|save-txn|save-meta/.test(k)));assert.deepEqual(extra,[]);
   await b.evaluate(()=>document.querySelector('.resume-md')?.remove());await b.locator('.set-btn').click();await b.getByRole('button',{name:'导出存档',exact:true}).click();
   assert.match(await b.locator('.save-summary').innerText(),/手机源进度/);if(count===8)await b.screenshot({path:out+'/desktop-restored.png'});
-  reports.push({pets:count,codeChars:code.length,realClipboard:true,allFourModulesAfterReload:true,truncatedRejected:true,noHistory:true});await ac.close();await bc.close();
+  reports.push({seedPets:count,pets:activeCount,codeChars:code.length,realClipboard:true,allFourModulesAfterReload:true,truncatedRejected:true,noHistory:true});await ac.close();await bc.close();
  }
  assert.deepEqual(errors,[]);
  const report={status:'PASS',bundle:true,direction:'mobile-to-desktop',layouts:[[804,360],[667,375],[896,400],[1280,720]],alignedSummaryColumns:true,equalButtons:true,stableImportHeight:true,unclippedFocusRing:true,noModalScroll:true,reports,androidShellSimulated:true,physicalAndroid:false,pageErrors:errors};

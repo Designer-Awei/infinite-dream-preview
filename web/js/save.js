@@ -4,7 +4,7 @@ import { START_CHARS, START_TOKENS, UNLOCKS, GACHA, CHAR_ORDER, LOADOUT_SLOTS } 
 import { progressFromXP, MAX_CHARACTER_XP } from "./progression.js";
 import { collectionBonuses } from "./collection.js";
 import { normalizePets, equippedPet } from "./petdata.js";
-import { mainView } from "./savecompat.js";
+import { SAVE_MODULES } from "./savemodules.js";
 import { saveManager } from "./savemanager.js";
 
 export const PLAYER_NAME_MAX = 8;
@@ -27,25 +27,34 @@ const fresh = () => ({
   pets: { owned: {}, equipped: null },
 });
 
-let mem = null, view;
-export const hiddenPet = uid => !!view?.hiddenPets.has(uid);
-export const reservedEggSlot = i => !!view?.reserved(i);
-const serialize = () => JSON.stringify(view ? view.pack(mem) : mem);
+let mem = null;
+const serialize = () => JSON.stringify(mem);
 export function load() {
   if (mem) return mem;
   try {
-    let s = JSON.parse(localStorage.getItem(KEY) || "null");
-    // Rollback leaves the opaque copy intact if validation or storage fails.
-    if (s?.__transferExtras) {
-      try { s = saveManager.restoreRegistered(s); } catch (err) { console.warn("附加进度暂未启用", err.code); }
-    }
-    view = mainView(s || {});
-    mem = Object.assign(fresh(), view.data);
+    const s = JSON.parse(localStorage.getItem(KEY) || "null");
+    mem = Object.assign(fresh(), s || {});
+    // Preview-only transfer metadata is no longer interpreted. Known progress is unaffected.
+    delete mem.__transferExtras;
     mem.stats = Object.assign(fresh().stats, (s && s.stats) || {});
   } catch {
-    view = null; mem = fresh();
+    mem = fresh();
   }
-  mem.pets = normalizePets(mem.pets);
+  let retired;
+  mem.pets = normalizePets(mem.pets, ids=>{ retired=ids; });
+  if (retired) {
+    // UIDs and credit are one atomic main-key update. Only then remove
+    // dispatches. The home loader also ignores pets absent after an interruption.
+    try {
+      saveManager.write(KEY,serialize());
+      const homeKey = SAVE_MODULES.find(m=>m.id==="home").key;
+      const h = JSON.parse(localStorage.getItem(homeKey) || "null");
+      if (h?.v===1 && h.slots?.some(s=>retired.has(s.uid))) {
+        h.slots = h.slots.filter(s=>!retired.has(s.uid));
+        saveManager.write(homeKey,JSON.stringify(h));
+      }
+    } catch (err) { console.warn("宠物仓库未完成保存",err.code); }
+  }
   // first time with loadouts: put the SSR talents the player already owns on every page (they used to be always on)
   if (!mem.loadout) {
     const own = GACHA.pool.filter((it) => it.eq && mem.talents[it.id]).map((it) => it.id).slice(0, LOADOUT_SLOTS);
@@ -227,7 +236,7 @@ saveManager.connect({
     localStorage.setItem(KEY, text);
     if (localStorage.getItem(KEY) !== text) throw new Error('主存档保存后回读失败');
   },
-  invalidate: () => { view = null; mem = null; },
+  invalidate: () => { mem = null; },
 });
 
 // ---------------------------------------------------------------- 梦境矿场 (mine) meta

@@ -7,11 +7,10 @@ import { el } from "./util.js";
 import { btn, toast, uiRoot, bgClose, showGuide } from "./ui.js";
 import { sfx } from "./audio.js";
 import { ENEMIES } from "./data.js";
-import { supportedQuest } from "./worldevents.js";
 import { baseMap, fogMap, FOG, dayKey, bossRespawnIn, explored, worldTeleport, placeFlag, inCombat, BIOMES, MATS, matSrc, WORKSHOP, workshopBuy, quest, claimQuest, questText, worldTrade, LOOT_NAME } from "./world.js";
 import { drawEgg } from "./petwh.js";
 import { worldAtlas } from "./worldatlas.js";
-import { BUILD, BUILD_ORDER, TOWER_REGIONS, reservedDispatch, slotCount, capHours, petRate, homeTick, homeSave, harvest, build, canBuild, petLabel, qualityOf } from "./home.js";
+import { BUILD, BUILD_ORDER, TOWER_REGIONS, slotCount, capHours, petRate, homeTick, homeSave, harvest, build, canBuild, petLabel, qualityOf } from "./home.js";
 import { petState, findPet } from "./petsave.js";
 import { petPortrait, PET_STAGES } from "./petdata.js";
 import { load } from "./save.js";
@@ -522,7 +521,7 @@ export function showDispatch(game, me, app) {
   // the picker: pets from the warehouse that are not 出战 and not already posted
   const pick = (k) => {
     sfx("click");
-    const st = petState(), taken = new Set(H.slots.map((s) => s.uid)), list = st.list.filter((p) => p.uid !== st.equipped && !reservedDispatch(H,p.uid) && !taken.has(p.uid)).sort((a, b) => petRate(b, H) - petRate(a, H));
+    const st = petState(), taken = new Set(H.slots.map((s) => s.uid)), list = st.list.filter((p) => p.uid !== st.equipped && !taken.has(p.uid)).sort((a, b) => petRate(b, H) - petRate(a, H));
     const ov = el("div", "hm-pick");
     ov.innerHTML = `<div class="hm-pick-p"><div class="ws-head"><b class="outline">选择派遣的宠物</b><button class="btn gray small x-btn">返回</button></div><div class="hm-grid">${list.length ? list.map((p) => `<button class="hm-card" data-u="${p.uid}" style="--q:${qualityOf(p).col}"><img src="${petPortrait(p.id, p.stage)}" alt=""><b class="o1">${petLabel(p)}</b><small class="o1">${qualityOf(p).name} · ${petRate(p, H).toFixed(1)}/时</small></button>`).join("") : `<div class="hm-none o1">没有可派遣的宠物（出战中的宠物不能派遣）</div>`}</div></div>`;
     ov.querySelector(".x-btn").onclick = (e) => (e.stopPropagation(), sfx("click"), ov.remove());
@@ -575,7 +574,6 @@ export function showQuests(game, me, app) {
     const Q = ws.quests;
     P.sub.textContent = "每天三件委托，完成后来这里领取 · 三件都领取后还有额外奖励 · 每天零点刷新";
     P.list.innerHTML = Q.list.map((q, k) => {
-      if (!supportedQuest(q)) return "";
       const done = q.prog >= q.n, pct = Math.round((q.prog / q.n) * 100);
       return `<div class="st-it hm-row qt-row${q.claimed ? " lock" : ""}" data-k="${k}"><div class="st-tx"><b class="outline">${questText(q, BIOMES)}</b><span class="qt-bar"><i style="width:${pct}%"></i><em class="o1">${q.prog} / ${q.n}</em></span></div><div class="ws-cost o1">${rewardChips(q)}</div><button class="btn small st-go"${done && !q.claimed ? "" : " disabled"}><span>${q.claimed ? "已领取" : done ? "领取" : "进行中"}</span></button></div>`;
     }).join("") + `<div class="st-it hm-row qt-row qt-bonus${Q.bonus ? " lock" : ""}" data-k="bonus"><canvas class="st-egg" data-k="ur"></canvas><div class="st-tx"><b class="outline">全部完成奖励</b><span>UR 宠物蛋（30% 换成流彩晶）</span></div><button class="btn small st-go"${!Q.bonus && Q.list.every((q) => q.claimed) ? "" : " disabled"}><span>${Q.bonus ? "已领取" : "领取"}</span></button></div>`;

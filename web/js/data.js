@@ -508,7 +508,3 @@ export const CORE_DETAIL = {
   doubao: "补给站射击间隔 0.5 → 0.35 秒，回血间隔 1.4 → 1 秒。",
   glm: "大招持续 3.5 → 5 秒，牵引力提高 50%。",
 };
-
-// World materials are indexed by biome in storage, quests and dispatches.
-export const MATS = [{ id: "grass", name: "草芯", col: "#8ad85a" }, { id: "ice", name: "霜晶", col: "#9ad8ff" }, { id: "lava", name: "熔核", col: "#ff8a3a" }, { id: "isle", name: "梦砂", col: "#c8a0ff" },
-  { id: "desert", name: "遗晶", col: "#ffc24a" }, { id: "forest", name: "影菇", col: "#7ae0c8" }, { id: "cloud", name: "云羽", col: "#e8f0ff" }];

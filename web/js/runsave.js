@@ -1,7 +1,6 @@
 // 冒险续玩 (like 元气骑士): a solo PVE run is checkpointed whenever a room is entered (from the 2nd room on). Closing
 // the app, or 「保存退出」 in the pause menu, leaves the checkpoint; the lobby then offers to continue it from the start
 // of that room. A finished run (win, loss or 放弃本局) clears it. Kept in its own localStorage key, apart from the save.
-import { supportedRun } from "./savecompat.js";
 import { MAPS, CHARS } from "./data.js";
 import { el } from "./util.js";
 import { uiRoot, btn } from "./ui.js";
@@ -21,19 +20,14 @@ export function saveRun(app) {
   if (!canCheckpoint(app)) return;
   const g = app.game, p = app.me;
   try {
-    const prior = storedRun();
-    // An incompatible checkpoint is parked behind the current adventure.
-    const parked = prior && !supportedRun(prior) ? prior : prior?.parked;
-    const same = prior && supportedRun(prior) && prior.cfg.seed === app.cfg.seed;
     localStorage.setItem(KEY, JSON.stringify({
-      ...(same ? prior : {}), parked,
       v: 1, at: Date.now(),
-      cfg: { ...(same && prior.cfg), mode: "solo", pvp: false, seed: app.cfg.seed, players: app.cfg.players, myId: app.cfg.myId, opt: app.cfg.opt || {} },
-      game: {...(same && prior.game), ...pick(g, G_KEYS)}, player: {...(same && prior.player), ...pick(p, P_KEYS)}, riftLoot: app.riftLoot || null, petGranted: app.petGranted || 0,
+      cfg: { mode: "solo", pvp: false, seed: app.cfg.seed, players: app.cfg.players, myId: app.cfg.myId, opt: app.cfg.opt || {} },
+      game: pick(g, G_KEYS), player: pick(p, P_KEYS), riftLoot: app.riftLoot || null, petGranted: app.petGranted || 0,
     }));
   } catch {}
 }
-function storedRun() {
+export function loadRun() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || "null");
     return d && d.v === 1 && d.cfg && d.game ? d : null;
@@ -41,22 +35,15 @@ function storedRun() {
     return null;
   }
 }
-export function loadRun() {
-  const d = storedRun();
-  return d && supportedRun(d) ? d : null;
-}
 export function clearRun() {
   try {
-    const d = storedRun();
-    if (d && !supportedRun(d)) return;
-    if (d?.parked) localStorage.setItem(KEY, JSON.stringify(d.parked));
-    else localStorage.removeItem(KEY);
+    localStorage.removeItem(KEY);
   } catch {}
 }
 /** put a checkpoint back onto a freshly built game (players added, before any room is loaded) */
 export function restoreRun(app, d) {
   const g = app.game, p = app.me;
-  Object.assign(g, JSON.parse(JSON.stringify(pick(d.game, G_KEYS))));
+  Object.assign(g, JSON.parse(JSON.stringify(d.game)));
   Object.assign(p, JSON.parse(JSON.stringify(pick(d.player, P_KEYS))));
   app.riftLoot = d.riftLoot || null;
   app.petGranted = d.petGranted || 0;

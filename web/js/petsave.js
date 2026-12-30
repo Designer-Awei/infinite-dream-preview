@@ -1,5 +1,5 @@
-import { load, save, mineState, reservedEggSlot } from "./save.js";
-import { PETS, PET_ORDER, PET_COST, PET_EVOLVE, PET_MAX_XP, QUALITY, FUSE, fuseOdds, RELEASE_KEEP, INJECT_STEP, SKIN_POOL, TRAITS, rollTraits, newUid, EGGS, PET_ITEMS, SPEED_STARS, SPEED_MINUTES, DEX_REWARDS, skinsOf, normalizePets, rollPet, rainbowChance, petQuality, isRainbow, traitCap } from "./petdata.js";
+import { load, save, mineState } from "./save.js";
+import { PETS, PET_ORDER, PET_COST, PET_EVOLVE, PET_MAX_XP, PET_CAPACITY, releaseXP, FUSE, fuseOdds, INJECT_STEP, SKIN_POOL, TRAITS, rollTraits, newUid, EGGS, PET_ITEMS, SPEED_STARS, SPEED_MINUTES, DEX_REWARDS, skinsOf, normalizePets, rollPet, rainbowChance, petQuality, isRainbow, traitCap } from "./petdata.js";
 
 // 宠物仓库存档操作。ref = a pet's uid, or a kind id (then the pet `owned` maps that kind to).
 export function petState() {
@@ -11,6 +11,18 @@ export function petState() {
 export function findPet(ref, state = petState()) {
   return state.list.find((p) => p.uid === ref) || state.owned[ref] || null;
 }
+// A timed egg owns a place until claimed. Historical overbooking blocks
+// new acquisitions, but a ready egg may take the next physical vacancy.
+export function warehouseSpace(st = petState()) {
+  const used = st.list.length;
+  const pending = st.slots.filter(Boolean).length;
+  const free = Math.max(0,PET_CAPACITY-used);
+  return {used, pending, free, available:Math.max(0,free-pending)};
+}
+export function capacityReason(st) {
+  return warehouseSpace(st).free ? "剩余位置已为孵化中的蛋预留" : "宠物仓库已满，请先融合或放生";
+}
+const atCapacity = st => ({ok:false,reason:capacityReason(st)});
 const addPet = (state, p, hatched = false) => {
   state.list.push(p);
   // 称号 counters
@@ -27,6 +39,7 @@ export function exchangePet(id, rarity) {
   if (!Object.hasOwn(PETS, id) || !Object.hasOwn(PET_COST, rarity)) return { ok: false, reason: "无效兑换" };
   const m = load(), state = petState();
   if (state.list.some((p) => p.id === id)) return { ok: false, reason: "已拥有该宠物" };
+  if (!warehouseSpace(state).available) return atCapacity(state);
   const cost = PET_COST[rarity];
   if (!Number.isFinite(m.stash) || m.stash < cost) return { ok: false, reason: "积攒点不足" };
   m.stash -= cost;
@@ -45,7 +58,7 @@ function rollRainbow(state) {
  *  traits until the quality reaches it (a UR egg hatches 稀有 or better, a HUR egg 史诗 or better) */
 export function hatchEgg(kind = "base") {
   const state = petState(), egg = EGGS[kind];
-  if (!egg || state.eggs[kind] <= 0) return null;
+  if (!Object.hasOwn(EGGS,kind) || !state.eggs[kind] || !warehouseSpace(state).available) return null;
   state.eggs[kind]--;
   const p = rollPet(PET_ORDER[Math.floor(Math.random() * PET_ORDER.length)], Math.random, { rainbow: rollRainbow(state), floor: egg.floor });
   addPet(state, p, true);
@@ -187,7 +200,7 @@ export function fusePets(a, b) {
   return { ok: true, pet: p, up: p.q > o.q && p.q !== 5 };
 }
 /** what releasing a pet puts into the pool: its quality's base (普通 100 … 传说 600, 流彩 1000) + half its xp */
-export const releaseXP = (p) => QUALITY[petQuality(p)].xp + Math.floor((p.xp || 0) * RELEASE_KEEP);
+export { releaseXP };
 /** 放生：a pet that isn't locked or carried leaves; its release xp goes into the pool */
 export function releasePet(uid) {
   const state = petState(), i = state.list.findIndex((p) => p.uid === uid), p = state.list[i];
@@ -207,8 +220,9 @@ const starsForTime = ms => Math.ceil(ms * SPEED_STARS / (SPEED_MINUTES * 60000))
 export const speedCost = (sl, now = Date.now()) => starsForTime(slotLeft(sl, now));
 /** put an egg of a kind into the first free 孵化槽 */
 export function incubate(kind) {
-  const state = petState(), i = state.slots.findIndex((x,i) => !x && !reservedEggSlot(i));
-  if (!EGGS[kind] || state.eggs[kind] <= 0) return { ok: false, reason: "没有这种蛋" };
+  const state = petState(), i = state.slots.findIndex((x) => !x);
+  if (!Object.hasOwn(EGGS,kind) || !state.eggs[kind]) return { ok: false, reason: "没有这种蛋" };
+  if (!warehouseSpace(state).available) return atCapacity(state);
   if (i < 0) return { ok: false, reason: "孵化槽已满" };
   state.eggs[kind]--;
   state.slots[i] = { kind, t0: Date.now(), dur: EGGS[kind].min * 60000 };
@@ -220,6 +234,7 @@ export function speedSlot(i) {
   const state = petState(), sl = state.slots[i], ms = mineState();
   const now = Date.now(), cost = speedCost(sl, now);
   if (!cost) return { ok: false, reason: "已经可以孵化了" };
+  if (warehouseSpace(state).free <= readySlots(state)) return atCapacity(state);
   if (!Number.isFinite(ms.stars) || ms.stars < cost) return { ok: false, reason: `星砂不足（需要 ${cost}）` };
   ms.stars -= cost;
   sl.t0 = now - sl.dur;
@@ -230,7 +245,8 @@ export function speedSlot(i) {
 export const hatchNowCost = (kind) => starsForTime(EGGS[kind].min * 60000);
 export function hatchNow(kind) {
   const state = petState(), ms = mineState();
-  if (!EGGS[kind] || state.eggs[kind] <= 0) return { ok: false, reason: "没有这种蛋" };
+  if (!Object.hasOwn(EGGS,kind) || !state.eggs[kind]) return { ok: false, reason: "没有这种蛋" };
+  if (!warehouseSpace(state).available) return atCapacity(state);
   const cost = hatchNowCost(kind);
   if (!Number.isFinite(ms.stars) || ms.stars < cost) return { ok: false, reason: `星砂不足（需要 ${cost}）` };
   ms.stars -= cost;
@@ -243,7 +259,7 @@ export function hatchNow(kind) {
 /** a ready egg hatches: a young pet of a random kind with the egg's quality floor (maybe 异色 / 流彩) */
 export function hatchSlot(i) {
   const state = petState(), sl = state.slots[i];
-  if (!sl || slotLeft(sl) > 0) return null;
+  if (!sl || slotLeft(sl) > 0 || !warehouseSpace(state).free) return null;
   state.slots[i] = null;
   const p = rollPet(PET_ORDER[Math.floor(Math.random() * PET_ORDER.length)], Math.random, { rainbow: rollRainbow(state), floor: EGGS[sl.kind].floor });
   addPet(state, p, true);

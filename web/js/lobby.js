@@ -5,7 +5,7 @@ import { idleSeq } from "./hero-idle.js";
 // and the capsule gacha with a staged pull sequence (crank → capsule → open → card flips → summary).
 import { START_CHARS, CHARS, CHAR_ORDER, ELEM, UNLOCKS, GACHA, RARITY, REACTIONS, MAPS, MAP_ORDER, LOADOUT_SLOTS, CORE_FX, CORE_DETAIL, pactLevel } from "./data.js";
 import { redeemCharacter, STASH_ITEM, redeemExchangeCard } from "./save.js";
-import { characterProgress, reservedEggSlot } from "./save.js";
+import { characterProgress } from "./save.js";
 import { claimable } from "./minequests.js";
 import { PLAYER_NAME_MAX, load, save, unlockProgress, pull, checkUnlocks, ssrDone, gachaDone, loadoutOf, setLoadout, mineState } from "./save.js";
 import { sfx, setSound, setMusic, playMusic } from "./audio.js";
@@ -31,7 +31,7 @@ import { petPortrait } from "./petdata.js";
 import { petState } from './petsave.js';
 import { petPreview, setPetPreview } from './petpreview.js';
 import { EGGS, PET_ITEMS, eggCount } from './petdata.js';
-import { stashExchange, readySlots } from './petsave.js';
+import { stashExchange, readySlots, warehouseSpace } from './petsave.js';
 
 const q = (s, r) => r.querySelector(s);
 let entered = false; // full entrance animation only the first time per session
@@ -222,7 +222,7 @@ export function showLobby() {
   // the notice bar. 每日梦境 not checked in yet: its notice comes first, stays 12 s and comes back between every other
   // slide (tap: the carousel slides to its card). Then eggs to hatch, else the goal above, and short tips, 6 s each
   {
-    const ps = petState(), ready = readySlots(ps), stock = eggCount(ps), free = ps.slots.some((x,i) => !x && !reservedEggSlot(i));
+    const ps = petState(), space = warehouseSpace(ps), ready = Math.min(space.free,readySlots(ps)), stock = eggCount(ps), free = space.available && ps.slots.some((x) => !x);
     const msg = ready ? `${ready} 颗蛋可以孵化了` : stock && free ? `${stock} 颗宠物蛋待孵化` : "";
     const slides = [];
     if (!checkedToday()) {
@@ -626,7 +626,7 @@ function renderModes(s) {
   const m = load();
   if (!modeInit) {
     modeInit = true;
-    m.playMode = { map: playMode().map, endless: false };
+    m.playMode = { map: "grass", endless: false };
     save();
   }
   const pm = playMode();

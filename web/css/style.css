@@ -2368,6 +2368,7 @@ body.touchmode .pet-ride-btn small { display:none; }
 .wh-modal .wh-panel { width: auto; height: auto; }
 .wh-modal .wh-top { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 14px; }
 .wh-tl { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.wh-tl .wh-cap { margin-left: 8px; color: #ffe36a; font-size: 14px; vertical-align: middle; white-space: nowrap; }
 .wh-tl .wh-hbtn { margin-left: auto; }
 .wh-modal .wh-top .wh-wallet { justify-self: end; }
 .wh-dexbtn { width: 40px; height: 40px; padding: 0 !important; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #ffe680, #ffb43a); }
@@ -3146,4 +3147,16 @@ body.touchmode .pet-ride-btn small { display:none; }
   .cd-sec, .cd-res { gap: 2px; }
   .cd-res { padding-bottom: 0; }
   .cd-re .chip { padding-block: 0; }
+}
+
+/* Warehouse compact header: capacity stays inside the title area without overlapping the preview. */
+@media (max-width: 760px) {
+  .wh-modal .wh-tl { gap: 6px; }
+  .wh-modal .wh-tl .back-btn { padding: 0 8px !important; }
+  .wh-modal .wh-tl h2 { white-space: nowrap; font-size: 17px; display: flex; flex-direction: column; justify-content: center; align-items: center; line-height: 1.05; gap: 2px; }
+  .wh-modal .wh-tl .wh-cap { margin: 0; font-size: 11px; line-height: 1.05; }
+  .wh-modal .wh-top { gap: 8px; }
+  .wh-modal .wh-top .wh-wallet { font-size: 11px; gap: 6px; max-width: 100%; }
+  .wh-modal .wh-detail .wh-btns { gap: 4px; }
+  .wh-modal .wh-detail .wh-btns .btn { min-width: 0; padding-left: 7px; padding-right: 7px; font-size: 12px; }
 }
