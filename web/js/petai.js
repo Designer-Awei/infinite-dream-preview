@@ -1,6 +1,6 @@
 // Companion decisions use separate approach/attack/return states and hysteresis.
 import {T} from './data.js';
-import {SOLID,tileAt,los,moveCircle,flowField,flowDir} from './map.js';
+import {SOLID,tileAt,los,moveCircle,flowFieldCached,flowDir} from './map.js';
 import {PET_ATTACK_RANGE} from './petdata.js';
 export const PET_MOTION={speed:132,returnStart:86,returnStop:46,leash:320,recover:480,aggro:260,walkFps:7};
 function walkableLine(m,q,goal){
@@ -13,7 +13,7 @@ function moveToward(game,q,goal,stop,dt){
  let vx=dx/d,vy=dy/d;
  if(!walkableLine(game.map,q,goal)){
   const key=Math.floor(goal.x/T)+':'+Math.floor(goal.y/T);q.navCd=(q.navCd||0)-dt;
-  if(!q.nav||q.navKey!==key||q.navCd<=0){q.nav=flowField(game.map,[goal],q.nav);q.navKey=key;q.navCd=.35;}
+  if(!q.nav||q.navKey!==key||q.navCd<=0){q.nav=flowFieldCached(game.map,[goal],q.nav);q.navKey=key;q.navCd=.35;}
   const v=flowDir(game.map,q.nav,q.x,q.y);if(!v){q.moving=false;return;}[vx,vy]=v;
  }
  const ox=q.x,oy=q.y,step=Math.min(PET_MOTION.speed*dt,Math.max(0,d-stop));moveCircle(game.map,q,vx*step,vy*step);

@@ -67,7 +67,8 @@ export function blade(g, b, dt) {
     b.x = nx;
     b.y = ny;
     b.travel += d;
-    for (const e of targets) {
+    const hitTargets=g.host&&!g.pvp&&g.enemyCandidates?g.enemyCandidates(nx,ny,b.r+2,true,true,true):targets;
+    for (const e of hitTargets) {
       if (
         !alive(e) ||
         b.hits.has(e.id) ||

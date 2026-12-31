@@ -8,7 +8,7 @@ import { los, tileAt, BLOCKS_SHOT, WALL, BUSH } from './map.js';
 import { updateCompanion, PET_MOTION } from './petai.js';
 import { CHARS, T } from './data.js';
 import { nid } from './util.js';
-import { flyingMount, flightLift, safeLanding, clearLanding, inFire, fireHalfWidth } from './petcombat.js';
+import { flyingMount, flightLift, safeLanding, clearLanding, inFire, fireHalfWidth, petPropEntries, petCircleBounds, petFireBounds } from './petcombat.js';
 export function attachPet(game,p,value){
   const pet=!game.pvp&&validPet(value);if(!pet)return;
   p.pet={...pet,x:p.x,y:p.y,r:8,face:0,anim:0,walkT:0,moving:false,castT:0,castMax:0,attackCd:.5,skillCd:2,auraCd:10,blinkT:0,warpSeq:0,route:[],room:-1};
@@ -109,9 +109,9 @@ function targetFor(game,x,y,range=Infinity,exclude,needSight=true,bounds=null){
   for(const e of game.enemies){if(e.dead||e.spawnT>0||exclude?.has(e.id)||(bounds&&Math.hypot(e.x-bounds.x,e.y-bounds.y)>bounds.r))continue;const d=Math.hypot(e.x-x,e.y-y);if(d<=distance&&(!needSight||los(game.map,x,y,e.x,e.y))){best=e;distance=d;}}
   return best;
 }
-function props(game,p,damage,contains,ultimate=false){
+function props(game,p,damage,contains,ultimate=false,box){
   if(!game.host)return;
-  for(const [key,c] of Object.entries(game.map.crates)){
+  for(const [key,c] of (box?petPropEntries(game.map,...box):Object.entries(game.map.crates))){
     if(c.dead)continue;const i=Number(key),x=(i%game.map.W)*T+T/2,y=Math.floor(i/game.map.W)*T+T/2;
     if(contains(x,y))game.damageTile(i,damage,p,{noUltGain:ultimate});
   }
@@ -122,7 +122,7 @@ function pulse(game,p,kind,x,y,r,life=.35){
 function strike(game,p,x,y,r,damage,ultimate=false,bounds=null){
   const tc=petTint(p,game.time);game.line(x+8,y-128,x,y-10,tc('#ffe36a'),4,.3,'bolt',null,.05);game.line(x,y-10,x,y-10,tc('#ffe36a'),r*.55,.28,'spark');
   for(const e of game.enemies){if(e.dead||e.spawnT>0||Math.hypot(e.x-x,e.y-y)>r+e.r||(bounds&&Math.hypot(e.x-bounds.x,e.y-bounds.y)>bounds.r))continue;game.hit(e,damage,{p,elem:'thunder',noUltGain:ultimate,noReact:true});if(!e.boss)e.stunT=Math.max(e.stunT||0,.18);}
-  props(game,p,damage,(cx,cy)=>Math.hypot(cx-x,cy-y)<=r+12&&(!bounds||Math.hypot(cx-bounds.x,cy-bounds.y)<=bounds.r),ultimate);
+  props(game,p,damage,(cx,cy)=>Math.hypot(cx-x,cy-y)<=r+12&&(!bounds||Math.hypot(cx-bounds.x,cy-bounds.y)<=bounds.r),ultimate,petCircleBounds(x,y,r+12));
   game.sound('shoot_thunder',.1);
 }
 function shot(game,p,angle,mounted=false,guide=null,h=null){
@@ -155,7 +155,7 @@ function foxArc(game,p,angle){
   const bounds={x:p.x,y:p.y,r:FOX_RIDE_RANGE},used=new Set(),damage=CHARS[p.cid].atk.dmg*1.25,m=petMuzzle(p),zc=petTint(p,game.time)('#fff2a0');
   const candidates=()=>[
     ...game.enemies.filter(e=>!e.dead&&e.spawnT<=0).map(e=>({key:'e'+e.id,x:e.x,y:e.y,r:e.r,e})),
-    ...Object.entries(game.map.crates).filter(([,c])=>!c.dead).map(([i])=>({key:'p'+i,x:(i%game.map.W)*T+T/2,y:Math.floor(i/game.map.W)*T+T/2,r:14,i:Number(i)}))
+    ...petPropEntries(game.map,...petCircleBounds(bounds.x,bounds.y,bounds.r)).filter(([,c])=>!c.dead).map(([i])=>({key:'p'+i,x:(i%game.map.W)*T+T/2,y:Math.floor(i/game.map.W)*T+T/2,r:14,i:Number(i)}))
   ].filter(v=>!used.has(v.key)&&Math.hypot(v.x-bounds.x,v.y-bounds.y)<=bounds.r);
   const e=targetFor(game,p.x,p.y,FOX_RIDE_RANGE,null,true);
   if(e)angle=Math.atan2(e.y-p.y,e.x-p.x);
@@ -196,7 +196,7 @@ function lightning(game,p,targets,damage,from){
       if(first)game.line(e.x+10,ty-130,e.x,ty,lc,4,.32,'bolt',null,.05);else game.line(sx,sy,e.x,ty,lc,3,.3,'bolt',null,.05);
       game.line(e.x,ty,e.x,ty,lc,18,.26,'spark');
       if(!e.dead){game.hit(e,damage,{p,elem:'thunder',noUltGain:from.ultimate,noReact:from.ultimate});if(!e.boss)e.stunT=Math.max(e.stunT||0,.15);}
-      props(game,p,damage,(cx,cy)=>Math.hypot(cx-e.x,cy-e.y)<38&&Math.hypot(cx-bounds.x,cy-bounds.y)<=bounds.r);
+      props(game,p,damage,(cx,cy)=>Math.hypot(cx-e.x,cy-e.y)<38&&Math.hypot(cx-bounds.x,cy-bounds.y)<=bounds.r,false,petCircleBounds(e.x,e.y,38));
       game.sound('shoot_thunder',.05);
     });
     x=e.x;y=e.y-e.r;groundY=e.y;}
@@ -313,7 +313,7 @@ export function updatePets(game,dt){
     for(const e of game.enemies){if(e.dead||e.spawnT>0)continue;const inside=f.kind==='tornado'?Math.hypot(e.x-f.x,e.y-f.y)<f.r+e.r:f.kind==='snow'?Math.hypot(e.x-f.x,e.y-f.y)<f.r+e.r&&(f.ultimate||los(game.map,f.x,f.y,e.x,e.y)):inFire(f,e.x,e.y-e.r,e.r);if(!inside)continue;
       game.hit(e,f.damage,{p,elem:f.kind==='snow'?'water':'dragon',noUltGain:f.ultimate,noReact:true});if(f.kind==='snow'){e.slowT=Math.max(e.slowT||0,.65);e.slowK=.45;if(!e.boss&&f.t%1.6<.5)e.freezeT=Math.max(e.freezeT||0,.35);}}
     const height=f.height??p.pet.y-petMuzzle(p).y;
-    props(game,p,f.damage,(x,y)=>f.kind==='tornado'?Math.hypot(x-f.x,y-f.y)<f.r+12:f.kind==='snow'?Math.hypot(x-f.x,y-f.y)<f.r+12&&(f.ultimate||los(game.map,f.x,f.y,x,y)):inFire(f,x,y-height,12),f.ultimate);
+    props(game,p,f.damage,(x,y)=>f.kind==='tornado'?Math.hypot(x-f.x,y-f.y)<f.r+12:f.kind==='snow'?Math.hypot(x-f.x,y-f.y)<f.r+12&&(f.ultimate||los(game.map,f.x,f.y,x,y)):inFire(f,x,y-height,12),f.ultimate,f.kind==='fire'?petFireBounds(f,height):petCircleBounds(f.x,f.y,f.r+12));
     if(f.kind==='tornado'&&p.mounted&&p.pet.id==='dragon'){
       const m=game.map;
       const reach=f.length||f.r+T,cx=f.x,cy=f.kind==='tornado'?f.y:f.y+height;

@@ -1,12 +1,14 @@
 import { touchPuddles, puddleEnemyTick } from "./puddles.js";
 import {blade,canDive} from "./qwen.js";
+import { createEnemyGrid, liveCandidates } from "./enemy-grid.js";
+import { separateEnemies } from "./enemy-separation.js";
 // The simulation: players, enemies, bullets, zones, pickups, rooms. The host (or solo) runs it; clients mirror it.
 import { T, BAL, AFFIXES, CURSES, CURSE_MAX, CHARS, CHAR_ORDER, ELEM, ELEM_KEYS, REACTIONS, reactionKey, ENEMIES, RUN, ITEMS, ITEM_WEIGHTS, CARDS, fusionCards, EVOLUTIONS, evoReady, RARITY, REWARD, MAPS, endlessRoom, PVP_MODES, PACTS, MAP_ORDER } from "./data.js";
 import { stage, fullPact } from "./campaign.js";
 import { applyTitle } from "./titles.js";
 import { makeRoute, nodeRoom, EVENTS, CHALLENGES, NODE, PORTAL_PAL, NPCS, drawSlotOutcome, slotPayout, CHEST_FATES, CHEST_BOONS, MIMIC_DEW } from "./route.js";
 import { clamp, dist, dist2, angTo, R, rng, nid, TAU } from "./util.js";
-import { generateRoom, trimRoomGrass, renderGround, F as FLOOR, tileAt, mudAt, moveCircle, los, flowField, flowDir, WALL, WATER, BUSH, CRATE, BARREL, propHitsAlong, DRAGON_WALL_HP } from "./map.js";
+import { generateRoom, trimRoomGrass, renderGround, F as FLOOR, tileAt, mudAt, moveCircle, los, flowFieldCached, flowDir, WALL, WATER, BUSH, CRATE, BARREL, propHitsAlong, DRAGON_WALL_HP } from "./map.js";
 import { sfx } from "./audio.js";
 import { castSkill, castUlt, fireAttack, onBulletHit } from "./skills.js";
 import { updateEnemy, spawnBossAdds } from "./enemies.js";
@@ -507,14 +509,20 @@ export class Game {
     this.zones.push(z);
     return z;
   }
+  enemyCandidates(x,y,r,projectile=false,expand=true,live=false) {
+    const grid=this._enemyGrid;
+    if(!grid||grid.list!==this.enemies)return this.enemies;
+    const subset=grid.query(x,y,r,projectile,expand);
+    return live?liveCandidates(this.enemies,subset):subset;
+  }
   enemiesNear(x, y, r, filter) {
     const out = [];
-    for (const e of this.enemies) if (e.spawnT <= 0 && !e.hidden && !e.dead && dist2(x, y, e.x, e.y) <= (r + e.r) * (r + e.r) && (!filter || filter(e))) out.push(e);
+    for (const e of (filter?this.enemies:this.enemyCandidates(x,y,r))) if (e.spawnT <= 0 && !e.hidden && !e.dead && dist2(x, y, e.x, e.y) <= (r + e.r) * (r + e.r) && (!filter || filter(e))) out.push(e);
     return out;
   }
   nearestEnemy(x, y, r, exclude) {
     let best = null, bd = r * r;
-    for (const e of this.enemies) {
+    for (const e of this.enemyCandidates(x,y,r,false,false)) {
       if (e.spawnT > 0 || e.hidden || e.dead || (exclude && exclude.has(e.id))) continue;
       const d = dist2(x, y, e.x, e.y);
       if (d < bd) (bd = d), (best = e);
@@ -528,14 +536,18 @@ export class Game {
       for(const e of this.enemies){if(e.dead||e.spawnT>0)continue;const d=dist(p.x,p.y,e.x,e.y);if(d<=distance){best=e;distance=d;}}return best;
     }
     const range = CHARS[p.cid].atk.range * p.st.range;
-    const cand = [];
+    let best=null, bestD=Infinity, curD=Infinity;
+    // Stable previous order: strict comparison preserves first equal-score
+    // target, and enemies precede PvP players. Keep the old 1.5 stickiness.
     for (const e of this.enemies) {
       if (e.spawnT > 0 || e.hidden || e.dead) continue;
       const d = dist(p.x, p.y, e.x, e.y);
       if (d > range + e.r) continue;
       const inBush = tileAt(this.map, e.x, e.y) === BUSH && d > 80;
       if (inBush) continue;
-      cand.push({ e, d: d * (los(this.map, p.x, p.y - 10, e.x, e.y - 8) ? 1 : 1.8) });
+      const score=d*(los(this.map,p.x,p.y-10,e.x,e.y-8)?1:1.8);
+      if(best===null||score<bestD)(best=e),(bestD=score);
+      if(e===p.target)curD=score;
     }
     if (this.pvp) {
       for (const o of this.players) {
@@ -543,14 +555,12 @@ export class Game {
         const d = dist(p.x, p.y, o.x, o.y);
         if (d > range) continue;
         if (tileAt(this.map, o.x, o.y) === BUSH && d > 70) continue;
-        cand.push({ e: o, d: d * (los(this.map, p.x, p.y - 10, o.x, o.y - 10) ? 1 : 1.8) });
+        const score=d*(los(this.map,p.x,p.y-10,o.x,o.y-10)?1:1.8);
+        if(best===null||score<bestD)(best=o),(bestD=score);
+        if(o===p.target)curD=score;
       }
     }
-    if (!cand.length) return null;
-    cand.sort((a, b) => a.d - b.d);
-    const cur = cand.find((c) => c.e === p.target);
-    if (cur && cur.d < cand[0].d * 1.5) return cur.e;
-    return cand[0].e;
+    return best&&curD<bestD*1.5?p.target:best;
   }
 
   // ------------------------------------------------------------ combat
@@ -1242,7 +1252,7 @@ export class Game {
     const pal=skinPalette(p?.pet?.skin,'dragon',["#4a1712","#c9281f","#f2561d","#ff8a2a","#ffc23d","#ffe26b","#fff3a6","#ffffff"],this.time); // 异色 dragon
     this.vfx('explosions/small-explosion',b.x,b.y+8,{opts:{size:.8},speed2:1.3,...(pal?{palette:pal}:{})});
     this.sound('explode',.15);this.shake=Math.max(this.shake,3);
-    for(const e of this.enemies){
+    for(const e of this.enemyCandidates(b.x,b.y,r,true,true,true)){
       if(e.dead||e.spawnT>0||Math.hypot(e.x-b.x,e.y-e.r-b.y)>r+e.r)continue;
       this.hit(e,b.dmg,{p,elem:'dragon',noReact:true});
     }
@@ -1263,12 +1273,32 @@ export class Game {
         const nx=gd.x+along*ux-side*uy,ny=gd.y+along*uy+side*ux;b.vx=(nx-b.x)/h;b.vy=(ny-b.y)/h;b.x=nx;b.y=ny;
       }else{b.x+=b.vx*h;b.y+=b.vy*h;}
       const blocked=visualTilesIn(this.map,b.x,b.y,b.r).length>0;
-      const target=this.enemies.some(e=>!e.dead&&!(e.spawnT>0)&&dist2(b.x,b.y,e.x,e.y-e.r)<=(b.r+e.r)**2);
+      const target=this.enemyCandidates(b.x,b.y,b.r,true).some(e=>!e.dead&&!(e.spawnT>0)&&dist2(b.x,b.y,e.x,e.y-e.r)<=(b.r+e.r)**2);
       if(blocked||target){if(this.host)this.dragonFireballImpact(b);return true;}
     }
     return b.life<=0;
   }
   updateBullets(dt0) {
+    // Host/client projectiles are processed after all enemy movement and
+    // separation. Impact/knock never changes an existing enemy's coordinates
+    // until its next AI step. Do not retain this index outside this pass.
+    const previous=this._enemyGrid;
+    // Enemy-only volleys never query the enemy grid. Count only relevant
+    // player or predicted projectiles (multi-substep blades/flying mounts
+    // amortize the index even if fewer physical bullets are on screen).
+    if(this.enemies.length>=50){
+      let work=0;
+      for(const b of this.bullets){
+        if((this.host&&b.side==="p")||(!this.host&&b.pred)){
+          work+=(b.kind==="qwen"||b.kind==="pet_dragon"&&b.big)?4:1;
+          if(work>=24){this._enemyGrid=createEnemyGrid(this.enemies)??previous;break;}
+        }
+      }
+    }
+    try { this.stepBullets(dt0); }
+    finally { this._enemyGrid=previous; }
+  }
+  stepBullets(dt0) {
     const m = this.map;
     let hasProps=false;for(const i in m.crates)if(!m.crates[i].dead){hasProps=true;break;}
     for (let i = this.bullets.length - 1; i >= 0; i--) {
@@ -1327,7 +1357,7 @@ export class Game {
       } else if (!gone && b.wave && t === WALL) b.life = Math.min(b.life, 0.05);
       if (!gone && !this.host && b.pred) {
         // client-side predicted shots: purely visual, vanish where they meet an enemy (the host deals the damage)
-        for (const e of this.enemies) {
+        for (const e of this.enemyCandidates(b.x,b.y,b.r+2,true)) {
           if (e.spawnT > 0 || e.hidden || b.hits.has(e.id) || dist2(b.x, b.y, e.x, e.y - e.r) > (b.r + e.r + 2) ** 2) continue;
           b.hits.add(e.id);
           this.fx.spawn("impacts/hit-spark", b.x, b.y, { angle: Math.atan2(b.vy, b.vx) + Math.PI, palette: ELEM[b.elem]?.ramp?.slice(1, 8), light: 0.6, opts: { height: 0 } });
@@ -1345,7 +1375,7 @@ export class Game {
       if (!gone && this.host) {
         if (b.side === "p") {
           const owner = this.player(b.owner);
-          for (const e of this.enemies) {
+          for (const e of this.enemyCandidates(b.x,b.y,b.r+2,true)) {
             if (e.dead || e.spawnT > 0 || e.hidden || b.hits.has(e.id)) continue;
             if (dist2(b.x, b.y, e.x, e.y - e.r) > (b.r + e.r + 2) * (b.r + e.r + 2)) continue;
             b.hits.add(e.id);
@@ -1414,7 +1444,7 @@ export class Game {
     this.flowT -= dt;
     if (this.flowT <= 0) {
       const alive=this.alivePlayers();
-      this.flow = flowField(this.map, alive.length ? alive : this.players, this.flow);
+      this.flow = flowFieldCached(this.map, alive.length ? alive : this.players, this.flow);
       this.flowT = 0.3;
     }
     for (const p of this.players) this.updatePlayer(p, dt);
@@ -1436,23 +1466,8 @@ export class Game {
     // lava burns walking enemies too
     if ((this.hazard === "lava" || this.world) && this.host)
       for (const e of this.enemies) if (!e.dead && !e.def.fly && e.spawnT <= 0 && mudAt(this.map, e.x, e.y) && this.hazardAt(e.x, e.y) === "lava" && (e.lavaCd || 0) < this.time) (e.lavaCd = this.time + 1), this.hit(e, 8, { noReact: true });
-    // separate enemies a little
-    for (let i = 0; i < this.enemies.length; i++) {
-      const a = this.enemies[i];
-      if (a.dead || a.boss) continue;
-      for (let j = i + 1; j < this.enemies.length; j++) {
-        const b = this.enemies[j];
-        if (b.dead) continue;
-        const dx=b.x-a.x, rr=a.r+b.r;
-        if(dx>=rr || dx<=-rr) continue;
-        const dy=b.y-a.y, d2=dx*dx+dy*dy;
-        if (d2 < rr * rr && d2 > 0.01) {
-          const d = Math.sqrt(d2), k = ((rr - d) / d) * 0.5;
-          a.x -= dx * k * 0.5; a.y -= dy * k * 0.5;
-          if (!b.boss) (b.x += dx * k * 0.5), (b.y += dy * k * 0.5);
-        }
-      }
-    }
+    // Same order-sensitive pair corrections, with a conservative x broadphase.
+    separateEnemies(this.enemies);
     this.enemies = this.enemies.filter((e) => !e.dead);
     this.updateBullets(dt);
     this.updateZones(dt);

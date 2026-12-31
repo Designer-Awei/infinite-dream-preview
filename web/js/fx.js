@@ -101,6 +101,105 @@ function stampEffect(f, target, tick) {
   }
 }
 
+// Record exact dirty bounds at effect boundaries, not on each painter pixel.
+// A few separated effects use their exact rectangles; a tiled union is the
+// alternative when many bounds intersect. Rectangles must be disjoint so an
+// additive pixel is never composited twice. The original one-box path wins
+// for small/dense coverage, including full-screen effects.
+const DIRTY_TILE = 32, REGION_CALL_COST = 1024, MAX_DIRTY_RECTS = 12;
+const area = b => (b[2]-b[0]+1)*(b[3]-b[1]+1);
+const merge = (a,b) => [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
+const overlaps = (a,b) => a[0]<=b[2] && b[0]<=a[2] && a[1]<=b[3] && b[1]<=a[3];
+const cost = a => a.reduce((n,b)=>n+area(b)+REGION_CALL_COST,0);
+function collectDirty(f) {
+  const d=f.dirty;
+  if(!d||d[2]<0||f.singleDirty)return;
+  const regions=f.regions ||= [];
+  if(regions.length>=MAX_DIRTY_RECTS){
+    // Crowded pass: once bookkeeping would exceed the call budget, keep
+    // the painter's original union bbox in-place for the rest of the pass.
+    for(const b of regions){d[0]=Math.min(d[0],b[0]);d[1]=Math.min(d[1],b[1]);d[2]=Math.max(d[2],b[2]);d[3]=Math.max(d[3],b[3]);}
+    regions.length=0;f.singleDirty=true;return;
+  }
+  regions.push(d.slice());
+  d[0]=f.w; d[1]=f.h; d[2]=d[3]=-1;
+}
+function dirtyRects(f) {
+  collectDirty(f);
+  if(f.singleDirty){
+    const d=f.dirty,box=d.slice();d[0]=f.w;d[1]=f.h;d[2]=d[3]=-1;f.singleDirty=false;
+    const result=box.slice();result.regions=[box];return result;
+  }
+  const src=f.regions;
+  if(!src?.length)return null;
+  const box=src[0].slice();let summed=area(box),largest=summed;
+  for(let i=1;i<src.length;i++){
+    const b=src[i],a=area(b);summed+=a;largest=Math.max(largest,a);
+    box[0]=Math.min(box[0],b[0]);box[1]=Math.min(box[1],b[1]);box[2]=Math.max(box[2],b[2]);box[3]=Math.max(box[3],b[3]);
+  }
+  const total=area(box),baseCost=total+REGION_CALL_COST;
+  // Require enough saved traffic to justify multiple native calls.
+  let best=[box], bestCost=baseCost*.85;
+  // A single small bound should not allocate or scan the tile grid at all.
+  if(src.length>1&&total>REGION_CALL_COST*2&&largest<total*.8&&summed<total*1.5){
+    const exact=[];
+    for(let b of src){
+      // Re-check earlier boxes after a merge expands this one. This makes
+      // every final rectangle disjoint even for transitive overlaps.
+      for(let i=0;i<exact.length;){
+        if(overlaps(b,exact[i])){b=merge(b,exact[i]);exact.splice(i,1);i=0;}
+        else i++;
+      }
+      exact.push(b);
+    }
+    const ec=cost(exact);
+    if(exact.length&&exact.length<=MAX_DIRTY_RECTS&&ec<bestCost){best=exact;bestCost=ec;}
+    // Tile union helps where intersecting bounds create a mostly empty
+    // bounding box (e.g. diagonal chains). Scan only covered rows/columns.
+    if(src.length>=3&&exact.length<src.length&&bestCost>REGION_CALL_COST*5&&bestCost>baseCost*.65) {
+      const S=DIRTY_TILE,cols=Math.ceil(f.w/S),rows=Math.ceil(f.h/S);
+      const mask=f.tileMask ||= new Uint8Array(cols*rows);
+      mask.fill(0);
+      for(const b of src){
+        const x0=b[0]>>5,x1=b[2]>>5,y0=b[1]>>5,y1=b[3]>>5;
+        for(let y=y0;y<=y1;y++)mask.fill(1,y*cols+x0,y*cols+x1+1);
+      }
+      const tiled=[],bands=[],x0=box[0]>>5,x1=box[2]>>5,y0=box[1]>>5,y1=box[3]>>5;
+      // Horizontal runs. Merge vertically only identical runs; no overlap.
+      let previous=new Map();
+      for(let y=y0;y<=y1;y++){
+        const next=new Map();let rowFirst=-1,rowLast=-1;
+        for(let x=x0;x<=x1;){
+          if(!mask[y*cols+x]){x++;continue;}
+          let end=x;while(end<x1&&mask[y*cols+end+1])end++;
+          if(rowFirst<0)rowFirst=x;rowLast=end;
+          const key=x*cols+end,old=previous.get(key),bottom=Math.min(box[3],(y+1)*S-1);
+          if(old){old[3]=bottom;next.set(key,old);}
+          else{const b=[Math.max(box[0],x*S),Math.max(box[1],y*S),Math.min(box[2],(end+1)*S-1),bottom];tiled.push(b);next.set(key,b);}
+          x=end+1;
+        }
+        previous=next;
+        // Coalesce rows containing many islands into a single strip. This
+        // keeps native call counts bounded for dispersed tiny impacts.
+        if(rowFirst>=0){
+          const l=Math.max(box[0],rowFirst*S),r=Math.min(box[2],(rowLast+1)*S-1),top=Math.max(box[1],y*S),bottom=Math.min(box[3],(y+1)*S-1),prev=bands.at(-1);
+          if(prev&&prev[0]===l&&prev[2]===r&&prev[3]+1===top)prev[3]=bottom;
+          else bands.push([l,top,r,bottom]);
+        }
+      }
+      const tc=cost(tiled);
+      if(tiled.length<=MAX_DIRTY_RECTS&&tc<bestCost){best=tiled;bestCost=tc;}
+      const bc=cost(bands);
+      if(bands.length<=MAX_DIRTY_RECTS&&bc<bestCost)best=bands;
+    }
+  }
+  src.length=0;
+  // Preserve top-level bbox for the original clear/blit fast path and
+  // diagnostics; regions cover all writes, including overdraw/zero alpha.
+  const result=box.slice();result.regions=best;
+  return result;
+}
+
 const BUSY = 22;
 export class FxLayer {
   constructor(w = VIEW_W, h = VIEW_H) {
@@ -294,7 +393,7 @@ export class FxLayer {
     const t0 = performance.now(), paints = reBack || reFront || !busy;
     for (const f of this.list) {
       if(f.id==='holy/divine-shield'&&f.follow&&!f.follow.dead&&!f.follow.downed&&flyingMount(f.follow)){
-        this.airShieldUsed=true;f.draw(this.airShield);continue;
+        this.airShieldUsed=true;f.draw(this.airShield);collectDirty(this.airShield);continue;
       }
       const back = f.layer === "back";
       if (f.heavy || busy) {
@@ -302,12 +401,14 @@ export class FxLayer {
           const target = back ? this.hback : this.hfront;
           if (f.group) stampEffect(f, target, this.tick);
           else f.draw(target);
+          collectDirty(target);
         }
         continue;
       }
       if (back) this.backUsed = true;
       else this.frontUsed = true;
-      f.draw(back ? this.back : this.front);
+      const target=back ? this.back : this.front;
+      f.draw(target);collectDirty(target);
     }
     if (reBack) this._comp(this.hback, this.cHB, this.cHLB);
     if (reFront) this._comp(this.hfront, this.cHF, this.cHLF);
@@ -319,22 +420,21 @@ export class FxLayer {
     if (b === undefined) return clearFrame(fr); // first frame: unknown
     if (!b) return; // nothing was drawn last frame
     const w = this.w;
-    if (b[2] - b[0] >= w / 2) {
-      const from = b[1] * w + b[0], to = b[3] * w + b[2] + 1;
-      fr.color.fill(0, from, to);
-      fr.light.fill(0, from, to);
-      return;
-    }
-    for (let y = b[1]; y <= b[3]; y++) {
-      const o = y * w;
-      fr.color.fill(0, o + b[0], o + b[2] + 1);
-      fr.light.fill(0, o + b[0], o + b[2] + 1);
+    for(const r of b.regions||[b]){
+      if(r[2]-r[0]>=w/2){
+        const from=r[1]*w+r[0],to=r[3]*w+r[2]+1;
+        fr.color.fill(0,from,to);fr.light.fill(0,from,to);
+      }else for(let y=r[1];y<=r[3];y++){
+        const o=y*w;fr.color.fill(0,o+r[0],o+r[2]+1);fr.light.fill(0,o+r[0],o+r[2]+1);
+      }
     }
   }
   painter(layer = "front") {
     if (layer === "back") this.backUsed = true;
     else this.frontUsed = true;
-    const p = painterFor(layer === "back" ? this.back : this.front);
+    const target=layer === "back" ? this.back : this.front;
+    collectDirty(target);
+    const p = painterFor(target);
     p.place(0, 0);
     return p;
   }
@@ -343,14 +443,23 @@ export class FxLayer {
    * uploads and the (additive) draws used to cover the whole screen twice per layer, every frame
    */
   _comp(frame, cColor, cLight) {
-    const w = this.w, h = this.h, D = frame.dirty;
-    if (!D || D[2] < 0) return (frame.bbox = null);
-    const x0 = D[0], y0 = D[1], x1 = D[2], y1 = D[3], lit = !!frame.lit;
-    D[0] = w, D[1] = h, D[2] = D[3] = -1, frame.lit = false;
-    const bb = (frame.bbox = [x0, y0, x1, y1]), bw = x1 - x0 + 1, bh = y1 - y0 + 1;
-    cColor.getContext("2d").putImageData(frame.colorImage, 0, 0, x0, y0, bw, bh);
-    if (lit) cLight.getContext("2d").putImageData(frame.lightImage, 0, 0, x0, y0, bw, bh);
-    bb.light = lit;
+    const bb = (frame.bbox=dirtyRects(frame));
+    if(!bb)return null;
+    const lit=!!frame.lit;frame.lit=false;bb.light=lit;
+    const color=cColor.getContext("2d"),light=lit&&cLight.getContext("2d");
+    if(bb.regions.length>1){
+      // The on-screen canvas may be fractionally scaled. Separate image
+      // blits then have different edge sampling even with smoothing off.
+      // Keep ONE original-bounds blit; clear its omitted holes in the
+      // source canvases first so stale pixels cannot reappear there.
+      const x=bb[0],y=bb[1],w=bb[2]-x+1,h=bb[3]-y+1;
+      color.clearRect(x,y,w,h);if(lit)light.clearRect(x,y,w,h);
+    }
+    for(const b of bb.regions){
+      const x=b[0],y=b[1],w=b[2]-x+1,h=b[3]-y+1;
+      color.putImageData(frame.colorImage,0,0,x,y,w,h);
+      if(lit)light.putImageData(frame.lightImage,0,0,x,y,w,h);
+    }
     return bb;
   }
   /** colours of the heavy frame (shifted by the camera move since it was painted) then this frame's, then lights */

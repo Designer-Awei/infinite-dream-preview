@@ -324,13 +324,54 @@ export function flowField(m, targets, previous) {
   }
   return D;
 }
+// The original BFS remains the reference and handles untracked/foreign maps.
+// An internal actor-owned field can be reused at its existing refresh instant
+// only when every source tile and the entire raw map topology match exactly.
+// Comparing raw 32-bit words is cheap, includes even direct tile writes (saved
+// cracks, props, networks), and avoids relying on a manual invalidation counter.
+const flowMemo = new WeakMap();
+function flowWords(t) {
+  return t.byteOffset % 4 === 0 ? new Uint32Array(t.buffer,t.byteOffset,t.length >>> 2) : null;
+}
+function sameTopology(t, memo) {
+  const a=memo.words, b=memo.snapshotWords;
+  let i=0;
+  if(a&&b) {
+    for(let j=0;j<a.length;j++) if(a[j]!==b[j]) return false;
+    i=a.length*4;
+  }
+  for(;i<t.length;i++) if(t[i]!==memo.snapshot[i])return false;
+  return true;
+}
+export function flowFieldCached(m,targets,previous) {
+  const t=m.t;
+  // Full 256×256 comparison was slower in the measured continent fixture;
+  // only use this exact memo on compact rooms, where it had a clear win.
+  if(!(t instanceof Uint8Array)||t.length>4096)return flowField(m,targets,previous);
+  const memo=previous&&flowMemo.get(previous), count=targets.length;
+  const valid=!!memo&&memo.map===m&&memo.tiles===t&&memo.W===m.W&&memo.H===m.H&&memo.max===(m.flowMax||0);
+  const targetKey=p=>Math.floor(p.y/T)*m.W+Math.floor(p.x/T);
+  let unchanged=valid&&memo.keys.length===count;
+  if(unchanged)for(let j=0;j<count;j++)if(memo.keys[j]!==targetKey(targets[j])){unchanged=false;break}
+  if(unchanged&&sameTopology(t,memo))return previous;
+  const D=flowField(m,targets,previous);
+  const next=valid&&D===previous?memo:{map:m,tiles:t,W:m.W,H:m.H,max:m.flowMax||0,keys:[],snapshot:new Uint8Array(t.length),words:flowWords(t)};
+  if(!next.snapshotWords)next.snapshotWords=flowWords(next.snapshot);
+  next.keys.length=count;
+  for(let j=0;j<count;j++) next.keys[j]=targetKey(targets[j]);
+  next.snapshot.set(t);
+  flowMemo.set(D,next);
+  return D;
+}
+// Constant order is intentional: ties retain the same direction as before.
+const FLOW_DX=[1,-1,0,0,1,1,-1,-1], FLOW_DY=[0,0,1,-1,1,-1,1,-1];
 /** Direction to walk along a flow field from (x,y). */
 export function flowDir(m, D, x, y) {
   const tx = Math.floor(x / T), ty = Math.floor(y / T), W = m.W;
   const here = D[ty * W + tx];
   let best = here < 0 ? 9999 : here, bx = 0, by = 0;
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-    const nx = tx + dx, ny = ty + dy;
+  for(let i=0;i<8;i++){
+    const dx=FLOW_DX[i],dy=FLOW_DY[i],nx=tx+dx,ny=ty+dy;
     if (nx < 0 || ny < 0 || nx >= W || ny >= m.H) continue;
     const v = D[ny * W + nx];
     if (v < 0) continue;

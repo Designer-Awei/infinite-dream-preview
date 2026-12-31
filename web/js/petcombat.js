@@ -40,3 +40,31 @@ export function inFire(f,x,y,padding=0){
   const dx=x-f.x,dy=y-f.y,cs=Math.cos(f.a),sn=Math.sin(f.a),d=dx*cs+dy*sn;
   return d>=-padding&&d<=(f.visibleLength??f.length)+padding&&Math.abs(-dx*sn+dy*cs)<=fireHalfWidth(f,Math.max(0,Math.min(f.visibleLength??f.length,d)))+padding;
 }
+
+// Preserve Object.entries' integer-key (row-major) snapshot order, including
+// crate references that may be marked dead by an earlier barrel explosion.
+// The normal rooms are small, so only use this broad-phase on large maps.
+// No index or stale-cache maintenance is needed when a tile is removed.
+export function petPropEntries(map,minX,minY,maxX,maxY){
+  if(map.W*map.H<4096||![minX,minY,maxX,maxY].every(Number.isFinite))return Object.entries(map.crates);
+  const x0=Math.max(0,Math.ceil((minX-T/2-1e-7)/T)),x1=Math.min(map.W-1,Math.floor((maxX-T/2+1e-7)/T));
+  const y0=Math.max(0,Math.ceil((minY-T/2-1e-7)/T)),y1=Math.min(map.H-1,Math.floor((maxY-T/2+1e-7)/T));
+  if(x0>x1||y0>y1)return [];
+  if((x1-x0+1)*(y1-y0+1)>256)return Object.entries(map.crates);
+  const entries=[];
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0,i=ty*map.W+x0;tx<=x1;tx++,i++){
+    const c=map.crates[i];
+    if(c)entries.push([i,c]);
+  }
+  return entries;
+}
+export function petCircleBounds(x,y,r){return [x-r,y-r,x+r,y+r];}
+// Broad-phase rectangle enclosing the unmodified inFire cone/cap test.
+// The field is projected from mouth coordinates to crate ground coordinates.
+export function petFireBounds(f,height,padding=12){
+  const len=f.visibleLength??f.length,cs=Math.cos(f.a),sn=Math.sin(f.a),w=Math.max(3,Math.min(f.width,len*.3))+padding;
+  const x0=f.x-cs*padding,x1=f.x+cs*(len+padding);
+  const y0=f.y+height-sn*padding,y1=f.y+height+sn*(len+padding);
+  return [Math.min(x0,x1)-Math.abs(sn)*w,Math.min(y0,y1)-Math.abs(cs)*w,
+    Math.max(x0,x1)+Math.abs(sn)*w,Math.max(y0,y1)+Math.abs(cs)*w];
+}

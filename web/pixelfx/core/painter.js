@@ -107,15 +107,32 @@ export class Painter {
     // Smoke and dust use flat translucent discs. Avoid a transformed
     // shader callback, polar angle and distance per pixel in a burst.
     if (typeof c !== "function" && typeof a !== "function") {
-      if (!c || a * this.fade <= 0.004) return;
+      a *= this.fade;
+      if (!c || a <= 0.004) return;
       const x = this.toX(cx, cy), y = this.toY(cx, cy), rr = r * r;
-      const x0 = Math.max(this.ox, Math.ceil(x-r-.5)), x1 = Math.min(this.ox+this.w-1, Math.floor(x+r-.5));
-      const y0 = Math.max(this.oy, Math.ceil(y-r-.5)), y1 = Math.min(this.oy+this.h-1, Math.floor(y+r-.5));
-      for (let j=y0; j<=y1; j++) {
-        const dy = j+.5-y, dy2 = dy*dy;
-        for (let i=x0; i<=x1; i++) {
-          const dx = i+.5-x;
-          if (dx*dx+dy2 <= rr) this.blendPx(i, j, c, a);
+      const ox=this.ox,oy=this.oy,W=this.w,H=this.h,C=this.C,D=this.D;
+      const x0 = Math.max(ox, Math.ceil(x-r-.5)), x1 = Math.min(ox+W-1, Math.floor(x+r-.5));
+      const y0 = Math.max(oy, Math.ceil(y-r-.5)), y1 = Math.min(oy+H-1, Math.floor(y+r-.5));
+      const cr=c&255,cg=(c>>>8)&255,cb=(c>>>16)&255,ia=1-a;
+      for (let sy=y0; sy<=y1; sy++) {
+        const dy=sy+.5-y,dy2=dy*dy;
+        if(dy2>rr)continue;
+        // Conservative row span: keep the original circle predicate at
+        // both ends (including floating-point borderline pixels).
+        const span=Math.sqrt(rr-dy2);
+        let lo=Math.max(x0,Math.ceil(x-span-.5)-1),hi=Math.min(x1,Math.floor(x+span-.5)+1);
+        while(lo<=hi){const dx=lo+.5-x;if(dx*dx+dy2<=rr)break;lo++;}
+        while(hi>=lo){const dx=hi+.5-x;if(dx*dx+dy2<=rr)break;hi--;}
+        if(lo>hi)continue;
+        if(lo-ox<D[0])D[0]=lo-ox;if(hi-ox>D[2])D[2]=hi-ox;
+        if(sy-oy<D[1])D[1]=sy-oy;if(sy-oy>D[3])D[3]=sy-oy;
+        const row=(sy-oy)*W-ox;
+        for(let i=row+lo,end=row+hi;i<=end;i++){
+          const d=C[i],da=(d>>>24)/255,oa=a+da*ia,k=a/oa,j=1-k;
+          // Identical arithmetic and integer conversion to blendPx; only
+          // invariant source channels, bounds and dirty updates are hoisted.
+          const R=(cr*k+(d&255)*j)&255,G=(cg*k+((d>>>8)&255)*j)&255,B=(cb*k+((d>>>16)&255)*j)&255;
+          C[i]=(((oa*255)&255)<<24)|(B<<16)|(G<<8)|R;
         }
       }
       return;
