@@ -14,7 +14,7 @@ for(const [width,height] of [[804,360],[667,375],[877,393],[1280,720]]) {
  for(const count of [0,1,2,8]) {
  await page.evaluate(async count=>{
  const UI=await import('./js/ui.js'); UI.clear();
- const extras=[['地图加成','×1.35'],['⛏ 梦境矿场','获得银铲'],['📖 怪物图鉴','新收录 14 种'],['梦境藏品','不化的显存雪花'],['梦境裂隙','晶石999 · 矿石999 · 星砂999'],['🔓 新地图','算力熔炉'],['首通 显存冰原','+200'],['🔓 新角色解锁','大肥鱼、吉普缇、格洛克、克劳德、奶糖包、吉拉姆']].slice(0,count);
+ const extras=[['地图加成','×1.35'],['⛏ 梦境矿场','获得银铲'],['📖 怪物图鉴','新收录 14 种'],['梦境藏品','不化的显存雪花'],['星砂泉','星砂999'],['🔓 新地图','算力熔炉'],['首通 显存冰原','+200'],['🔓 新角色解锁','大肥鱼、吉普缇、格洛克、克劳德、奶糖包、吉拉姆']].slice(0,count);
  UI.showResult({title:'通关！幻觉已破除',sub:'吉普缇 击败了显存冰原的幻觉之眼',cid:'gpt',win:true,tokens:504,extras,rows:[['清理房间','7 / 7'],['击败敌人',106],['精英',7],['元素反应',88],['造成伤害',15445],['承受伤害',52],['技能卡',12]]},()=>window.resultAction='again',()=>window.resultAction='lobby');
  },count);
  await page.waitForTimeout(600);
@@ -40,20 +40,20 @@ for(const [width,height] of [[804,360],[667,375],[877,393],[1280,720]]) {
  }
  await page.close();
 }
-// Exercise the real app result path, including the rift timer callback.
-for(const rift of [false,true]) {
+// Exercise the real app result path, including retired checkpoint counters.
+for(const legacyCounters of [false,true]) {
  const page=await browser.newPage(); await page.setViewportSize({width:804,height:360}); page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>localStorage.setItem('ai-girls-dungeon-v1',JSON.stringify({tutorialSeen:true,chars:['deepseek','gpt','grok','claude','doubao','glm'],seenUnlock:['deepseek','gpt','grok','claude','doubao','glm'],sel:'gpt'})));
  await page.goto('http://127.0.0.1:8775'); await page.locator('.play-btn').click(); await page.waitForTimeout(2500);
  await page.evaluate(()=>{__app.game.runStats.boss=true;__app.game.runStats.rooms=7;__app.game.runStats.shovel='ag';});
- if(rift){await page.evaluate(()=>__app.offerRift());await page.getByRole('button',{name:'进入裂隙',exact:true}).click();await page.waitForTimeout(500);await page.evaluate(()=>{__app.dive.lite.left=.1;});}
- else await page.evaluate(()=>__app.game.victory());
+ if(legacyCounters)await page.evaluate(()=>Object.assign(__app.game.runStats,{riftDeclines:8,riftEggs:8}));
+ await page.evaluate(()=>__app.game.victory());
  await page.locator('.result').waitFor({timeout:10000}); await page.waitForTimeout(700);
- const labels=await page.locator('.res-extras').innerText(); console.log('actual',rift,labels);
- if(rift){ await page.locator('.res-more').click(); assert((await page.locator('.res-detail-list').innerText()).includes('梦境裂隙'));await page.keyboard.press('Escape'); }
+ const labels=await page.locator('.res-extras').innerText(); console.log('actual',legacyCounters,labels);
+ assert(!labels.includes('裂隙'));
  const safe=await page.locator('.res-r .acts').evaluate(n=>n.getBoundingClientRect().bottom<=innerHeight);assert(safe);
- await page.screenshot({path:path.join(out,rift?'actual-rift.png':'actual-boss.png')});await page.getByRole('button',{name:'返回大厅',exact:true}).click();await page.locator('.play-btn').waitFor();await page.close();
+ await page.screenshot({path:path.join(out,legacyCounters?'actual-legacy-counters.png':'actual-boss.png')});await page.getByRole('button',{name:'返回大厅',exact:true}).click();await page.locator('.play-btn').waitFor();await page.close();
 }
-assert.deepEqual(errors,[]); console.log('PASS: layout, details, actions, boss and timed rift; no page errors');
+assert.deepEqual(errors,[]); console.log('PASS: layout, details, actions, boss and retired checkpoint counters; no page errors');
 } finally {await browser.close();}
 

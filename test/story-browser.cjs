@@ -294,11 +294,11 @@ module.exports=async(page,out,mode)=>{
         a.beginLoading=cfg=>{a.begin(cfg);a.paused=true;};
         a.startSolo({stage:n});
         const g=a.game;boss(g);beat(g);
-        ok(g.opt.noRift&&m.story.high===n&&!m.pets.eggs.base,'early');
+        ok(m.story.high===n&&!m.pets.eggs.base,'early');
       }
       ok(!Object.keys(m.story.shovels).length,'shovels');
       a.startSolo({stage:4});
-      const g=a.game;ok(!g.opt.noRift,'rift');
+      const g=a.game;
       g.advance();g.advance();g.runStats.rooms=2;R.saveRun(a);
       const before=m.tokens;
       a.toLobby();m.story.pending=false;m.story.mineInvite=false;
@@ -310,16 +310,16 @@ module.exports=async(page,out,mode)=>{
       ok(a.game.roomIdx===0 && m.tokens===early+30,'restart');
       const g=a.game;boss(g);
       for(const e of [...g.enemies])if(!e.dead)g.kill(e,a.me);
-      g.roomCleared();a.offerRift();
+      g.roomCleared();
+      for(let i=0;i<130;i++)g.update(1/60);
+      ok(g.portal?.victory&&!document.querySelector(".rift-modal"),"ordinary boss portal");
+      g.victory();
     });
-    await tap('.rift-modal button.gray');
     await page.evaluate(async()=>{
-      ok(m.story.high===4&&a.game.runStats.riftDeclines===1&&!R.loadRun(),'decline');
-      const r=begin(5,{noRift:false});boss(r);
+      ok(m.story.high===4&&!R.loadRun(),'normal completion');
+      const r=begin(5);boss(r);
       for(const e of [...r.enemies])if(!e.dead)r.kill(e,a.me);
-      r.roomCleared();a.startRift();
-      ok(a.dive.lite,'rift mine');
-      a.endRift(a.dive,{value:22,mats:1,stars:2});
+      r.roomCleared();r.victory();
       ok(m.story.high===5&&m.story.warehouse&&m.story.firstEgg,'first egg');
       a.startSolo({stage:6});const g=a.game;g.advance();
       const cur=R.loadRun();
@@ -614,7 +614,7 @@ module.exports=async(page,out,mode)=>{
           a.beginLoading=cfg=>{a.begin(cfg);a.paused=true;};
           a.startSolo({stage:n});
           const d=C.stage(n),g=a.game,e=boss(g);
-          ok(g.stage.n===n && g.opt.map===d.map && g.opt.noRift===(n<=3),'launcher '+n);
+          ok(g.stage.n===n && g.opt.map===d.map,'launcher '+n);
           ok(g.roomIdx===6&&e.type===d.boss&&!g.twinBoss,"boss "+n);
           for(let f=0;f<180;f++)g.update(1/60);
           beat(g);

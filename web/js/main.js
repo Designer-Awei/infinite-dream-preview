@@ -91,7 +91,7 @@ function resize() {
 /** the solo mode picked in the lobby: { map, endless } (falls back to an unlocked map) */
 export function playMode() {
   const m=load(), n=current(m);
-  return {map:stage(n).map,stage:n, noRift:!open(m,"mine")||n===3&&m.story.high===2};
+  return {map:stage(n).map,stage:n};
 }
 export function mapUnlocked(id) {
   return MAP_ORDER.includes(id) && load().story.high>=MAP_ORDER.indexOf(id)*10;
@@ -142,7 +142,7 @@ export const app = {
     }
     if(pm.stage) {
       if(pm.stage>current(state) || pm.stage<1 || !Number.isInteger(pm.stage))return;
-      pm={stage:pm.stage,replay:pm.stage<=state.story.high,map:stage(pm.stage).map,noRift:!open(state,"mine")||pm.stage===3&&state.story.high===2};
+      pm={stage:pm.stage,replay:pm.stage<=state.story.high,map:stage(pm.stage).map};
       if(!pm.replay) {
         if(used(state.story.keep)>capacity(state))return import("./storyui.js").then(U=>U.showBuild(()=>this.startSolo(pm)));
         state.story.pending=false;
@@ -259,7 +259,6 @@ export const app = {
     this.paused = false;
     this.cardOpen = false;
     this.ended = false;
-    this.riftLoot = null;
     this.progressSession = { seconds: 0, idle: 0 };
     this.petGranted = 0; // pet xp already saved during this run (live evolution)
     this.petCheckT = 0;
@@ -327,7 +326,6 @@ export const app = {
     else if (kind === "pvpwin") this.endPvp();
     else if (kind === "transition") fade();
     else if(kind==="wonRoom") saveRun(this,true);
-    else if (kind === "rift") this.offerRift();
     else if (kind === "event") {
       this.paused = true;
       const me = this.me;
@@ -436,11 +434,10 @@ export const app = {
     }
     if(g.mode==="solo" && !o.trial && (!o.daily || this.cfg.resume))closeRun(g,!abandon && !win && !!o.stage && g.roomIdx===6);
     const mul = endless || o.daily ? 1 : md.reward || 1;
-    const riftBonus = (rs.riftDeclines || 0) * REWARD.riftSkip;
     // 双首领 pays its boss reward twice
     // 噩梦契约: +8% 晶石 a level on the run's own earnings
     const plv = g.opt.daily ? 0 : pactLevel(g.pact), pmul = 1 + 0.08 * plv; // (每日梦境's fixed terms pay no 契约 bonus)
-    const tokens = Math.round((Math.max(0,rs.rooms-(rs.paidRooms||0)) * REWARD.room + rs.kills * REWARD.kill + rs.elites * REWARD.elite + (rs.boss ? REWARD.boss : 0) + (rs.twinBosses || 0) * REWARD.boss) * mul * pmul) + (first ? REWARD.firstBoss : 0) + riftBonus;
+    const tokens = Math.round((Math.max(0,rs.rooms-(rs.paidRooms||0)) * REWARD.room + rs.kills * REWARD.kill + rs.elites * REWARD.elite + (rs.boss ? REWARD.boss : 0) + (rs.twinBosses || 0) * REWARD.boss) * mul * pmul) + (first ? REWARD.firstBoss : 0);
     if (win && !endless && !o.daily && !o.trial) m.maps[o.map] = (m.maps[o.map] || 0) + 1;
     const prevBest = m.stats.endlessBest || 0;
     if (endless) m.stats.endlessBest = Math.max(prevBest, rs.rooms);
@@ -470,10 +467,10 @@ export const app = {
     if (petXP) extras.push(["宠物经验",`${PETS[this.me.pet.id].name} +${petXP}`]);
     if (petOver > 0 && addPool(petOver)) extras.push(["经验池", `+${petOver}（宠物经验溢出）`]);
     // 宠物蛋：每击败一个首领 1 颗（一局最多 3 颗），在宠物仓库孵化
-    // 双首领 counts as two bosses and lifts the cap by one; a declined 梦境裂隙 sometimes leaves one more
+    // 双首领 counts as two bosses and lifts the cap by one
     const natural = open(m,"eggs") && (story.legacy || story.high>=5 || Math.random()<.25)
       ? Math.min(3 + (rs.twinBosses || 0), rs.xpBosses || 0) : 0;
-    const eggs = open(m,"eggs") && grantEggs(natural + (rs.riftEggs || 0));
+    const eggs = open(m,"eggs") && grantEggs(natural);
     if (eggs) extras.push(["宠物蛋", `+${eggs}（宠物仓库孵化）`]);
     if (rs.perfect) extras.push(["完美闪避", `${rs.perfect} 次`]);
     // 每日梦境: check-in, the streak day's reward, a first clear's bonus
@@ -526,7 +523,6 @@ export const app = {
       extras.push(["星砂泉", `+${rs.eventStars} 星砂`]);
     }
     if (rs.challenges || rs.events) extras.push(["梦境航线", `挑战成功 ${rs.challenges || 0} · 事件 ${rs.events || 0}`]);
-    if (riftBonus) extras.push(["放弃裂隙", `${rs.riftDeclines} 次 · +${riftBonus}<i class="cur gem"></i>${rs.riftEggs ? ` · 宠物蛋 +${rs.riftEggs}` : ""}`]);
     // 怪物图鉴 + 梦境藏品
     const met = recordCodex(g.seen, g.killedTypes);
     if (met.length) extras.push(["📖 怪物图鉴", `新收录 ${met.length} 种`]);
@@ -534,11 +530,6 @@ export const app = {
       const cr = recordCurios(g.curiosFound);
       for (const id of cr.fresh) extras.push(["梦境藏品", CURIOS[id].name]);
       if (cr.gems) extras.push(["重复藏品", `+${cr.gems}<i class="cur gem"></i>`]);
-    }
-    if (this.riftLoot) {
-      const r = this.riftLoot;
-      extras.push(["梦境裂隙", `<i class="cur gem"></i>${r.value} · 矿石${r.mats}${r.stars ? " · 星砂" + r.stars : ""}`]);
-      this.riftLoot = null;
     }
     const title = endless ? `无尽回廊 · 第 ${rs.rooms} 层` : win ? "通关！幻觉已破除" : "倒下了…";
     const sub=(o.stage ? (o.replay?"回刷":"主线")+"第 "+o.stage+" 关 · " : o.daily?"每日梦境 · ":o.trial?"噩梦试炼"+(o.trialStep?"第 "+o.trialStep+" 关":"")+" · ":"")+
@@ -604,62 +595,6 @@ export const app = {
     this.paused = false;
     MUI.showMineHud(d);
     playMusic("battle");
-  },
-  /** boss rift: a timed 90-second dig; endless returns to the current corridor */
-  offerRift() {
-    const g = this.game;
-    if (!g || this.net || this.ended || g.riftPromptRoom === g.roomIdx) return;
-    g.riftPromptRoom = g.roomIdx;
-    this.paused = true;
-    let chosen = false;
-    const modal = UI.showMsg("梦境裂隙", `首领倒下时撕开了一道裂隙：<br>进入后有 <b>90 秒</b>限时挖宝：电量无限、不消耗铲子、矿物更密集，时间到自动带出全部收获。${g.endless ? '<div class="rift-tip">无尽模式：挖宝结束后返回当前进度继续闯关，不会提前结算。</div>' : ''}<div class="rift-tip">放弃进入：本局结算额外获得 ${REWARD.riftSkip} 晶石，并有 ${Math.round(REWARD.riftSkipEgg * 100)}% 概率再得 1 颗宠物蛋。</div>`, "进入裂隙", () => {
-      if (chosen || this.game !== g) return;
-      chosen = true;
-      this.startRift();
-    });
-    modal.classList.add("rift-modal");
-    const row = modal.querySelector(".row");
-    row.classList.add("eq-btns");
-    row.appendChild(UI.btn("放弃进入", "gray", () => {
-      if (chosen || this.game !== g) return;
-      chosen = true;
-      modal.remove();
-      g.runStats.riftDeclines = (g.runStats.riftDeclines || 0) + 1;
-      if (Math.random() < REWARD.riftSkipEgg) g.runStats.riftEggs = (g.runStats.riftEggs || 0) + 1;
-      this.paused = false;
-      if (!g.endless) g.victory();
-      else UI.toast(`已放弃裂隙，本局结算额外 +${REWARD.riftSkip} 晶石${g.runStats.riftEggs ? "（宠物蛋已记入）" : ""}`, 2000);
-    }));
-  },
-  startRift() {
-    const m = load(), ms = mineState();
-    fx.clearAll();
-    const d = new Dive({ cid: this.me ? this.me.cid : m.sel, shovel: "cu", up: { ...ms.up }, fx, talents: m.talents, lite: { rows: 34, time: 90, rich: true, power: true } });
-    d.onEnd = (res) => setTimeout(() => this.endRift(d, res), 600);
-    this.dive = d;
-    this.paused = false;
-    MUI.showMineHud(d);
-  },
-  endRift(d, res) {
-    if (this.dive !== d) return;
-    const m = load(), ms = mineState(), g = this.game;
-    m.tokens += res.value;
-    ms.mats += res.mats;
-    ms.stars += res.stars;
-    save();
-    this.dive = null;
-    MUI.hideMineHud();
-    this.riftLoot = res;
-    if (this.progressSession) this.progressSession.seconds += d.progressSession?.seconds || 0;
-    if (!g) return MUI.showMineHub();
-    if (g.endless) {
-      // back to the corridor: the haul also feeds this run (coins and a power cube)
-      if (this.me) (this.me.coins += res.value), (this.me.cubes += 1);
-      UI.showHud(g, this.me);
-      UI.toast(`裂隙收获：<i class="cur gem"></i>${res.value} · 矿石 ${res.mats}${res.stars ? " · 星砂 " + res.stars : ""}`, 2600);
-      return;
-    }
-    g.victory();
   },
   endDive(d, res) {
     if (this.dive !== d || d.xpSettled) return;

@@ -24,7 +24,7 @@ export function saveRun(app, victory=false) {
   const d={v:1, at:Date.now(), victory, seconds:app.progressSession.seconds,
     cfg:{mode:"solo",pvp:false,seed:cfg.seed,players:cfg.players,myId:cfg.myId,opt:cfg.opt||{}},
     game:pick(g,G_KEYS),player:pick(p,P_KEYS),offers:g.cardOffers[p.id]||null,
-    riftLoot:app.riftLoot||null,petGranted:app.petGranted||0};
+    petGranted:app.petGranted||0};
   const raw=JSON.stringify(d);
   if(g.opt.replay) { m.story.replay=JSON.parse(raw); save(); }
   else localStorage.setItem(KEY,raw);
@@ -48,9 +48,9 @@ export function closeRun(g, retry) {
   // First six rooms have been paid. Keep the entry character and route, but
   // make the next payout depend only on new combat in this room.
   if(retry) {
-    d.retry=true; d.seconds=0; d.petGranted=0; d.riftLoot=null;
+    d.retry=true; d.seconds=0; d.petGranted=0;
     Object.assign(d.game,{seen:{},killedTypes:{},curiosFound:[],runStats:{
-      rooms:6,kills:0,elites:0,reactions:0,boss:false,dmg:0,coins:0,riftDeclines:0,paidRooms:6}});
+      rooms:6,kills:0,elites:0,reactions:0,boss:false,dmg:0,coins:0,paidRooms:6}});
   }
   s[replay?"replay":"retry"]=retry?d:null;
 }
@@ -64,7 +64,10 @@ export function restoreRun(app, d) {
   const g = app.game, p = app.me;
   Object.assign(g, JSON.parse(JSON.stringify(d.game)));
   Object.assign(p, JSON.parse(JSON.stringify(pick(d.player, P_KEYS))));
-  app.riftLoot = d.riftLoot || null;
+  // Old checkpoints may contain unpaid optional-mode rewards. Ignore those
+  // retired counters, preserve every already-settled account balance.
+  delete g.runStats.riftDeclines;
+  delete g.runStats.riftEggs;
   const live=load().story.liveXP?.[g.opt.replay?"replay":"main"];
   app.petGranted=Math.max(d.petGranted||0,live?.seed===g.seed ? live.total : 0);
   const idx = g.roomIdx;

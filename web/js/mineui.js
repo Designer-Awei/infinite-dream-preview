@@ -363,7 +363,7 @@ export function updateMineHud(dive) {
   });
   const row = Math.max(0, Math.floor(p.y / MT));
   set("dep", row, (v) => (q(".depth", hud).textContent = v <= 0 ? "地面 · 营地" : `${v}m · ${zoneAt(v).name}`));
-  if (dive.lite) set("lite", Math.ceil(dive.lite.left ?? dive.lite.time), (v) => (q(".lite", hud).textContent = `裂隙关闭 ${v}s`));
+  if (dive.lite) set("lite", Math.ceil(dive.lite.left ?? dive.lite.time), (v) => (q(".lite", hud).textContent = `限时结束 ${v}s`));
   set("bag", dive.bag.length + "|" + dive.stars + "|" + dive.bagCap, () => {
     q(".bag", hud).innerHTML = `🎒 ${dive.bag.length}/${dive.bagCap}<small>${CUR.gem()}${dive.bagValue()}</small>${dive.stars ? `<small class="fr">${CUR.star()}${dive.stars}</small>` : ""}`;
     q(".bag", hud).classList.toggle("full", dive.bag.length >= dive.bagCap);
@@ -396,7 +396,7 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 // ------------------------------------------------------------------ results
 const HOW = {
   extract: ["安全撤离！", "背包全部带出"],
-  timeup: ["裂隙关闭", "收获全部带出"],
+  timeup: ["限时结束", "收获全部带出"],
   power: ["电量耗尽 · 紧急回收", "只带回了一半背包"],
   dead: ["倒下了…", "只带回了 30% 的背包"],
 };

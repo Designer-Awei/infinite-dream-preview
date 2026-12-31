@@ -1,6 +1,6 @@
 // HTML overlay: lobby, roster, gacha, net rooms, HUD, card picks, pause, results.
 import { recipe, used, capacity } from "./campaign.js";
-import { CHARS, CHAR_ORDER, ELEM, UNLOCKS, CARDS, fusionCards, EVOLUTIONS, PACTS, AFFIXES, CURSES, RARITY, GACHA, RUN, STATUS, ITEMS, REACTIONS, MAPS, MAP_ORDER, PVP_MODES, REWARD } from "./data.js";
+import { CHARS, CHAR_ORDER, ELEM, UNLOCKS, CARDS, fusionCards, EVOLUTIONS, PACTS, AFFIXES, CURSES, RARITY, GACHA, RUN, STATUS, ITEMS, REACTIONS, MAPS, MAP_ORDER, PVP_MODES } from "./data.js";
 import { load, save, unlockProgress, pull, checkUnlocks } from "./save.js";
 import { A } from "./assets.js";
 import { sfx, setSound, setMusic, playMusic } from "./audio.js";
@@ -155,7 +155,7 @@ export function showHelp() {
         ["challenge", "深红门。普通战斗加一条随机规则，清场成功额外再选一次卡（可出 SR 及以上）。"],
         ["nest", "草绿门（第 3 层起）。一小波怪加三座本图巢穴（其中一座精英），巢穴不停孵出本图怪物，全部打碎才清场；开箱三选一必有 SR 及以上。"],
         ["treasure", "金门。一小波怪加一只轮换的稀有怪物（必掉梦境藏品），地上道具更多。"],
-        ["boss", "第七房守关首领。主线身份固定，通关第 3 关后下一次冒险起有机会开启限时裂隙。"],
+        ["boss", "第七房守关首领。主线身份固定，击败后开启结算传送门。"],
       ].map(([k, t]) => `<div class="hp-cur"><span class="chip" style="background:${NODE[k].col};color:#1a1020">${NODE[k].name}</span><span>${t}</span></div>`).join("")}
       ${H("觉醒卡")}凑齐配方（第一张满到要求的张数、再有第二张）后，下一次开箱或扭蛋的第一张必是 UR 觉醒卡，原卡保留、觉醒效果叠加；卡面上“可觉醒”提示它通往哪张。${EVOLUTIONS.map((ev) => `<div class="hp-cur"><span class="chip w5" style="background:#ff8ae6;color:#1a1020">${ev.name}</span><span><b>${Object.entries(ev.need).map(([k, n]) => cardName(k) + (n > 1 ? "×" + n : "")).join(" + ")}</b>：${ev.desc}</span></div>`).join("")}
       ${H("每日梦境")}通关第 6 关开放。每日固定角色、地图、路线和祝福，附带一至两项轻度变化。正常胜负结算均打卡，七日循环，首次通关另得 300 晶石。退出不打卡。
@@ -174,7 +174,7 @@ export function showHelp() {
       ].map(([k, t]) => `<div class="hp-cur"><span class="chip w4" style="background:${NODE.event.col};color:#1a1020">${EVENTS[k].name}</span><span>${NPCS[k].name === EVENTS[k].name ? "" : NPCS[k].name + "："}${t}</span></div>`).join("")}
       ${H("技能卡")}清场后开箱三选一技能卡，构筑你的流派。
       ${H("生存")}护盾受击后几秒自动回复，生命不会。
-      ${H("首领与裂隙")}铲子按种类暂存，第 3 关首通一并交付。下一次冒险起首领偶尔开启 90 秒裂隙，无需铲子，自动带出。放弃进入另获 ${REWARD.riftSkip} 晶石。
+      ${H("铲子与矿场")}铲子按种类暂存，第 3 关首通一并交付。矿场通过大厅入口使用铲子下潜。
       ${H("技能混搭")}每位角色带一种元素。拿到【融合】【联动】卡后可以借用其他角色的弹幕和技能；不同元素先后命中同一敌人会触发反应：<div class="hp-chips">${reacts}</div>`],
     ["地图道具", `走过去自动拾取：${Object.values(ITEMS).map((i) => `<div class="hp-cur"><span class="chip" style="background:${i.color};color:#1a1020">${i.name}</span><span>${i.desc}</span></div>`).join("")}
       ${H("算力方块")}局内每个增加 6% 伤害，每 5 个生命上限 +1。
@@ -650,7 +650,7 @@ export function showResult(r, onAgain, onLobby) {
   // landscape two-column panel: everything (incl. the buttons) fits a 360px-tall phone screen without scrolling
   const md = el("div", "modal result");
   // Progress and new rewards come before routine bonuses. Stable ties retain run order.
-  const priority = (label) => /首通|新地图|新角色|新纪录|角色升级/.test(label) ? 0 : /梦境藏品/.test(label) ? 1 : /梦境裂隙|放弃裂隙/.test(label) ? 2 : /梦境矿场/.test(label) ? 3 : /怪物图鉴/.test(label) ? 4 : 5;
+  const priority = (label) => /首通|新地图|新角色|新纪录|角色升级/.test(label) ? 0 : /梦境藏品/.test(label) ? 1 : /梦境矿场/.test(label) ? 2 : /怪物图鉴/.test(label) ? 3 : 4;
   const extras = [...(r.extras || [])].sort((a, b) => priority(a[0]) - priority(b[0]));
   if (!extras.length) extras.push(["本局晶石", `+${r.tokens}`]);
   const chip = ([label, value]) => {

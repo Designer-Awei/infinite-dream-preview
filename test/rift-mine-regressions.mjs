@@ -54,7 +54,7 @@ try {
     const {icon}=await import('./js/icons.js');
     const check=(v,m)=>{if(!v)throw Error(m)};
     const meta=S.load();meta.maps={grass:1,ice:1,lava:1};meta.stats.runs=3;
-    UI.toast('裂隙收获：晶石 200');const notice=getComputedStyle(document.querySelector('.toast'));check(notice.textShadow==='none' && notice.webkitTextStrokeWidth==='2px' && notice.paintOrder.startsWith('stroke'),'Toast uses single 2px stroke');document.querySelectorAll('.toast').forEach(n=>n.remove());
+    UI.toast('领取了 3 把铜铲');const notice=getComputedStyle(document.querySelector('.toast'));check(notice.textShadow==='none' && notice.webkitTextStrokeWidth==='2px' && notice.paintOrder.startsWith('stroke'),'Toast uses single 2px stroke');document.querySelectorAll('.toast').forEach(n=>n.remove());
     const make=(endless=false)=>{
       UI.clear();app.net=null;app.begin({mode:'solo',pvp:false,seed:17,players:[{id:1,cid:'grok',name:'回归检查',kit:{tal:[],eq:[],cards:[]}}],myId:1,opt:{map:'lava',endless}});
       const g=app.game;g.runStats.rooms=0;g.runStats.kills=0;g.runStats.elites=0;g.runStats.boss=false;g.phase='clear';g.roomIdx=6;app.paused=true;return g;
@@ -65,25 +65,9 @@ try {
         check(s.textShadow==='none' && s.webkitTextStrokeWidth==='2px' && s.paintOrder.startsWith('stroke') && s.boxShadow==='none','Single 2px stroke, no extra text or button shadow');
         b.classList.add('press');check(getComputedStyle(b).textShadow===s.textShadow && getComputedStyle(b).boxShadow==='none','Pressed button preserves outline');b.classList.remove('press');}
     };
-    let g=make();let before=meta.tokens;app.offerRift();
-    check(!document.querySelector('.rift-modal').textContent.includes('不了'),'Old decline wording removed');
-    check(document.querySelector('.rift-modal').textContent.includes('200 晶石'),'Decline reward explained');
-    for(const b of document.querySelectorAll('.rift-modal button')){const s=getComputedStyle(b);check(s.textShadow==='none' && s.webkitTextStrokeWidth==='2px' && s.paintOrder.startsWith('stroke'),'Rift buttons use single 2px stroke');}
-    let skip=[...document.querySelectorAll('.rift-modal button')].find(b=>b.textContent==='放弃进入');check(skip,'Normal room skip label');skip.click();skip.click();
-    check(g.runStats.riftDeclines===1 && meta.tokens-before===200,'Normal skip grants one flat 200 at settlement, not 1.7x');
-    check(app.ended,'Normal boss ends as before');app.endRun(true);check(meta.tokens-before===200,'Settlement idempotent');shadows();
-    g=make(true);g.roomIdx=14;before=meta.tokens;app.offerRift();app.offerRift();check(document.querySelectorAll('.rift-modal').length===1,'Only one offer per boss');
-    check(document.querySelector('.rift-modal').textContent.includes('不会提前结算'),'Endless return explanation');
-    skip=[...document.querySelectorAll('.rift-modal button')].find(b=>b.textContent==='放弃进入');skip.click();skip.click();
-    check(!app.ended && g.phase==='clear' && meta.tokens===before && g.runStats.riftDeclines===1,'Endless skip continues, reward deferred');
-    app.offerRift();check(!document.querySelector('.rift-modal'),'Same boss cannot grant another decline');
-    g.roomIdx=19;app.offerRift();[...document.querySelectorAll('.rift-modal button')].find(b=>b.textContent==='放弃进入').click();
-    check(g.runStats.riftDeclines===2 && meta.tokens===before,'Multiple declines accumulate');
-    g.roomIdx=24;app.offerRift();document.querySelector('.rift-modal button').click();
-    check(app.dive && app.dive.lite.time===90,'Entering still starts 90s dig');const dive=app.dive;app.endRift(dive,{value:0,mats:0,stars:0});
-    check(app.game===g && !app.ended && !app.dive && g.roomIdx===24 && g.runStats.riftDeclines===2,'Endless returns to same progress; entering grants no decline reward');
-    app.endRun(false);check(meta.tokens-before===400,'Final defeat settlement includes 2 x 200');shadows();
-    const labels=[...document.querySelectorAll('.res-label')].map(n=>n.textContent);check(labels.includes('放弃裂隙'),'Bonus is itemized');
+    let g=make();let before=meta.tokens;g.runStats.riftDeclines=8;g.runStats.riftEggs=8;
+    app.endRun(true);check(app.ended && meta.tokens===before,'Retired optional reward does not settle');app.endRun(true);check(meta.tokens===before,'Settlement idempotent');shadows();
+    check(!document.querySelector('.rift-modal') && !app.offerRift,'No rift entry');
     // Test actual monster death, not just an effect wrapper.
     setMute(true);const calls=[];const d=new Dive({cid:'grok',shovel:'cu',up:{},seed:17,fx:{spawn(id,x,y,o){calls.push({id,o})}}});
     const mole=d.mkMob('mole',200,320);d.mobs=[mole];d.hitMob(mole,9999);setMute(false);
@@ -98,11 +82,11 @@ try {
     const samples=[];for(const t of [.05,.25,.6,1.5,2.6]){fx.clearAll();fx.spawn(event.id,event.x,event.y,event.o);fx.update(t);r.draw(host,hero,0);
       const x=Math.round((host.chest.x-12-Math.round(r.cam.x))*2),y=Math.round((host.chest.y-10-Math.round(r.cam.y))*2);const color=[...canvas.getContext('2d').getImageData(x,y,1,1).data];check(color.join(',')==='255,216,74,255','Chest foreground stable at '+t+': '+color);samples.push({t,color});}
     // Leave a populated result for screenshot and alignment checks.
-    UI.clear();g=make(true);g.runStats.rooms=30;g.runStats.kills=860;g.runStats.shovels=['ag','ag','ag'];g.runStats.riftDeclines=2;app.endRun(false);
+    UI.clear();g=make(true);g.runStats.rooms=30;g.runStats.kills=860;g.runStats.shovels=['ag','ag','ag'];app.endRun(false);
     const more=document.querySelector('.res-more');if(more)more.click();
     const mine=[...document.querySelectorAll('.res-detail-list .res-chip')].find(n=>n.textContent.includes('梦境矿场'));check(mine && !mine.querySelector('.res-icon') && !mine.textContent.includes('⛏'),'Mine settlement label is plain aligned text');
     app.paused=true;
-    return {normalDecline:200,endlessDeclines:400,repeatedClicksSafe:true,enteredRiftReturns:true,resultStroke:'2px',riftStroke:'2px',moleLoot:d.bag.length,moleSwordRemoved:true,chestSamples:samples,networkBackLayer:true};
+    return {noRiftEntry:true,legacyDeclinesIgnored:true,repeatedClicksSafe:true,resultStroke:'2px',moleLoot:d.bag.length,moleSwordRemoved:true,chestSamples:samples,networkBackLayer:true};
   })()`);
   console.log('PASS',JSON.stringify(report));
   await writeFile(path.join(out,'checks.json'),JSON.stringify(report,null,2));
@@ -110,21 +94,13 @@ try {
   let shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(out,'settlement-details.png'),Buffer.from(shot.data,'base64'));
   await evaluate(`document.querySelector('.res-sheet header button')?.click()`);
   shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(out,'battle-result.png'),Buffer.from(shot.data,'base64'));
-  for(const [width,height] of [[804,360],[667,375]]){
-    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:3,mobile:true});
-    for(const endless of [true,false]){
-      await evaluate(`(async()=>{const {app}=await import('./js/main.js'),UI=await import('./js/ui.js');UI.clear();app.ended=false;app.game.endless=${endless};app.game.roomIdx++;app.offerRift();})()`);
-      const fits=await evaluate(`(()=>{const p=document.querySelector('.rift-modal .panel').getBoundingClientRect(),buttons=[...document.querySelectorAll('.rift-modal button')].map(b=>b.getBoundingClientRect());return p.top>=0 && p.bottom<=innerHeight && p.left>=0 && p.right<=innerWidth && buttons.every(b=>b.bottom<=p.bottom)})()`);assert(fits,'Rift dialog fits '+width+'x'+height);
-      shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(out,'rift-'+(endless?'endless':'normal')+'-'+width+'.png'),Buffer.from(shot.data,'base64'));
-    }
-  }
   await evaluate(`(async()=>{const UI=await import('./js/ui.js'),M=await import('./js/mineui.js');UI.clear();M.showMineResult({how:'extract',cid:'grok',kept:['rune','gear'],value:1024,mats:460,stars:437,depth:121,dug:303,kills:10},()=>{},()=>{});})()`);
   const mineStyle=await evaluate(`(()=>{const s=getComputedStyle(document.querySelector('.mres .acts .btn'));return{shadow:s.textShadow,stroke:s.webkitTextStrokeWidth}})()`);assert.equal(mineStyle.shadow,'none');assert.equal(mineStyle.stroke,'2px');
   shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(out,'mine-result.png'),Buffer.from(shot.data,'base64'));
   await evaluate(`import('./js/lobby.js').then(L=>L.showLobby())`);await sleep(300);
   assert(await evaluate(`document.querySelector('.t-mine .ti img').naturalWidth===64`),'New PixelLab mine icon loads at native 64px');
   shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(out,'mine-icon.png'),Buffer.from(shot.data,'base64'));
-  await evaluate(`import('./js/ui.js').then(UI=>UI.toast('已放弃裂隙，本局结算额外 +200 晶石',3000))`);await sleep(150);
+  await evaluate(`import('./js/ui.js').then(UI=>UI.toast('领取了 3 把铜铲',3000))`);await sleep(150);
   shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(out,'notification.png'),Buffer.from(shot.data,'base64'));
   assert.deepEqual(errors,[]);console.log('PASS both phone sizes, battle/mine result styles, lobby icon; no page errors');
   await send('Browser.close');

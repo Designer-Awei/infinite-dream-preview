@@ -24,7 +24,6 @@ import { skinPalette, petTint } from "./petskins.js";
 
 import { endlessEnemyHP, endlessEnemyHit, cubeDamage, cubeHealth, reactionRoom } from "./endless-balance.js";
 
-export const RIFT_CHANCE = 0.15;
 // 双首领: a boss room sometimes holds two of its boss (decided from the run seed, so every peer agrees); its rewards double
 export const TWIN_BOSS_CHANCE = 0.1;
 export class Game {
@@ -34,7 +33,7 @@ export class Game {
     this.petTrial = !pvp && !!opt.petTrial;
     this.petFields = [];
     // mode options: map (chapter) for PVE, endless corridor, PVP rule set
-    this.opt = { map: MAPS[opt.map] ? opt.map : "grass", endless: !!opt.endless, pvpMode: PVP_MODES[opt.pvpMode] ? opt.pvpMode : "brawl", pact: opt.world || opt.daily || opt.stage ? {} : opt.trial && opt.trialStep ? fullPact() : cleanPact(opt.pact), trial:!!opt.trial, trialStep:opt.trialStep, trialReplay:!!opt.trialReplay, stage:opt.stage, replay:!!opt.replay, changes:opt.changes, noRift:!!opt.noRift, ...(typeof opt.daily === "string" ? { daily: opt.daily } : {}), ...(typeof opt.twinBoss === "boolean" ? { twinBoss: opt.twinBoss } : {}), ...(opt.world && !pvp ? { world: true } : {}) }; // world: 梦境大陆; twinBoss: force 双首领 on/off (tests)
+    this.opt = { map: MAPS[opt.map] ? opt.map : "grass", endless: !!opt.endless, pvpMode: PVP_MODES[opt.pvpMode] ? opt.pvpMode : "brawl", pact: opt.world || opt.daily || opt.stage ? {} : opt.trial && opt.trialStep ? fullPact() : cleanPact(opt.pact), trial:!!opt.trial, trialStep:opt.trialStep, trialReplay:!!opt.trialReplay, stage:opt.stage, replay:!!opt.replay, changes:opt.changes, ...(typeof opt.daily === "string" ? { daily: opt.daily } : {}), ...(typeof opt.twinBoss === "boolean" ? { twinBoss: opt.twinBoss } : {}), ...(opt.world && !pvp ? { world: true } : {}) }; // world: 梦境大陆; twinBoss: force 双首领 on/off (tests)
     this.endless = !pvp && this.opt.endless;
     this.world = !!this.opt.world; // 梦境大陆: the open world (world.js) instead of a run of rooms
     this.mapDef = MAPS[this.opt.map];
@@ -55,7 +54,7 @@ export class Game {
     this.phase = "init";
     this.time = 0;
     this.shake = 0;
-    this.runStats = { kills: 0, elites: 0, reactions: 0, rooms: 0, boss: false, dmg: 0, coins: 0, riftDeclines: 0 };
+    this.runStats = { kills: 0, elites: 0, reactions: 0, rooms: 0, boss: false, dmg: 0, coins: 0 };
     this.curses = []; // 诅咒 ids carried this run (see addCurse)
     // 怪物图鉴: what this run met and beat; 藏品 dropped by rare monsters (saved at the end of the run)
     this.seen = {};
@@ -1645,13 +1644,6 @@ export class Game {
     if (this.room.kind === "boss") this.dropShovel();
     if (this.room.kind === "boss" && this.twinBoss) this.dropShovel(true);
     if(this.room.kind==="boss" && this.stage)this.onUi("wonRoom");
-    // a boss sometimes leaves a 梦境裂隙: a 90-second dig (solo only)
-    if (this.room.kind === "boss" && this.mode === "solo" && !this.petTrial && !this.opt.noRift && Math.random() < RIFT_CHANCE) {
-      this.banner = { text: "梦境裂隙出现！", sub: "限时挖宝的机会", t: 2 };
-      this.vfx("arcane/portal", this.map.center.x, this.map.center.y + 8, { layer: "back", life: 3 });
-      this.after(1.8, () => this.onUi("rift"));
-      if (!this.endless) return;
-    }
     if (this.room.kind === "boss" && !this.endless) {
       // after the shovel lands, a portal opens; stepping in ends the run
       this.after(1.8, () => {
