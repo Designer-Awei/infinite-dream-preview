@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 globalThis.document={createElement:()=>({getContext:()=>({})})};
 const {load,save,checkUnlocks,dailyCheckinProgress,redeemCharacter,exportSave,importSave}=await import("../web/js/save.js");
 const {saveManager}=await import("../web/js/savemanager.js");
-const {finishDaily,dayKey}=await import("../web/js/daily.js");
+const {finishDaily,dayKey,dailyEntryReward}=await import("../web/js/daily.js");
 const {WORKSHOP,workshopBuy,loadWorldSave}=await import("../web/js/world.js");
 const records=new Map(), main="ai-girls-dungeon-v1", world="ai-girls-dungeon-world-v1";
 let failKey;
@@ -17,7 +17,7 @@ m=start();m.story.high=6;assert.deepEqual(checkUnlocks(),["glm"]);const RealDate
 class TestDate extends RealDate {constructor(...xs){super(...(xs.length?xs:[fakeNow]));}static now(){return fakeNow;}}
 globalThis.Date=TestDate;
 try{for(let i=0;i<7;i++){fakeNow=new RealDate(2026,11,1+i*2,12).getTime();const today=dayKey();
-  finishDaily(today,false,1);finishDaily(today,true,7);assert.equal(dailyCheckinProgress(),i+1);assert.deepEqual(checkUnlocks(),i===6?["doubao"]:[]);save();m=reload();}
+  assert(dailyEntryReward({runKey:today}).ok);assert.equal(dailyCheckinProgress(),i+1);assert.equal(dailyEntryReward({runKey:today}),null);finishDaily(today,false,1);finishDaily(today,true,7);assert.deepEqual(checkUnlocks(),[]);assert.equal(load().chars.includes("doubao"),i===6);save();m=reload();}
 }finally{globalThis.Date=RealDate;}assert(m.chars.includes("doubao"));assert.equal(m.daily.streak,1);assert.equal(m.daily.totalCheckins,7);m=importSave(exportSave());assert(m.chars.includes("doubao"));assert.equal(m.daily.totalCheckins,7);
 m=start();m.daily={days:{"2026-10-01":{checked:true},"2026-10-03":{checked:true}},streak:4};assert.equal(dailyCheckinProgress(m),4);m.daily.streak=7;assert.deepEqual(checkUnlocks(),["doubao"]);
 // Workshop uses an isolated world fixture. Both keys must stay aligned after a normal write failure.

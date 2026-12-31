@@ -324,9 +324,9 @@ module.exports=async(page,out,mode)=>{
       a.startSolo({stage:6});const g=a.game;g.advance();
       const cur=R.loadRun();
       a.toLobby();m.story.high=6;
-      const {dailyOf,finishDaily}=await import('./js/daily.js');
+      const {dailyOf,finishDaily,dailyEntryReward}=await import('./js/daily.js');
       const daily=dailyOf(),t=m.tokens;
-      finishDaily(daily.key,false,1);finishDaily(daily.key,true,7);finishDaily(daily.key,true,7);
+      dailyEntryReward({runKey:daily.key});finishDaily(daily.key,false,1);finishDaily(daily.key,true,7);finishDaily(daily.key,true,7);
       ok(m.tokens===t+500&&R.loadRun().at===cur.at,'daily once');
       a.startDaily();
       ok(a.game.opt.daily&&!a.game.stage&&!Object.keys(a.game.pact).length&&!a.game.twinBoss,'daily independent');

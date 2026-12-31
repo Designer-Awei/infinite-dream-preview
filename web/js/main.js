@@ -25,7 +25,7 @@ import { saveRun, restoreRun, canCheckpoint } from "./runsave.js";
 import { grantTitle } from "./titles.js";
 import { PETS, PET_EVOLVE, MINE_EGG_CHANCE, petExperience } from "./petdata.js";
 import { grantPetXP, grantEggs, petState, findPet, addPool } from "./petsave.js";
-import { dailyOf, applyBlessing, finishDaily } from "./daily.js";
+import { dailyOf, applyBlessing, finishDaily, dailyEntryReward } from "./daily.js";
 import { showEvent } from "./routeui.js";
 import { worldSaveNow, explored } from "./world.js";
 import { WorldFrameGate } from "./worldwarmup.js";
@@ -233,6 +233,7 @@ export const app = {
   },
   /** start a run (solo, host or client). cfg: {mode, pvp, seed, players:[{id,cid,name}], myId} */
   begin(cfg) {
+    this.dailyEntryPending=null;
     restoreBossQuality();
     if (cfg.opt?.world) enterWorldQuality();
     else {
@@ -278,6 +279,9 @@ export const app = {
     if(cfg.resume?.victory)g.victory();
     // 每日梦境: the day's 梦境祝福
     if (cfg.opt?.daily && cfg.mode !== "client" && !cfg.resume) applyBlessing(g, dailyOf(cfg.opt.daily).blessing);
+    // Pending only after initialization (including HUD, loadout and blessing)
+    // succeeds. The frame loop releases the receipt after the loading doors.
+    if(cfg.opt?.daily && cfg.mode!=="client")this.dailyEntryPending={game:g,runKey:cfg.opt.daily,resume:!!cfg.resume};
   },
   /** 每日梦境: today's fixed run — its girl (locked or not), map, seed, two 噩梦契约 terms */
   startDaily() {
@@ -619,6 +623,7 @@ export const app = {
     MUI.showMineResult(res, again, () => MUI.showMineHub());
   },
   toLobby() {
+    this.dailyEntryPending=null;
     if(this.enteringWorld){
       this.enteringWorld.cancelled=true;
       (this.enteringWorld.door||uiRoot.querySelector(".doors"))?.remove();
@@ -877,6 +882,15 @@ function frame(now) {
   if (app.hudT <= 0) {
     app.hudT = 0.06;
     UI.updateHud(g, me);
+  }
+  // Both regular and frozen/card-selection render paths above have now
+  // presented a real battle frame. Do not pay behind loading doors, in a
+  // hidden tab, or for a stale game after returning to the lobby.
+  const entry=app.dailyEntryPending;
+  if(entry&&entry.game===g&&app.game===g&&me&&g.map&&!app.ended&&!document.hidden&&!uiRoot.querySelector(".doors")){
+    app.dailyEntryPending=null;
+    const reward=dailyEntryReward(entry);
+    if(reward)UI.toast(reward.ok?"每日打卡 · "+reward.text:"打卡保存失败，请释放本机空间后重试",2600);
   }
 }
 
