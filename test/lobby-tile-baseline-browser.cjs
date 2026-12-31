@@ -18,6 +18,8 @@ assert(Math.abs(axes[0]-axes[1])<.1&&Math.abs(axes[1]-axes[2])<.1&&axes[3]==='sp
 assert(Math.abs(center(bounds['.lb-pet'])[0]-center(bounds['.dream-chest'])[0])<1);
 assert(Math.abs(center(bounds['.lb-playrow'])[1]-center(bounds['.dream-chest'])[1])<1);
 const labels=await p.evaluate(()=>[...document.querySelectorAll('.lobby.lb .lb-tiles .tl')].map(e=>{const r=e.getBoundingClientRect(),o=e.closest('button').getBoundingClientRect();return {label:e.textContent,y:r.y,h:r.height,inside:r.left>=o.left+1&&r.right<=o.right-1}}));
+const icons=await p.evaluate(()=>[...document.querySelectorAll('.lobby.lb .lb-tiles .ti img')].map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,nw:e.naturalWidth,nh:e.naturalHeight,loaded:e.complete}}));
+assert.equal(icons.length,3);assert(icons.every(x=>x.loaded&&x.nw===64&&x.nh===64&&Math.abs(x.w-x.h)<.1&&Math.abs(x.w-icons[0].w)<.1),JSON.stringify(icons));
 assert.equal(labels.length,3);
 assert(Math.max(...labels.map(e=>e.y))-Math.min(...labels.map(e=>e.y))<.1,JSON.stringify(labels));
 assert(labels.every(x=>x.inside),JSON.stringify(labels));console.log('TILE LABEL BASELINE',width,height,JSON.stringify(labels));

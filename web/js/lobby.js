@@ -194,11 +194,11 @@ export function showLobby() {
     }
     tiles.appendChild(t);
   };
-  tile("🎰", "扭蛋机", "t-gacha", () => showGacha(), pullBadge(), "抽天赋卡");
+  tile('<img src="assets/ui/gacha-slot.png" alt="">', "扭蛋机", "t-gacha", () => showGacha(), pullBadge(), "抽天赋卡");
   const msh = mineState(), shovels = msh.shovels.cu + msh.shovels.ag + msh.shovels.au + (msh.freePend || 0);
   tile('<img src="assets/ui/mine-pick.png" alt="">', "梦境矿场", "t-mine", () => import("./mineui.js").then((M) => M.showMineHub()), shovels || "", "搜 · 打 · 撤");
   if (available(m,"mine") && claimable()) q(".t-mine", s).insertAdjacentHTML("beforeend", `<i class="rdot" title="有可领取的每日委托"></i>`);
-  tile("👥", "联机模式", "t-net", () => showNet());
+  tile('<img src="assets/ui/multiplayer.png" alt="">', "联机模式", "t-net", () => showNet());
   q(".help-btn", s).onclick = () => (sfx("click"), showHelp());
   q(".codex-btn", s).onclick = () => (sfx("click"), import("./codex.js").then((C) => C.showCodex()));
   const play = q(".lb-play", s);

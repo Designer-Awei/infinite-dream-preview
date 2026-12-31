@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges">
+<!-- Original pixel-art cabinet: warm crown, silver frame, red mechanical lever. -->
+<path fill="#30213a" d="M19 4h20v3h8v4h5v8h3v20h3v8h-5v7H13v-5H9V18h3v-7h7z"/>
+<path fill="#532d40" d="M13 49h40v6H13z"/><path fill="#f8c456" d="M16 14V11h6V8h16v3h8v3h4v4H13v-4z"/>
+<path fill="#fff0a0" d="M22 9h16v3H22z"/><path fill="#d07630" d="M14 16h35v3H14z"/>
+<path fill="#d5dbe7" d="M13 20h38v27H13z"/><path fill="#fff4dc" d="M15 22h34v3H15z"/><path fill="#8a8eac" d="M13 44h38v5H13z"/>
+<path fill="#452f43" d="M16 25h32v19H16z"/><path fill="#fff8db" d="M18 27h8v15h-8zm10 0h8v15h-8zm10 0h8v15h-8z"/>
+<path fill="#dc3652" d="M19 30h6v2h-1v3h-2v4h-2v-5h2v-2h-3zm10 0h6v2h-1v3h-2v4h-2v-5h2v-2h-3zm10 0h6v2h-1v3h-2v4h-2v-5h2v-2h-3z"/>
+<path fill="#ff6b60" d="M19 30h6v1h-6zm10 0h6v1h-6zm10 0h6v1h-6z"/>
+<path fill="#646680" d="M53 23h3v20h-3z"/><path fill="#3d253c" d="M51 20h7v3h3v7h-3v3h-7v-3h-3v-7h3z"/>
+<path fill="#ef4555" d="M52 23h5v2h2v3h-2v3h-5v-3h-2v-3h2z"/><path fill="#ffafb1" d="M52 23h4v3h-4z"/>
+<path fill="#ad4f31" d="M15 50h36v5H15z"/><path fill="#f4b34d" d="M15 49h36v3H15z"/><path fill="#3e2239" d="M9 55h47v5H9z"/><path fill="#ad576b" d="M12 55h41v2H12z"/>
+</svg>
