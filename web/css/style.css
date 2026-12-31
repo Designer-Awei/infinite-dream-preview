@@ -225,11 +225,24 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
 @keyframes capOpen { to { transform: scale(2.6); opacity: 0; filter: brightness(3); } }
 
 /* ================= lobby v2 (Brawl Stars style home) ================= */
-.lb { --ec: #3aa8ff; --eg: #7fd0ff; --hero-axis: calc(51% - clamp(0px, 9vw - 15vh, 4.5vh)); --lb-left-edge: max(12px, env(safe-area-inset-left)); --lb-panel-width: 29.5vw; --lb-hero-clear-width: max(80px, calc(43vw - 2 * clamp(0px, 9vw - 15vh, 4.5vh) - 2 * var(--lb-left-edge) - 12px)); }
+/* All lobby fractions are relative to the usable horizontal safe rectangle. */
+.lb {
+  --ec:#3aa8ff; --eg:#7fd0ff;
+  --lb-safe-left:env(safe-area-inset-left,0px);
+  --lb-safe-right:env(safe-area-inset-right,0px);
+  --lb-safe-width:calc(100vw - var(--lb-safe-left) - var(--lb-safe-right));
+  --lb-pad:calc(var(--lb-safe-width) * .02);
+  --lb-left-edge:calc(var(--lb-safe-left) + var(--lb-pad));
+  --lb-right-edge:calc(var(--lb-safe-right) + var(--lb-pad));
+  --lb-panel-width:calc(var(--lb-safe-width) * .295);
+  --lb-right-width:calc(var(--lb-safe-width) * .28);
+  --hero-axis:calc(var(--lb-safe-left) + var(--lb-safe-width) * .51 - clamp(0px, var(--lb-safe-width) * .09 - 15vh, 4.5vh));
+  --lb-hero-clear-width:max(80px,calc(2 * (var(--hero-axis) - var(--lb-left-edge) - var(--lb-panel-width) - 6px)));
+}
 /* Keep the one visible rotating background and halo centered on the character. */
 .lobby.lb::before { left: calc(var(--hero-axis) - 100%); right: auto; width: 200%; }
 .lb-glow { position: absolute; left: var(--hero-axis); top: 55%; width: 70vmin; height: 70vmin; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--eg) 55%, transparent), transparent 70%); opacity: .55; transition: background .4s; pointer-events: none; }
-.lb .topbar {left:var(--lb-left-edge)}
+.lb .topbar {left:var(--lb-left-edge);right:var(--lb-right-edge)}
 .lb-left { position: absolute; left: var(--lb-left-edge); top: 12%; width: var(--lb-panel-width); bottom: 3%; display: flex; flex-direction: column; gap: 8px; z-index: 3; }
 .lb-info { background: linear-gradient(180deg, rgba(20,12,50,.78), rgba(20,12,50,.6)); border: 3px solid var(--ink); border-radius: 16px; padding: 10px 12px; box-shadow: 0 5px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,.12); flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
 .lb-info.refresh { animation: infoIn .35s ease-out; }
@@ -251,7 +264,7 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
 .sk-tx { font-size: 11.5px; line-height: 1.4; color: #e8e4ff; }
 .sk-tx b { display: block; font-weight: normal; color: var(--y1); font-size: 13px; }
 .li-lore { font-size: 11.5px; color: #c8c0e8; }
-.lb-center { position: absolute; left: calc(var(--hero-axis) - 18%); width: 36%; top: 9%; bottom: 3%; z-index: 2; pointer-events: none; }
+.lb-center { position: absolute; left: calc(var(--hero-axis) - var(--lb-safe-width) * .18); width:calc(var(--lb-safe-width) * .36); top: 9%; bottom: 3%; z-index: 2; pointer-events: none; }
 .lb-rays { position: absolute; left: 50%; top: 52%; width: 90vmin; height: 90vmin; transform: translate(-50%, -50%); background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--eg) 22%, transparent) 0 7deg, transparent 7deg 18deg); border-radius: 50%; -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 72%); mask: radial-gradient(closest-side, #000 20%, transparent 72%); animation: spin 40s linear infinite; }
 .lb-island { position: absolute; left: 50%; bottom: 0; width: min(100%, 64vh, var(--lb-hero-clear-width)); transform: translateX(-50%); }
 .lb-island canvas { width: 100%; image-rendering: pixelated; display: block; filter: drop-shadow(0 10px 0 rgba(0,0,0,.25)); }
@@ -265,7 +278,7 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
 @keyframes hop { 30% { transform: translateX(-50%) translateY(-12%) scale(.95, 1.06); } 60% { transform: translateX(-50%) translateY(0) scale(1.08, .92); } }
 .lb-name { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); font-size: clamp(16px, 2vw, 24px); white-space: nowrap; text-align: center; }
 .lb-name small { display: block; font-size: 12px; color: var(--y1); }
-.lb-right { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 12%; bottom: 3%; width: 28%; display: flex; flex-direction: column; justify-content: space-between; z-index: 3; }
+.lb-right { position: absolute; right: var(--lb-right-edge); top: 12%; bottom: 3%; width: var(--lb-right-width); display: flex; flex-direction: column; justify-content: space-between; z-index: 3; }
 .lb-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .lb-tile { position: relative; font-family: inherit; color: #fff; border: 3px solid var(--ink); border-radius: 14px; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; box-shadow: 0 5px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,.45); transition: transform .08s; padding: 4px; }
 .lb-tile:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
@@ -3648,15 +3661,13 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
    physical DPR and device class. Preserve the wide-phone layout above 1.8:1. */
 @media (orientation:landscape) and (max-aspect-ratio:9/5) {
   .lobby.lb {
-    --lu: min(.15625vw,.277778vh);
+    --lu: min(calc(var(--lb-safe-width) / 640),.277778vh);
     --tbH: calc(38 * var(--lu));
-    --lb-left-edge: max(calc(12 * var(--lu)),env(safe-area-inset-left));
     --ui-stroke-small: calc(1.7 * var(--lu));
     --ui-stroke-label: clamp(calc(1.6 * var(--lu)),.15em,calc(2.6 * var(--lu)));
     --ui-stroke-title: clamp(calc(1.8 * var(--lu)),.16em,calc(3.3 * var(--lu)));
-    --hero-axis: calc(51% - clamp(0px,9vw - 15vh,4.5vh));
   }
-  .lb .topbar {top:max(calc(8 * var(--lu)),env(safe-area-inset-top));left:var(--lb-left-edge);right:max(calc(12 * var(--lu)),env(safe-area-inset-right));gap:calc(7 * var(--lu))}
+  .lb .topbar {top:max(calc(8 * var(--lu)),env(safe-area-inset-top));left:var(--lb-left-edge);right:var(--lb-right-edge);gap:calc(7 * var(--lu))}
   .lb .lb-brand {gap:calc(6 * var(--lu));flex:0 0 var(--lb-panel-width);min-width:0}
   .lb .topbar .logo {font-size:calc(23 * var(--lu));white-space:nowrap}
   .lb .topbar .logo span {font-size:calc(11 * var(--lu))}
@@ -3673,7 +3684,7 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
   .lb .topbar .btn svg {width:calc(21 * var(--lu));height:calc(21 * var(--lu))}
   .lb .lb-left,.lb .lb-right {top:calc(max(calc(8 * var(--lu)),env(safe-area-inset-top)) + var(--tbH) + 7 * var(--lu));bottom:3%}
   .lb .lb-left {left:var(--lb-left-edge);gap:calc(9 * var(--lu))}
-  .lb .lb-right {right:max(calc(12 * var(--lu)),env(safe-area-inset-right));gap:calc(8 * var(--lu))}
+  .lb .lb-right {right:var(--lb-right-edge);gap:calc(8 * var(--lu))}
   .lb .lb-info {padding:calc(8 * var(--lu));gap:calc(6 * var(--lu));border-width:calc(3 * var(--lu));border-radius:calc(15 * var(--lu))}
   .lb .li-head {column-gap:calc(3 * var(--lu));row-gap:calc(4 * var(--lu));grid-template-columns:max-content minmax(0,1fr) max-content}
   .lb .li-nrow,.lb .li-title {display:contents}
