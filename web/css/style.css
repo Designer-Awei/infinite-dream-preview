@@ -2572,6 +2572,9 @@ body.touchmode .pet-ride-btn small { display:none; }
 @keyframes whAddPulse { 50% { box-shadow: 0 0 0 2px #ffe36a, 0 0 12px 4px rgba(255,227,106,.45); } }
 /* pet codex tabs: room for the red dot so the scrolling column does not clip it */
 .cdx-tabs { padding: 5px 6px 5px 0; margin: -5px -6px -5px 0; }
+/* Monster and curio list bottom follows the detail panel, while retaining scroll clearance at the red-dot/shadow edges. */
+.cdx-md:not(.pdx-md) .cdx-tabs { min-height: 0; margin-bottom: 0; }
+.cdx-md:not(.pdx-md) .cdx-tab { flex-shrink: 0; }
 .wh-xpadd i::before, .wh-xpadd i::after { display: none; }
 .wh-xpadd i { position: absolute; inset: 0; background: linear-gradient(#fff, #fff) center / 12px 4px no-repeat, linear-gradient(#fff, #fff) center / 4px 12px no-repeat; filter: drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)); }
 /* the + is exactly as tall as the xp bar (18px); the armed glow sits outside it */

@@ -30,15 +30,19 @@ const server=http.createServer((req,res)=>{
       card.click();
       const box=document.querySelector('.cdx-info'),r=box.getBoundingClientRect(),ps=[...box.querySelectorAll('p')],first=box.querySelector('b').getBoundingClientRect(),last=ps.at(-1).getBoundingClientRect();
       const top=first.top-r.top,bottom=r.bottom-last.bottom;
-      rows.push({id:card.dataset.t,seen,top,bottom,detail:r.height,grid:document.querySelector('.cdx-grid').clientHeight,lines:ps.map(z=>Math.round(z.offsetHeight/parseFloat(getComputedStyle(z).lineHeight))),over:box.scrollHeight>box.clientHeight+2||box.scrollWidth>box.clientWidth+2});
+      rows.push({id:card.dataset.t,seen,top,bottom,navBottom:document.querySelector(".cdx-tabs").getBoundingClientRect().bottom-r.bottom,detail:r.height,grid:document.querySelector('.cdx-grid').clientHeight,lines:ps.map(z=>Math.round(z.offsetHeight/parseFloat(getComputedStyle(z).lineHeight))),over:box.scrollHeight>box.clientHeight+2||box.scrollWidth>box.clientWidth+2});
      }
     }
     return rows;
    },seen);
    rows.push(...vals);
-   const bad=vals.filter(x=>Math.abs(x.top-x.bottom)>1||x.over||x.grid<=0);
+   const bad=vals.filter(x=>Math.abs(x.top-x.bottom)>1||Math.abs(x.navBottom)>0.01||x.over||x.grid<=0);
    assert.deepEqual(bad,[]);
    await p.screenshot({path:path.join(out,w+'-curio-'+seen+'.png')});
+   // Force actual scroll via user wheel, then click the last tab; no hidden region.
+   await p.locator('.cdx-tabs').evaluate(el=>{el.scrollTop=0});
+   const nav=p.locator('.cdx-tabs');await nav.hover();await p.mouse.wheel(0,600);await p.waitForTimeout(250);
+   await p.locator('.cdx-tab').last().click();assert(await p.locator('.cdx-tab').last().evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return r.bottom<=p.bottom+.01&&el.classList.contains('on')}));
    await p.locator('.cdx-tab').nth(0).click();await p.locator('[data-t=slime]').click();
    await p.screenshot({path:path.join(out,w+'-monster-'+seen+'.png')});
    await p.locator('.cdx-x button').click();
@@ -47,7 +51,7 @@ const server=http.createServer((req,res)=>{
   await p.evaluate(async()=>{let C=await import('./js/codex.js'),S=await import('./js/save.js'),m=S.load();m.codex=Object.fromEntries(C.CODEX.flatMap(x=>x.list).map(t=>[t,{seen:1,kills:105,phase:2}]));C.showCodex();});
   const cdp=await c.newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:16});
   const lat=await p.evaluate(async()=>{let a=[],prev=0;await new Promise(ok=>{function f(t){if(prev)a.push(t-prev);prev=t;if(a.length<90)requestAnimationFrame(f);else ok()}requestAnimationFrame(f)});a.sort((x,y)=>x-y);return {p95:a[Math.floor(a.length*.95)],max:a.at(-1)}});
-  console.log(JSON.stringify({w,h,count:rows.length,detailRange:[Math.min(...rows.map(x=>x.detail)),Math.max(...rows.map(x=>x.detail))],maxDelta:Math.max(...rows.map(x=>Math.abs(x.top-x.bottom))),lat,errors}));
+  console.log(JSON.stringify({w,h,count:rows.length,detailRange:[Math.min(...rows.map(x=>x.detail)),Math.max(...rows.map(x=>x.detail))],maxDelta:Math.max(...rows.map(x=>Math.abs(x.top-x.bottom))),navBottomDelta:Math.max(...rows.map(x=>Math.abs(x.navBottom))),lat,errors}));
   assert.deepEqual(errors,[]);await c.close();
  }
  }finally{await b.close();server.close()}
