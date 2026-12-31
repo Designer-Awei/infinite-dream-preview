@@ -699,8 +699,9 @@ export function icon(name) {
 }
 /** data URL at an integer upscale, for <img> in HTML */
 const urls = new Map();
-// PixelLab-drawn 64×64 skill icons (闪避 + every girl's 小技能 / 大招) replace the hand-built ones wherever an <img> shows them
-const PNG_ICONS = new Set(["dash", "qwen_atk", ...Object.keys(CHARS).flatMap((c) => [c + "_skill", c + "_ult"])]);
+// PixelLab native pixel art for skills and the approved 48×48 以痛为力 card.
+// Shared by selection, owned-card strip, pause and retained-build cards through iconURL.
+const PNG_ICONS = new Set(["dash", "qwen_atk", "pain_power", ...Object.keys(CHARS).flatMap((c) => [c + "_skill", c + "_ult"])]);
 // traced to vector (smooth at any button size, no resampling fringes)
 const SVG_ICONS = new Set(["dash"]);
 export function iconURL(name, scale = 4) {
