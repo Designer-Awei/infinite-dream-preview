@@ -192,7 +192,7 @@ function drawReel(g, s, off = 0, s2 = null) {
 function slotDialog(game, md, ev, hooks) {
   const box = md.querySelector(".ev-opts"), nv = game.npc, S = ev.slot;
   const area = el("div", "ev-dice ev-slot");
-  area.innerHTML = `<div class="dice-round o1"></div><div class="slot-reels">${"<canvas width='10' height='10'></canvas>".repeat(3)}</div><div class="dice-res outline">777 大奖 · 两连或三连触发</div><div class="dice-sub o1">30% 落空 · 骷髅有风险</div>`;
+  area.innerHTML = `<div class="dice-round o1"></div><div class="slot-reels">${"<canvas width='10' height='10'></canvas>".repeat(3)}</div><div class="dice-res outline">777 大奖 · 只认三连</div><div class="dice-sub o1">落空 30% · 三连骷髅 25%</div>`;
   box.before(area);
   md.querySelector(".event-panel").classList.add("dice-mode");
   const reels = [...area.querySelectorAll(".slot-reels canvas")].map((c) => c.getContext("2d")), $ = (q) => area.querySelector(q);
@@ -234,7 +234,7 @@ function slotDialog(game, md, ev, hooks) {
       });
       if (t - lastTick > 90 && t < stops[2]) (lastTick = t), sfx("click", 0.02);
       if (t < stops[2]) return requestAnimationFrame(tick);
-      const q = r.pay, good = q.kind === "jackpot" || q.kind === "win" || q.kind === "small";
+      const q = r.pay, good = q.kind === "jackpot" || q.kind === "win";
       area.classList.add(good ? "win" : "lose");
       $(".dice-res").textContent = r.reels.map((i) => SLOT_SYMS[i].name).join(" · ");
       $(".dice-res").style.color = good ? "#ffe14a" : "#ff8a8a";

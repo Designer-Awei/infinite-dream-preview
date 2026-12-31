@@ -1779,7 +1779,7 @@ export class Game {
     if (q.curse) this.addCurse() || (this.curseHp = (this.curseHp || 1) * 1.1); // 三连骷髅: a random curse (all 5 carried: enemies +10%)
     if (q.card && (!nv.cardWin || q.card === "SSR")) nv.cardWin = q.card;
     this.text(p.x, p.y - 60, q.kind === "miss" ? "落空" : q.coins ? `${q.coins > 0 ? "+" : ""}${q.coins} 金币` : q.kind === "curse" ? "诅咒" : "中奖！", q.kind === "curse" || q.kind === "miss" ? "#ff8080" : "#ffe14a", 1.4);
-    this.sound(q.kind === "jackpot" || q.kind === "win" ? "card" : q.kind === "small" ? "coin" : "hurt");
+    this.sound(q.kind === "jackpot" || q.kind === "win" ? "card" : "hurt");
     if (nv.spins === 1) this.runStats.events = (this.runStats.events || 0) + 1;
     this.onUi("hud");
   }
