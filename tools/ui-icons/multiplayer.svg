@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <!-- Original, simplified two-player symbol. Solid silhouettes, no face or controller details. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewBox="0 0 64 64">
+  <!-- A pair of identical upright player silhouettes; only shoulder regions overlap. -->
   <defs>
     <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
       <stop stop-color="#70c5fb"/><stop offset="1" stop-color="#367ac8"/>
@@ -7,8 +7,14 @@
     <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
       <stop stop-color="#d8f7ff"/><stop offset=".48" stop-color="#a2e3ff"/><stop offset="1" stop-color="#53b1e7"/>
     </linearGradient>
+    <path id="player" d="M23 10c-8.2 0-14.1 6.5-14.1 15 0 5.8 2.5 10.7 6.7 13.4v3.3l-7.4 3.7C3.9 47.9 2 51.9 2 56.4H45c0-4.5-2-8.5-6.1-11l-8-3.7v-3.3c4.1-2.8 6.3-7.6 6.3-13.4C37.2 16.5 31.3 10 23 10Z"/>
+    <path id="glint" d="M14.8 20.2c1.3-4 4.2-6.1 8.3-6.1"/>
   </defs>
-  <path d="M43 7c-7.6 0-13.1 6.1-13.1 13.9 0 6 2.5 10.2 6.2 12.6v3.3l-7 3.4c-4.7 2.4-7.8 6.7-7.8 12.1v4.1h38.2v-4.1c0-5.4-3.1-9.7-7.8-12.1l-5.2-3.1v-3.6c4.3-2.9 6.9-7.1 6.9-12.6C53.4 13.1 49.5 7 43 7Z" fill="url(#back)" stroke="#22385f" stroke-width="2.1" stroke-linejoin="round"/>
-  <path d="M23 10c-8.2 0-14.1 6.5-14.1 15 0 5.8 2.5 10.7 6.7 13.4v3.3l-7.4 3.7C3.9 47.9 2 51.9 2 56.4H45c0-4.5-2-8.5-6.1-11l-8-3.7v-3.3c4.1-2.8 6.3-7.6 6.3-13.4C37.2 16.5 31.3 10 23 10Z" fill="url(#front)" stroke="#243963" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M14.8 20.2c1.3-4 4.2-6.1 8.3-6.1" fill="none" stroke="#f2fcff" stroke-width="2.3" stroke-linecap="round" opacity=".9"/>
+  <g transform="translate(25.8 1.8) scale(.83)">
+    <use xlink:href="#player" fill="url(#back)" stroke="#243963" stroke-width="2.2" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(.4 4.6) scale(.83)">
+    <use xlink:href="#player" fill="url(#front)" stroke="#243963" stroke-width="2.2" stroke-linejoin="round"/>
+    <use xlink:href="#glint" fill="none" stroke="#f2fcff" stroke-width="2.3" stroke-linecap="round" opacity=".9"/>
+  </g>
 </svg>
