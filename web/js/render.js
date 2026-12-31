@@ -1,3 +1,4 @@
+import { drawPuddles } from "./puddles.js";
 import {crescent,paintQuills} from "./qwenfx.js";
 import { drawGrassRow, GrassMotion } from "./foliage.js";
 // Draws the world: ground, y-sorted blocks/bushes/characters, pixelfx layers, bullets, overlays.
@@ -230,7 +231,8 @@ export class Renderer {
     // spikes
     for (const s of m.spikes) if (s.x >= tx0 && s.x <= tx1 && s.y >= ty0 && s.y <= ty1) drawSpikes(g, s.x * T, s.y * T, game.spikeUp || 0);
     // zones on the floor (before the back fx layer)
-    for (const z of game.zones) this.drawZone(g, z, game);
+    drawPuddles(g,game.zones,this.t,{x:cx,y:cy,w:VIEW_W,h:VIEW_H});
+    for (const z of game.zones) if(z.kind!=="poison")this.drawZone(g, z, game);
     // ground marks: own ring, lock-on reticle, telegraphs
     for (const p of game.players) if (!p.dead) {
       if(flyingMount(p)&&!p.downed){g.fillStyle='rgba(15,30,45,.22)';g.beginPath();g.ellipse(p.x,p.y,30,8,0,0,TAU);g.fill();}
@@ -1291,32 +1293,7 @@ export class Renderer {
         g.fillRect(Math.round(x) - 1, Math.round(y - 2), 3, 1);
       }
     } else if (z.kind === "poison") {
-      // bubbling toxic pool (drawn by hand, Brawl Stars style poison)
-      const fade = clamp(z.life * 2) * clamp(z.t * 3);
-      const pc = z.fire ? ["#7a1e06", "#ff6a1a", "#ffd04a", "#fff0a0"] : ["#2f6a1e", "#6fd23a", "#a6f05a", "#d8ffa0"];
-      g.globalAlpha = 0.85 * fade;
-      g.fillStyle = pc[0];
-      g.beginPath();
-      g.ellipse(z.x, z.y, z.r + 2, z.r * 0.62 + 2, 0, 0, TAU);
-      g.fill();
-      g.fillStyle = pc[1];
-      g.beginPath();
-      g.ellipse(z.x, z.y, z.r, z.r * 0.62, 0, 0, TAU);
-      g.fill();
-      g.fillStyle = pc[2];
-      g.beginPath();
-      g.ellipse(z.x - z.r * 0.25, z.y - z.r * 0.18, z.r * 0.45, z.r * 0.2, 0, 0, TAU);
-      g.fill();
-      for (let i = 0; i < 4; i++) {
-        const ph = (this.t * 0.9 + i * 0.27 + (z.id % 7) * 0.13) % 1, a = i * 1.7 + z.id;
-        const bx = z.x + Math.cos(a) * z.r * 0.55, by = z.y + Math.sin(a) * z.r * 0.3 - ph * 10;
-        g.globalAlpha = (1 - ph) * fade;
-        g.strokeStyle = pc[3];
-        g.lineWidth = 1;
-        g.beginPath();
-        g.arc(bx, by, 1.5 + ph * 2.5, 0, TAU);
-        g.stroke();
-      }
+      drawPuddles(g,[z],this.t);
     }
     g.restore();
   }

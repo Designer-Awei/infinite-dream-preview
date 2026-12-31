@@ -1,3 +1,4 @@
+import { touchPuddles, puddleEnemyTick } from "./puddles.js";
 import {blade,canDive} from "./qwen.js";
 // The simulation: players, enemies, bullets, zones, pickups, rooms. The host (or solo) runs it; clients mirror it.
 import { T, BAL, AFFIXES, CURSES, CURSE_MAX, CHARS, CHAR_ORDER, ELEM, ELEM_KEYS, REACTIONS, reactionKey, ENEMIES, RUN, ITEMS, ITEM_WEIGHTS, CARDS, fusionCards, EVOLUTIONS, evoReady, RARITY, REWARD, MAPS, endlessRoom, PVP_MODES, PACTS } from "./data.js";
@@ -2097,15 +2098,7 @@ export class Game {
       }
     }
     // hazards
-    for (const z of this.zones) {
-      if (z.kind !== "poison" || flying) continue;
-      if (dist(p.x, p.y, z.x, z.y) < z.r + 6) {
-        p.poisonT = (p.poisonT || 0) + dt;
-        if (p.poisonT > 1.2) (p.poisonT = 0), this.hurt(p, 1, z);
-        if (z.fire) p.buff.burn = Math.max(p.buff.burn || 0, 0.6);
-        else p.buff.poison = 0.3;
-      }
-    }
+    if(!flying)touchPuddles(this,p,dt);
     // boss shovel on the ground
     const si = this.shovelItem;
     if (si && !si.got && dist(p.x, p.y, si.x, si.y) < 26) {
@@ -2153,7 +2146,7 @@ export class Game {
         z.tick += dt;
         if (z.tick > 1) {
           z.tick = 0;
-          for (const e of this.enemiesNear(z.x, z.y, z.r)) if (!e.def.fly) this.hit(e, 4, { noReact: true, noCrit: true });
+          puddleEnemyTick(this,z);
         }
       }
       if (z.life <= 0) {
