@@ -1,0 +1,14 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'../.cache/qa/node_modules/playwright');const assert=require('node:assert/strict');
+const url=process.env.PREVIEW_URL||'http://127.0.0.1:8966/';
+(async()=>{const b=await chromium.launch({channel:'chrome',args:['--mute-audio']});try{for(const [high,w,h] of [[0,804,360],[5,568,320],[6,932,430]]){const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:3,hasTouch:true,isMobile:true});const p=await ctx.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(url);await p.locator('.play-btn').waitFor({timeout:90000});
+if(high){await p.evaluate(high=>{const key='ai-girls-dungeon-v1',m=JSON.parse(localStorage.getItem(key));m.story.high=high;m.chars.push('glm');m.seenUnlock.push('glm');m.tutorialSeen=true;localStorage.setItem(key,JSON.stringify(m));},high);await p.reload();await p.locator('.play-btn').waitFor({timeout:90000});}
+const c=await ctx.newCDPSession(p);await c.send('Emulation.setCPUThrottlingRate',{rate:16});
+const tab=key=>p.locator('.lm-tab[data-g="'+key+'"]');
+await tab('world').tap();await p.locator('.mcard.world.on').waitFor();assert(await p.locator('.play-btn').isDisabled());
+await tab('daily').tap();await p.locator('.mcard.daily.on').waitFor({timeout:20000});assert(await tab('daily').evaluate(e=>e.classList.contains('on')));assert(await p.locator('.mc-map').evaluate(e=>e.complete&&e.naturalWidth>0));assert(await p.locator('.mc-face').evaluate(e=>e.complete&&e.naturalWidth>0));
+assert.equal(await p.locator('.play-btn').isDisabled(),high<6);assert.equal(await p.locator('.mc-foot').innerText(),high<6?'未解锁':'未打卡');
+if(high<6){const box=await p.locator('.play-btn').boundingBox();await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);assert.equal(await p.locator('.daily-p').count(),0);assert(await p.evaluate(()=>!__app.game));await p.locator('.pact-chip.guide').tap();await p.locator('.help-md.guide').waitFor();await p.locator('.help-md.guide .x-btn').tap();await tab('adv').tap();await p.locator('.mcard.on[data-id=grass]').waitFor();
+await p.evaluate(()=>document.querySelector('.lobby.lb')._selectCard(4));await p.waitForFunction(()=>document.querySelector('.lobby.lb').dataset.cid==='doubao');await p.locator('.unlock-note .g-go').tap();await p.locator('.mcard.daily.on').waitFor();assert(await p.locator('.play-btn').isDisabled());assert(await p.evaluate(()=>!__app.game));}
+else {await p.locator('.play-btn').tap();await p.locator('.daily-p').waitFor();await p.getByRole('button',{name:'开始挑战',exact:true}).tap();await p.waitForFunction(()=>__app.game?.opt?.daily&&!document.querySelector('.doors'),null,{timeout:90000});}
+assert.deepEqual(errors,[]);console.log(JSON.stringify({high,w,h,dailyPreview:true,launchAllowed:high>=6,errors}));await ctx.close();}
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

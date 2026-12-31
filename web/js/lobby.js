@@ -296,8 +296,6 @@ export function showLobby() {
         click: () => {
           sfx("click");
           if (u.exchange) return showStash();
-          if (u.worldCost && !available(m,"world")) return toast(condition("world"));
-          if (u.daily && !available(m,"daily")) return toast(condition("daily"));
           const target = u.worldCost ? "world" : u.daily ? "daily" : MAP_ORDER[Math.floor((Math.min(current(m),u.need)-1)/10)];
           s._modeGo(target);
           // Switch back to a playable character to let the user start immediately.
@@ -710,8 +708,8 @@ function renderModes(s) {
   track.innerHTML = ids.map((id) => {
     const z=MAP_ORDER.indexOf(id), ok=s.trial ? m.story.high>=(z+1)*10 : mapUnlocked(id);
     if (id === "daily") {
-      const dd = dailyOf(), done = checkedToday(), sk = streakNow();
-      return `<div class="mcard pv daily" data-id="daily"><img class="mc-map" src="${mapPreview(dd.map)}" alt="" draggable="false"><img class="mc-face" src="assets/head_${dd.cid}.png" alt="" draggable="false"><span class="mc-k">每日</span><div class="mc-info"><b class="mc-t">每日梦境</b><span class="mc-foot">${done ? "已打卡" : "未打卡"}</span></div></div>`;
+      const dd = dailyOf(), done = checkedToday(), unlocked = available(m,"daily");
+      return `<div class="mcard pv daily" data-id="daily"><img class="mc-map" src="${mapPreview(dd.map)}" alt="" draggable="false"><img class="mc-face" src="assets/head_${dd.cid}.png" alt="" draggable="false"><span class="mc-k">每日</span><div class="mc-info"><b class="mc-t">每日梦境</b><span class="mc-foot">${!unlocked ? "未解锁" : done ? "已打卡" : "未打卡"}</span></div></div>`;
     }
     if (id === "world")
       return `<div class="mcard pv world" data-id="world"><img class="mc-map" src="${worldPreview()}" alt="" draggable="false"><span class="mc-k">大陆</span><div class="mc-info"><b class="mc-t">梦境大陆</b><span class="mc-foot">探索 ${worldExplored()}%</span></div></div>`;
@@ -767,7 +765,8 @@ function renderModes(s) {
     s.map=s.tab==="adv"?id:playMode().map;
   };
   s._modeGo = (id) => {
-    if(groupOf(id)!=="adv" && !available(m,id))return toast(condition(id));
+    // Previewing a mode is independent of its launch gate.
+    if(groupOf(id)!=="adv" && !available(m,id))toast(condition(id));
     if (groupOf(id) !== grp[0]) return setMode(id), renderModes(s), updatePlay(s);
     go(ids.indexOf(id));
   };
@@ -826,13 +825,7 @@ function renderModes(s) {
     const tab = e.target.closest(".lm-tab");
     if (!tab || tab.dataset.g === grp[0]) return;
     sfx("card");
-    if(tab.dataset.g!=="adv" && !available(m,tab.dataset.g)){
-      toast(condition(tab.dataset.g));
-      if(tab.dataset.g!=="world")return;
-    }
-    setMode(tab.dataset.g==="adv"?playMode().map:tab.dataset.g);
-    renderModes(s);
-    updatePlay(s);
+    s._modeGo(tab.dataset.g==="adv"?playMode().map:tab.dataset.g);
   };
   mark(cur);
   requestAnimationFrame(() => go(cur, false));
