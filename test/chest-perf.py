@@ -48,7 +48,7 @@ with sync_playwright() as pw:
         ev("""async()=>{
           const S=await import('./js/save.js'),L=await import('./js/lobby.js'),C=await import('./js/campaign.js');
           const m=S.load();Object.assign(m,{tutorialSeen:true,name:'星海漫游',sound:false,music:false});
-          Object.assign(m.story,{high:20,warehouse:true,firstEgg:{kind:'base',source:'主线'}});
+          Object.assign(m.story,{high:20,warehouse:true,firstEgg:{kind:'base',source:'主线'}});S.checkUnlocks();m.seenUnlock=[...new Set([...m.seenUnlock,...m.chars])];
           localStorage.setItem("ai-girls-dungeon-world-v1",JSON.stringify({v:1,bossDay:{0:"2026-12-01",4:"2026-12-01",3:"2026-12-01"}}));
           window.setHours=(h,loot={})=>{
             const now=Date.now();m.story.chest=null;C.tickChest(m,now-h*3600000);

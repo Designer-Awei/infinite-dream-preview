@@ -132,10 +132,10 @@ export const START_CHARS = ["deepseek", "gpt"];
 // unlock conditions (checked against meta stats)
 export const UNLOCKS = {
   qwen: { text: "用 20 积攒点兑换", exchange: true, need: 20 },
-  grok: { text: "累计击败 120 个敌人", stat: "kills", need: 120 },
-  doubao: { text: "累计抽卡 10 次", stat: "pulls", need: 10 },
-  claude: { text: "累计触发 40 次元素反应", stat: "reactions", need: 40 },
-  glm: { text: "击败首领【幻觉之眼】", stat: "eyeKills", need: 1, map: "grass" },
+  grok: { text: "营地工坊兑换：草芯60、霜晶40", worldCost: [60, 40, 0, 0, 0, 0, 0] },
+  doubao: { text: "每日梦境累计打卡7天", daily: true, need: 7 },
+  claude: { text: "首次通关主线第20关", stage: true, need: 20 },
+  glm: { text: "首次通关主线第5关", stage: true, need: 5 },
 };
 
 // ---------------------------------------------------------------- enemies

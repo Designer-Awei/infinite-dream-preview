@@ -159,13 +159,25 @@ export function makeKit(cid) {
   return { guard:guardPercent(m), petUid:m.pets.equipped, tal, eq, level: characterProgress(cid).level, collection: collectionBonuses(m.curios), cards: [...m.cards], core: (m.cores || {})[cid] ? 1 : 0, pet: equippedPet(m), title: (m.titles && m.titles.eq) || null };
 }
 
+/** Permanent unlock progress is capped at seven distinct daily check-ins.
+ * Existing checked days and the recorded streak are valid migration evidence. */
+export function dailyCheckinProgress(m = load()) {
+  const d = m.daily || {}, count = Object.values(d.days || {}).filter(day => day?.checked === true).length;
+  return Math.min(7, Math.max(0, Math.floor(Number(d.totalCheckins) || 0), Math.floor(Number(d.streak) || 0), count));
+}
+export function heroUnlockAmount(u, m = load()) {
+  if (u.stage) return m.story.high || 0;
+  if (u.daily) return dailyCheckinProgress(m);
+  if (u.exchange) return m.stash || 0;
+  return u.stat ? m.stats[u.stat] || 0 : 0;
+}
 /** Check unlock conditions; returns newly unlocked char ids. */
 export function checkUnlocks() {
   const m = load(), out = [];
   for (const id of CHAR_ORDER) {
     if (m.chars.includes(id)) continue;
     const u = UNLOCKS[id];
-    if (u?.stat && (m.stats[u.stat] || 0) >= u.need) {
+    if (u && (u.stat || u.stage || u.daily) && heroUnlockAmount(u,m) >= u.need) {
       m.chars.push(id);
       out.push(id);
     }
@@ -176,8 +188,8 @@ export function checkUnlocks() {
 export function unlockProgress(id) {
   const u = UNLOCKS[id];
   if (!u || load().chars.includes(id)) return 1;
-  if (u.exchange) return Math.min(1, (load().stash || 0) / u.need);
-  return Math.min(1, (load().stats[u.stat] || 0) / u.need);
+  if (u.worldCost) return 0; // Material exchange is explicit, never an automatic grant.
+  return Math.min(1, heroUnlockAmount(u) / u.need);
 }
 
 export function redeemCharacter(id) {

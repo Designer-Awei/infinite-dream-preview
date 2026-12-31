@@ -12,7 +12,7 @@ server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url=os.getenv("PREVIEW_URL",f"http://127.0.0.1:{server.server_port}/")
 ids=["deepseek","gpt","grok","claude","doubao","glm","qwen"]
-cases={"grok":("解锁：击败敌人 65/120","去冒险 ▶"),"claude":("解锁：元素反应 7/40","去冒险 ▶"),"doubao":("解锁：累计抽卡 1/10","去扭蛋 ▶"),"glm":("解锁：击败幻觉之眼","去草原 ▶"),"qwen":("解锁：积攒点 3/20","去兑换 ▶")}
+cases={"grok":("解锁：草芯0/60·霜晶0/40","大陆 ▶"),"claude":("解锁：主线通关 0/20","去冒险 ▶"),"doubao":("解锁：每日打卡 0/7","去每日 ▶"),"glm":("解锁：主线通关 0/5","去冒险 ▶"),"qwen":("解锁：积攒点 3/20","去兑换 ▶")}
 sizes=[(568,320),(640,360),(667,375),(720,360),(740,333),(804,360),(844,390),(896,414),(932,430),(1024,768),(1280,720),(1920,1080)]
 with sync_playwright() as w:
     browser=w.chromium.launch(channel="chrome")

@@ -7,7 +7,7 @@ import { START_CHARS, CHARS, CHAR_ORDER, ELEM, UNLOCKS, GACHA, RARITY, REACTIONS
 import { redeemCharacter, STASH_ITEM, redeemExchangeCard } from "./save.js";
 import { characterProgress } from "./save.js";
 import { claimable } from "./minequests.js";
-import { PLAYER_NAME_MAX, load, save, pull, checkUnlocks, ssrDone, gachaDone, loadoutOf, setLoadout, mineState } from "./save.js";
+import { PLAYER_NAME_MAX, load, save, pull, checkUnlocks, heroUnlockAmount, ssrDone, gachaDone, loadoutOf, setLoadout, mineState } from "./save.js";
 import { sfx, setSound, setMusic, playMusic } from "./audio.js";
 import { el } from "./util.js";
 import { iconURL, skillIcon } from "./icons.js";
@@ -26,7 +26,7 @@ import { showMsg, btn, toast, clear, showNet, showHelp, showUnlock, uiRoot } fro
 import { open as available, condition, current, stage, used } from "./campaign.js";
 import { mountChest, launchStage, showScene, showBuild } from "./storyui.js";
 import { app, playMode, mapUnlocked } from "./main.js";
-import { worldPreview, worldExplored } from "./world.js";
+import { worldPreview, worldExplored, loadWorldSave, MATS } from "./world.js";
 import { showPets } from "./petui.js";
 import { drawEgg } from "./petwh.js";
 import { petPortrait } from "./petdata.js";
@@ -107,6 +107,7 @@ export function showLobby() {
   playMusic("lobby");
   const root = uiRoot();
   const m = load();
+  checkUnlocks();
   if (!m.chars.includes(m.sel)) m.sel = m.chars[0];
   const s = el("div", "screen lobby lb" + (entered ? " quick" : ""));
   entered = true;
@@ -144,9 +145,7 @@ export function showLobby() {
     te.classList.toggle("winged", !!te.querySelector(".hex"));
   };
   te.onclick = () => (sfx("click"), showTitles("adv", drawTtl));
-  const freshTitles = m.story.pending || m.story.cinema ? [] : checkTitles();
   drawTtl();
-  if (freshTitles.length && !m.story.cinema && !m.story.pending) setTimeout(() => s.isConnected && announceTitles(freshTitles, drawTtl), 700);
   q(".name-pill", s).onclick = () => (sfx("click"), showRename(s));
   q(".set-btn", s).onclick = () => (sfx("click"), showSettings());
   // the partner entry (宠物仓库): the carried pet (with its 异色), else the most grown one; an egg when there are only eggs
@@ -285,20 +284,22 @@ export function showLobby() {
       const u = UNLOCKS[id];
       pinned = !!u && !m.chars.includes(id);
       if (!pinned) return show(seq[k]);
-      const amount = u.exchange ? m.stash : m.stats[u.stat];
-      const label = u.exchange ? "积攒点" : ({
-        kills:"击败敌人", reactions:"元素反应", pulls:"累计抽卡", eyeKills:"击败幻觉之眼"
-      })[u.stat] || u.text;
-      const action = u.exchange ? "去兑换" : u.stat === "pulls" ? "去扭蛋" : u.map ? "去草原" : "去冒险";
-      const progress = u.map ? "" : ` ${Math.min(amount || 0, u.need)}/${u.need}`;
+      const amount = heroUnlockAmount(u,m);
+      const mats = u.worldCost ? loadWorldSave().mats : null;
+      const label = u.worldCost ? u.worldCost.map((n,i) => n ? MATS[i].name[0]+'<i class="unlock-mat-suffix">'+MATS[i].name.slice(1)+'</i>'+Math.min(mats[i]||0,n)+"/"+n : "").filter(Boolean).join("·") :
+        u.exchange ? "积攒点" : u.stage ? "主线通关" : u.daily ? "每日打卡" : u.text;
+      const action = u.exchange ? "去兑换" : u.worldCost ? '<i class="unlock-world-go">去</i>大陆' : u.daily ? "去每日" : "去冒险";
+      const progress = u.worldCost ? "" : ` ${Math.min(amount,u.need)}/${u.need}`;
       show({
         cls:"unlock-note", title: "解锁：" + u.text,
         html: `<div class="g-tx"><b>解锁：${label}${progress}</b></div><small class="g-go">${action} ▶</small>`,
         click: () => {
           sfx("click");
           if (u.exchange) return showStash();
-          if (u.stat === "pulls") return showGacha();
-          s._modeGo(u.map || "grass");
+          if (u.worldCost && !available(m,"world")) return toast(condition("world"));
+          if (u.daily && !available(m,"daily")) return toast(condition("daily"));
+          const target = u.worldCost ? "world" : u.daily ? "daily" : MAP_ORDER[Math.floor((Math.min(current(m),u.need)-1)/10)];
+          s._modeGo(target);
           // Switch back to a playable character to let the user start immediately.
           s._selectCard(CHAR_ORDER.indexOf(m.sel));
         }
@@ -333,25 +334,47 @@ export function showLobby() {
   setTimeout(() => s.isConnected && heroSummon(s, s.classList.contains("quick")), s.classList.contains("quick") ? 0 : 300);
   // tap the hero: one of three drawn reaction clips, picked at random but never the same twice in a row
   q(".lb-hero", s).onclick = () => heroReact(s);
-  const fresh = m.chars.filter((c) => !START_CHARS.includes(c) && !m.seenUnlock.includes(c));
   if(saved?.victory)return app.resumeRun(saved);
-  if(m.story.cinema || m.story.pending || m.story.mineInvite || m.story.compensation.length){
-    setTimeout(()=>{
-      if(!s.isConnected)return;
-      if(m.story.cinema)return import("./cinema.js").then(C=>C.playCinema(app,showLobby));
-      if(m.story.mineInvite){
-        m.story.mineInvite=false;save();
-        const md=showMsg("梦境矿场已开放","铲子已交付。用铲子下潜，安全带回矿石升级装备，积攒星砂强化大招。","稍后前往");
-        q(".row",md).append(btn("进入矿场","blue",()=>import("./mineui.js").then(M=>M.showMineHub())));
-      }else if(m.story.compensation.length){
-        const md=showMsg("旧版试炼核账","","知道了",()=>{m.story.compensation=[];save();});
-        const details=q(".muted",md);details.classList.add("migration-list");
-        details.innerText=m.story.compensation.map(row=>row.join(" · ")).join("\n");
-      }else {m.story.pending=false;save();showBuild();}
-    },350);
-  } else if (fresh.length) setTimeout(() => {
-    if (s.isConnected && !m.seenUnlock.includes(fresh[0])) showUnlock(fresh[0]);
-  }, 900);
+  // Automatic lobby rewards share one queue. Wait for the current modal (including
+  // the title wardrobe opened by 去佩戴) to close before displaying the next.
+  // Seen state remains in the save, so leaving/reloading cannot lose undisplayed rewards.
+  let ready = false, cinemaLoading = false;
+  const observer = new MutationObserver(nextNotice);
+  function nextNotice() {
+    if (!s.isConnected) { observer.disconnect(); return; }
+    if (!ready || cinemaLoading || root.querySelector(".modal")) return;
+    if (m.story.cinema) {
+      cinemaLoading = true;
+      import("./cinema.js").then(C => {
+        if (s.isConnected) C.playCinema(app, showLobby);
+      }).catch(console.error).finally(() => { cinemaLoading = false; });
+      return;
+    }
+    if (m.story.mineInvite) {
+      m.story.mineInvite = false; save();
+      const md = showMsg("梦境矿场已开放", "铲子已交付。用铲子下潜，安全带回矿石升级装备，积攒星砂强化大招。", "稍后前往");
+      q(".row", md).append(btn("进入矿场", "blue", () => import("./mineui.js").then(M => M.showMineHub())));
+      return;
+    }
+    if (m.story.compensation.length) {
+      const md = showMsg("旧版试炼核账", "", "知道了", () => { m.story.compensation = []; save(); });
+      const details = q(".muted", md); details.classList.add("migration-list");
+      details.innerText = m.story.compensation.map(row => row.join(" · ")).join("\n");
+      return;
+    }
+    if (m.story.pending) {
+      m.story.pending = false; save(); showBuild(); return;
+    }
+    if (checkTitles().length) drawTtl();
+    const ts = titleState();
+    const title = TITLE_ORDER.find(id => ts.own[id] && !ts.seen.includes(id));
+    if (title) { announceTitles([title], drawTtl); return; }
+    const hero = m.chars.find(id => CHARS[id] && !START_CHARS.includes(id) && !m.seenUnlock.includes(id));
+    if (hero) { showUnlock(hero); return; }
+    observer.disconnect();
+  }
+  observer.observe(root, { childList: true });
+  setTimeout(() => { ready = true; nextNotice(); }, 350);
 }
 
 // ------------------------------------------------------------------ lobby hero: summon entrance + tap reactions
@@ -382,7 +405,7 @@ function heroAnim(s, id) {
     const frame = (now) => {
       if (h.__anim !== st || !cv.isConnected) return;
       // The warehouse is opaque and full-screen; do not animate the hero underneath it.
-      if (document.hidden || document.querySelector(".wh-modal")) { requestAnimationFrame(frame); return; }
+      if (document.hidden || document.querySelector(".wh-modal, .lobby-help")) { requestAnimationFrame(frame); return; }
       if (st.clip === "idle" && now >= st.next && !document.hidden && !h.dataset.busy) heroReact(s, false);
       const fan = id === "qwen" && st.clip === "wave";
       const fps = fan ? 11 : LB_FPS[st.clip];

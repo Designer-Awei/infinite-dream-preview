@@ -137,6 +137,7 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
 .panel { background: linear-gradient(180deg, #4a3a9a, #2a1e66); border: 4px solid var(--ink); border-radius: 18px; padding: 14px 18px; box-shadow: 0 8px 0 var(--ink), inset 0 3px 0 rgba(255,255,255,.25); max-width: 94vw; max-height: 92vh; overflow: auto; }
 .panel h2 { margin: 0 0 8px; font-weight: normal; font-size: 24px; text-align: center; }
 .row { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.tutorial-actions > .btn { width: 100%; }
 .cards { display: flex; gap: 14px; justify-content: center; }
 .card { width: 25vw; max-width: 190px; min-height: 46vh; max-height: 260px; border: 4px solid var(--ink); border-radius: 14px; padding: 10px; cursor: pointer; position: relative; display: flex; flex-direction: column; gap: 6px;
   background: linear-gradient(180deg, #fff 0 40%, #e8e4f4 100%); color: var(--ink); box-shadow: 0 6px 0 var(--ink); animation: cardIn .45s cubic-bezier(.2,1.5,.4,1) backwards; transition: transform .1s; }
@@ -1854,7 +1855,9 @@ body.mining .hud .keys.gone { opacity: 0; pointer-events: none; }
 @keyframes dimIn { from { background-color: rgba(8,4,20,0); } }
 /* Talent entry: paint the completed panel and dim backdrop together, without
    repainting the full-screen tint or scaling the panel over the animated lobby. */
-.kit-modal, .kit-modal .kit-panel { animation: none; }
+.kit-modal, .kit-modal .kit-panel, .lobby-help { animation: none; }
+/* Hold the animated lobby steady under its guide, without fading a full-screen tint. */
+.lb:has(~ .lobby-help) * { animation-play-state: paused !important; }
 /* character detail: everything on one screen (no scrolling) on phones in landscape */
 @media (max-height: 420px) {
   .cd-panel { gap: 4px; padding: 8px 12px; }
@@ -3132,6 +3135,9 @@ body.touchmode .pet-ride-btn small { display:none; }
 .lb-goal.slim.unlock-note .g-tx b { overflow: visible; text-overflow: clip; }
 @media (max-width: 680px) { .lb-goal.slim.unlock-note { padding-inline: 4px; gap: 2px; } }
 .lb-goal.slim.unlock-note .g-go { color: #ffe36a; white-space: nowrap; }
+.unlock-note .unlock-mat-suffix, .unlock-note .unlock-world-go { font-style: normal; }
+@media (max-width: 1100px) { .unlock-note .unlock-world-go { display:none; } }
+@media (max-width: 680px) { .unlock-note .unlock-mat-suffix { display:none; } }
 .stash-p .st-it[data-w="char_qwen"] { background: linear-gradient(95deg,#4e51a6,#352260); }
 .stash-p .st-hero { width: 26px; height: 32px; object-fit: cover; object-position: center; border-radius: 5px; flex: none; }
 

@@ -2,7 +2,7 @@
 // blessing, all derived from the local date. Finishing a daily run (win or lose) checks the day in: the 7-day
 // calendar pays the streak day's reward once a day, a clear adds a bonus; a missed day starts the streak over.
 import { CHAR_ORDER, playableHero, CHARS, MAPS, MAP_ORDER } from "./data.js";
-import { load, save } from "./save.js";
+import { load, save, dailyCheckinProgress } from "./save.js";
 import { petState, grantEggs } from "./petsave.js";
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -57,6 +57,7 @@ export function dailyState() {
   const d = (m.daily = m.daily && typeof m.daily === "object" ? m.daily : {});
   d.days = d.days && typeof d.days === "object" ? d.days : {};
   d.streak = Math.max(0, d.streak | 0);
+  d.totalCheckins = dailyCheckinProgress(m);
   return d;
 }
 /** the streak as of today: a gap since the last check-in breaks it (shown as 0 until today's run) */
@@ -91,6 +92,7 @@ export function finishDaily(key, win, rooms) {
   day.best = Math.max(day.best, rooms | 0);
   // only today's dream checks in (a run started yesterday and finished after midnight just records)
   if (key === today && (!d.last || d.last < today) && !day.checked) {
+    d.totalCheckins = Math.min(7, d.totalCheckins + 1);
     d.streak = d.last === prevKey(today) ? d.streak + 1 : 1;
     d.last = today; day.checked=true;
     const rw = DAILY_REWARDS[(d.streak - 1) % 7];

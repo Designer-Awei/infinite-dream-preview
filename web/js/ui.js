@@ -135,7 +135,8 @@ export function showGuide(title, SECS, app, cls = "") {
 }
 export const helpH = H;
 export function showHelp() {
-  const md = el("div", "modal help-md");
+  if (root.querySelector(".lobby-help")) return;
+  const md = el("div", "modal help-md lobby-help");
   const reacts = Object.entries(REACTIONS).map(([k, r]) => `<span class="chip">${k === "bubble" ? "泡+任意" : k.split("+").map((x) => ELEM[x].name).join("+")} → ${r.name}</span>`).join(" ");
   const cur = (cls, name, text) => `<div class="hp-cur"><span class="chip ${cls}">${name}</span><span>${text}</span></div>`;
   const SECS = [
@@ -207,7 +208,7 @@ export function showHelp() {
       ${H("升级经验")}六次升级需要 611 / 795 / 1033 / 1343 / 1746 / 2272 经验，累计 7800；闯关与矿场获得经验，暂停和长时间无操作不计。
       ${H("扭蛋机")}通关获得晶石，扭蛋机抽取永久天赋与稀有技能卡。SSR 不会重复，全部集齐后再抽到 SSR 会变成积攒点。
       ${H("天赋")}N/R/SR 天赋自动生效；SSR 天赋要在角色介绍卡右上角的「天赋」页装配，每个角色一页、2 个槽位，PVE 和 PVP 都生效。
-      ${H("角色")}左右滑动选角，停在中间的角色会显示在大厅。选中未解锁角色后，点击右侧提示可前往对应地图、扭蛋机或积攒兑换。九千问需 20 积攒点永久兑换。`],
+      ${H("角色")}左右滑动选角，停在中间的角色会显示在大厅。选中未解锁角色后，点击右侧提示可前往对应玩法。吉拉姆首次通关第5关、克劳德第20关；奶糖包累计打卡7天；格洛克在大陆营地工坊用60草芯和40霜晶兑换；九千问需20积攒点永久兑换。`],
   ];
   md.innerHTML = `<div class="panel help-p"><h2 class="outline">玩法说明</h2><div class="hp-body"><div class="hp-nav"></div><div class="hp-main"></div></div></div>`;
   const nav = $(".hp-nav", md), main = $(".hp-main", md);
@@ -531,7 +532,7 @@ export function showCards(game, me, ids, onPick) {
     let art;
     if (c.fuse) {
       const fe = ELEM[CHARS[c.fuse].elem];
-      art = `<div class="c-art fuse" style="--ac:${fe.color}"><img class="c-por" src="assets/portrait_${c.fuse}.png" alt=""><img class="c-badge" src="${iconURL(c.kind === "atk" ? c.fuse + "_atk" : skillIcon(c.fuse, "skill"), 3)}" alt=""></div>`;
+      art = `<div class="c-art fuse" style="--ac:${fe.color}"><img class="c-por" src="assets/hero_${c.fuse}.png" alt=""><img class="c-badge" src="${iconURL(c.kind === "atk" ? c.fuse + "_atk" : skillIcon(c.fuse, "skill"), 3)}" alt=""></div>`;
     } else if (c.r === "UR") {
       // 觉醒卡: the two ingredients fused
       const [a, b] = Object.keys(c.need);
@@ -636,8 +637,8 @@ export function showTutorial(go) {
     <div class="kit o1" style="text-align:left;flex:1;max-height:none">
      <div style="color:#ffe36a">生存要点</div>
      🛡 护盾受击后几秒自动回满，❤ 生命不会<br>🌿 躲进草丛可以隐身<br>✦ 不同元素先后命中同一敌人 = 元素反应<br>📦 清场后开箱选卡，构筑你的混搭流派
-    </div></div><div class="row" style="margin-top:12px"></div></div>`;
-  $(".row:last-child", md).appendChild(btn("出发！", "big", () => (md.remove(), go())));
+    </div></div><div class="row tutorial-actions" style="margin-top:12px"></div></div>`;
+  $(".tutorial-actions", md).appendChild(btn("出发！", "big", () => (md.remove(), go())));
   root.appendChild(md);
 }
 export function resultHero(cid, win = true) {

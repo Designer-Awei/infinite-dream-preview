@@ -427,7 +427,6 @@ export const app = {
     if (rs.boss) m.stats.bossKills++;
     m.stats.eyeKills=(m.stats.eyeKills||0)+(g.killedTypes.boss_eye||0);
     save();
-    const unl = checkUnlocks();
     // 梦境矿场 shovels: a boss always drops one; a decent run sometimes gives a copper one
     const drops = rs.paidRooms && !win ? [] : rs.shovels?.length ? [...rs.shovels] : [rs.shovel || rollShovel(rs)].filter(Boolean);
     const stock=open(m,"mine") ? mineState().shovels : story.shovels;
@@ -455,6 +454,8 @@ export const app = {
     if(first && o.stage===10)story.arenaSeed=g.seed+g.roomIdx*1013;
     if (first)extras.push(...advance(m,o.stage,this.me.cards,mineState(),eligibleRegions()));
     if (o.daily && !abandon) extras.push(...finishDaily(o.daily, win, rs.rooms));
+    // Mainline/daily milestones must be committed before evaluating hero unlocks.
+    const unl = checkUnlocks();
     if (rs.twinBosses) extras.push(["双首领", `${rs.twinBosses} 次 · 首领奖励翻倍`]);
     if(plv) {
       if(win && o.trial)extras.push(...trialReward(m,o.map,plv));

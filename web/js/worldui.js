@@ -9,7 +9,7 @@ const regionList = (items,render) => regionOrder.map(i=>render(items[i],i));
 import { el } from "./util.js";
 import { btn, toast, uiRoot, bgClose, showGuide } from "./ui.js";
 import { sfx } from "./audio.js";
-import { ENEMIES } from "./data.js";
+import { ENEMIES, CHARS } from "./data.js";
 import { teach, recommended, refreshTargets, baseMap, fogMap, FOG, dayKey, bossRespawnIn, explored, worldTeleport, placeFlag, inCombat, BIOMES, MATS, matSrc, WORKSHOP, workshopBuy, quest, claimQuest, questText, worldTrade, LOOT_NAME, worldSaveNow } from "./world.js";
 import { drawEgg } from "./petwh.js";
 import { worldAtlas } from "./worldatlas.js";
@@ -413,6 +413,7 @@ export function showWorldMap(game, me, app) {
 
 // ---------------------------------------------------------------- 营地工坊: the four materials into lasting rewards
 const GIVE = {
+  char_grok: [CHARS.grok.name, CHARS.grok.title + " · 永久解锁", "hero"],
   pool: ["宠物经验池 +200", "进宠物仓库的经验池", null],
   ur: ["淬灵露 ×1", "宠物养成道具", "ur"],
   stars: ["星砂 ×10", "梦境矿场升级用", null],
@@ -436,7 +437,7 @@ export function showWorkshop(game, me, app) {
   const cost = (o) => regionList(o.cost,(c, k) => (c ? `<span class="ws-c${ws.mats[k] < c ? " short" : ""}"><img class="mat-ic" src="${matSrc(k)}" alt="">${c}</span>` : "")).join("");
   const ico = (o) => {
     const k = GIVE[o.id][2];
-    return k?.startsWith("egg:") ? `<canvas class="st-egg" data-k="${k.slice(4)}"></canvas>` : k === "title" ? `<span class="st-ttl">${titleHTML(o.once)}</span>` : k ? `<i class="st-ico ${k}"></i>` : `<i class="ws-ico ${o.id}"></i>`;
+    return o.hero ? `<img class="st-hero" src="assets/head_${o.hero}.png" alt="">` : k?.startsWith("egg:") ? `<canvas class="st-egg" data-k="${k.slice(4)}"></canvas>` : k === "title" ? `<span class="st-ttl">${titleHTML(o.once)}</span>` : k ? `<i class="st-ico ${k}"></i>` : `<i class="ws-ico ${o.id}"></i>`;
   };
   md.innerHTML = `<div class="panel stash-p wshop-p"><div class="ws-head"><h2 class="outline">营地工坊</h2><div class="ws-mats o1"></div><button class="btn gray small x-btn">关闭</button></div>
     <div class="st-sub o1">在大陆上采集、开宝箱、打精英与区域首领得到材料 · 兑换的奖励直接进存档</div>
@@ -445,13 +446,13 @@ export function showWorkshop(game, me, app) {
   const close = () => (md.remove(), (app.paused = false));
   md.querySelector(".x-btn").onclick = () => (sfx("click"), close());
   md.onclick = (e) => e.target === md && close();
-  const owned = (o) => o.once && !!load().titles?.own?.[o.once];
+  const owned = (o) => o.hero ? load().chars.includes(o.hero) : o.once && !!load().titles?.own?.[o.once];
   const sync = () => {
     md.querySelector(".ws-mats").innerHTML = chips();
     md.querySelectorAll(".ws-it").forEach((it) => {
       const o = WORKSHOP.find((q) => q.id === it.dataset.id), b = it.querySelector("button");
       it.querySelector(".ws-cost").innerHTML = cost(o);
-      b.disabled = owned(o) || o.cost.some((c, k) => ws.mats[k] < c);
+      b.disabled = owned(o) || o.cost.some((c, k) => c > 0 && (ws.mats[k] || 0) < c);
       b.querySelector("span").textContent = owned(o) ? "已拥有" : "兑换";
     });
   };

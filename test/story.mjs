@@ -15,11 +15,10 @@ const eq=assert.deepEqual;
 let m=start();
 eq(C.open(m,"mine"),false);eq(C.open(m,"daily"),false);
 eq(C.open(reload(),"world"),false);
-m=load();m.stats.kills=119;eq(checkUnlocks(),[]);m.stats.kills++;eq(checkUnlocks(),["grok"]);
-m.stats.bossKills=12;eq(checkUnlocks(),[]);
-m.stats.eyeKills=1;eq(checkUnlocks(),["glm"]);
+m=load();Object.assign(m.stats,{kills:1000,reactions:1000,pulls:1000,bossKills:12,eyeKills:1});eq(checkUnlocks(),[]);
 for(let n=1;n<=70;n++){
   win(n);eq(m.story.high,n);
+  eq(checkUnlocks(),n===5?["glm"]:n===20?["claude"]:[]);
   eq(C.open(m,"mine"),n>=3);eq(C.open(m,"breed"),n>=7);
   eq(C.open(m,"daily"),n>=6);eq(C.open(m,"world"),n>=10);
   eq(C.stage(n).map,MAP_ORDER[Math.floor((n-1)/10)]);

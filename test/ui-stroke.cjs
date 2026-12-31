@@ -14,7 +14,7 @@ const cpu=Number(process.env.CPU_RATE||16);
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:cpu});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{
-   localStorage.setItem('ai-girls-dungeon-v1',JSON.stringify({name:'视觉验收',music:false,sound:false,tutorialSeen:true,pactBest:{},tokens:32649,story:{v:1,legacy:false,high:20,history:{},keep:[],pool:[],shovels:{},notices:[],tips:{pull:true},paid:{},credit:[],warehouse:true,firstEgg:{kind:'base',source:'主线'},compensation:[],chest:{at:Date.now(),stored:1740000,rare:10400000,gems:9*360000000,stars:0,loot:{},rolls:0}}}))
+   localStorage.setItem('ai-girls-dungeon-v1',JSON.stringify({name:'视觉验收',chars:['deepseek','gpt','glm','claude'],seenUnlock:['glm','claude'],music:false,sound:false,tutorialSeen:true,pactBest:{},tokens:32649,story:{v:1,legacy:false,high:20,history:{},keep:[],pool:[],shovels:{},notices:[],tips:{pull:true},paid:{},credit:[],warehouse:true,firstEgg:{kind:'base',source:'主线'},compensation:[],chest:{at:Date.now(),stored:1740000,rare:10400000,gems:9*360000000,stars:0,loot:{},rolls:0}}}))
   });
   const tap=s=>p.locator(s).first().tap({timeout:20000});
   const check=async sel=>{const r=await p.locator(sel).evaluateAll(es=>es.filter(e=>e.getClientRects().length).map(e=>{const s=getComputedStyle(e);return [s.textShadow,parseFloat(s.webkitTextStrokeWidth),s.paintOrder]}));assert(r.length);for(const a of r){assert.equal(a[0],'none');assert(a[1]>0&&a[2].includes('stroke'))}};

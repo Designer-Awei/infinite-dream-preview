@@ -10,11 +10,11 @@ import { T, VIEW_W, VIEW_H } from "./data.js";
 import { input } from "./input.js";
 const talkHint = () => (input.touch ? "按攻击键交谈" : "按 J 交谈");
 import { THEMES, WALL, WATER, BUSH, CRATE, BARREL, F, CRATE_HP } from "./map.js";
-import { load, save, mineState, grantCharacterXP } from "./save.js";
+import { load, save, settleOnce, mineState, grantCharacterXP } from "./save.js";
 import { grantEggs, petState, addPool } from "./petsave.js";
 import { tickChest } from "./campaign.js";
 import { recordCodex, recordCurios, rollCurio } from "./codex.js";
-import { ENEMIES, MAPS } from "./data.js";
+import { ENEMIES, MAPS, CHARS, UNLOCKS } from "./data.js";
 import { grantTitle, TITLES } from "./titles.js";
 import { canDispatchMaterial, layoutHome, homeState, homeTick, homeSave, updatePasture, pastureSprites, pastureActors, BUILD } from "./home.js";
 import { questsFor, questBump, questText, eventsUpdate, eventSprites, tradeBuy, dirName } from "./worldevents.js";
@@ -815,14 +815,16 @@ export function explored(fog, mask = getWorld().fogLand) {
   for (let i = 0; i < fog.length; i++) if (mask[i]) (all++, (n += fog[i]));
   return all ? Math.min(100, Math.floor((n / all) * 100)) : 0;
 }
-export function worldSaveNow(g) {
+export function worldSaveNow(g, strict = false) {
   const ws = g.ws, p = g.players.find((q) => q.local) || g.players[0];
   if (!ws) return;
   const d = { v: 1, hunts:ws.hunts, chestPaid:ws.chestPaid, opened: [...ws.opened], fog: fogString(ws.fog), x: p && !p.downed && !ws.ride ? Math.round(p.x) : null, y: p && !p.downed && !ws.ride ? Math.round(p.y) : null, chests: ws.opened.size, visits: ws.visits, gates: [...ws.gates], bossDay: ws.bossDay, flag: ws.flag, mats: ws.mats, nodeDay: ws.nodeDay, miles: ws.miles,
     cracked: [...new Set([...ws.cracked, ...(g.map.brokenWalls || []).filter((i) => g.map.cracked.has(i))])], quests: ws.quests };
   try {
-    localStorage.setItem(KEY, JSON.stringify(d));
-  } catch (e) {}
+    const raw = JSON.stringify(d);
+    localStorage.setItem(KEY, raw);
+    if (strict && localStorage.getItem(KEY) !== raw) throw Error("大陆存档回读不一致");
+  } catch (e) { if (strict) throw e; }
 }
 /** how much of the world the save has uncovered (lobby card) */
 export const worldExplored = () => explored(fogBytes(loadWorldSave().fog));
@@ -955,6 +957,7 @@ const MAT_IMG = MATS.map((_, k) => (typeof Image === "undefined" ? null : Object
 export const LOOT_NAME = { gems: "晶石", egg_base: "宠物蛋", egg_ur: "UR 宠物蛋", egg_hur: "HUR 宠物蛋", ur: "淬灵露", hur: "流彩晶", stars: "星砂", pool: "宠物经验池", xp: "角色经验", mat0: "草芯", mat1: "霜晶", mat2: "熔核", mat3: "梦砂", mat4: "遗晶", mat5: "影菇", mat6: "云羽" };
 // 营地工坊: materials into lasting rewards. cost: [草芯, 霜晶, 熔核, 梦砂]; once: a title, bought a single time
 export const WORKSHOP = [
+  { id: "char_grok", hero: "grok", cost: UNLOCKS.grok.worldCost },
   { id: "pool", give: ["pool", 200], cost: [32, 0, 0, 0] },
   { id: "ur", give: ["ur", 1], cost: [24, 16, 0, 0] },
   { id: "stars", give: ["stars", 10], cost: [0, 0, 25, 0] },
@@ -971,8 +974,27 @@ export const WORKSHOP = [
 ];
 export function workshopBuy(g, offer) {
   const ws = g.ws;
-  if (offer.once && titleOwned(offer.once)) return "已兑换";
-  if (offer.cost.some((c, k) => ws.mats[k] < c)) return "材料不足";
+  if (offer.once && titleOwned(offer.once) || offer.hero && load().chars.includes(offer.hero)) return "已兑换";
+  if (offer.cost.some((c, k) => c > 0 && (ws.mats[k] || 0) < c)) return "材料不足";
+  if (offer.hero) {
+    // One-time character purchase: write the world materials and main ownership
+    // together in one synchronous operation, restoring on normal storage errors.
+    const before = ws.mats.slice(), raw = localStorage.getItem(KEY);
+    try {
+      settleOnce(() => {
+        offer.cost.forEach((c,k) => { if(c) ws.mats[k] -= c; });
+        load().chars.push(offer.hero);
+        worldSaveNow(g,true);
+      });
+    } catch (e) {
+      ws.mats.splice(0, ws.mats.length, ...before);
+      try { if(raw === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY,raw); }
+      catch (err) { return "存档写入失败，请返回大厅检查存储空间"; }
+      return "兑换未保存，请释放存储空间后重试";
+    }
+    award(g,"角色「"+CHARS[offer.hero].name+"」",1);
+    return null;
+  }
   offer.cost.forEach((c, k) => (ws.mats[k] -= c));
   if (offer.once) grantTitle(offer.once), award(g, `称号「${TITLES[offer.once].name}」`, 1);
   else grant(g, ...offer.give);
