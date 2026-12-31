@@ -99,12 +99,20 @@ export function skinnedCell(skinId, img, sx, sy, w, h, species = null) {
   const g = c.getContext("2d", { willReadFrequently: true });
   g.drawImage(img, sx, sy, w, h, 0, 0, w, h);
   const skin = PET_SKINS[skinId];
+  // RGB recolour/brightening never changes alpha. Reuse the already-read
+  // ImageData for edge extraction instead of another synchronous readback.
+  let data=g.getImageData(0,0,w,h);
   if (skin?.rules?.length) {
     if (!memos.has(skinId)) memos.set(skinId, new Map());
-    g.putImageData(recolorData(g.getImageData(0, 0, w, h), skin.rules, memos.get(skinId)), 0, 0);
+    data=recolorData(data,skin.rules,memos.get(skinId));
+    g.putImageData(data,0,0);
   }
-  if (dragonFlow) g.putImageData(dragonFlowLight(g.getImageData(0,0,w,h)),0,0);
-  c.edges = topEdges(g.getImageData(0, 0, w, h));
+  if (dragonFlow) {
+    // Keep the old post-recolour round trip if both effects ever coexist.
+    if(skin?.rules?.length)data=g.getImageData(0,0,w,h);
+    data=dragonFlowLight(data);g.putImageData(data,0,0);
+  }
+  c.edges=topEdges(data);
   cells.set(key, c);
   return c;
 }
@@ -159,9 +167,12 @@ function mountCell(skinId, img, mask, sx, sy, w, h, species = null) {
   pg.drawImage(c, 0, 0);
   // The mounted base remains untouched (including rider); brighten ONLY
   // masked pet pixels in the optional rainbow overlay.
-  if (dragonFlow) pg.putImageData(dragonFlowLight(pg.getImageData(0,0,w,h)),0,0);
+  // Read the post-source-in alpha, not the earlier mask. RGB lift leaves
+  // this alpha unchanged, so the very same data yields identical aura edges.
+  let petData=pg.getImageData(0,0,w,h);
+  if (dragonFlow) {petData=dragonFlowLight(petData);pg.putImageData(petData,0,0);}
   c.pet = pm;
-  c.edges = topEdges(pg.getImageData(0, 0, w, h));
+  c.edges = topEdges(petData);
   // A memory-pressure context loss can invalidate an otherwise cached frame.
   // The next draw must recrop rather than reuse a restored/empty canvas.
   const invalidate = () => { if (mcells.get(key) === c) mcells.delete(key); };

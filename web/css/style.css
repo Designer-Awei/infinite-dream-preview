@@ -3519,3 +3519,120 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
   transform: translateY(2px);
   box-shadow: inset 0 2px 0 rgba(255,255,255,.6), inset 0 -4px 0 rgba(0,0,0,.15);
 }
+
+/* Short landscape: preserve controls and information rather than clipping the fixed-width desktop composition. */
+@media (max-width:680px) and (orientation:landscape) {
+  .mine-hub .mh-buff .mb-g { grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 6px }
+  .mine-hub .mh-buff .mb-i { font-size:11px;gap:2px }
+  .mine-hub .mh-buff .mb-i img { width:13px;height:13px }
+  .mine-hub .mh-go { flex:none;margin-bottom:4px;padding:7px !important }
+  .mine-hub .mh-tabs .mh-tab { white-space:nowrap;padding-inline:6px;flex:1;min-width:0;font-size:12px }
+  /* A two-row toolbar keeps every currency chip and the timed free-shovel control visible. */
+  .mine-hub .topbar { flex-wrap:wrap;gap:3px 6px }
+  .mine-hub .mh-tl { flex:0 0 100%;width:auto;gap:8px }
+  .mine-hub .mh-tl .mh-freecu { flex:none;margin-left:auto }
+  .mine-hub .mh-freecu .fc-v { font-size:19px;line-height:28px }
+  .mine-hub .mh-freecu.ready .fc-v { font-size:22px }
+  .mine-hub .mh-freecu img { width:28px !important;height:28px !important }
+  .mine-hub .topbar>.spacer { display:none }
+  .mine-hub .topbar>.pill { flex:1;justify-content:center;font-size:12px;gap:4px;padding:2px 5px;min-width:0;white-space:nowrap }
+  .mine-hub .mh-l,.mine-hub .mh-r { top:calc(max(8px,env(safe-area-inset-top)) + 70px);gap:6px }
+  .mine-hub .mh-l .mshv { padding:3px 4px }
+  .mine-hub .mh-l .mshv img { width:26px;height:26px }
+  .mine-hub .mh-buff { padding:4px 6px }
+  .ttl-p { padding:8px 10px 10px }
+  .ttl-head { gap:5px }
+  .ttl-head h2 { font-size:20px;white-space:nowrap;flex:none }
+  .ttl-head .ttl-n { font-size:10px;white-space:nowrap;flex:none }
+  .ttl-tabs { margin-left:0;gap:3px;flex:1;min-width:0 }
+  .ttl-tab { min-width:0;white-space:nowrap;font-size:12px;padding:4px 6px;flex:1 }
+  .ttl-head .ttl-x { flex:none;margin-left:0 }
+  .ttl-head .ttl-x .btn { white-space:nowrap;font-size:12px;padding:4px 8px 6px }
+  .ttl-body { gap:6px }
+  .ttl-cur { flex:.78 }
+  .ttl-list { flex:1.72 }
+  .ttl-cur .tc-cap { left:4px;right:4px;padding-inline:3px;font-size:10px;line-height:1.3 }
+  .ttl-row { height:56px;gap:5px;padding-inline:5px }
+  .ttl-row .tr-plate { width:96px }
+  .ttl-row .tr-b { width:54px;min-width:54px;font-size:12px }
+  .ttl-row .tr-t b { white-space:normal;font-size:11px;line-height:1.15;overflow-wrap:anywhere;overflow:visible }
+  .ttl-row .tr-t small { white-space:normal;font-size:9px;line-height:1.15;overflow-wrap:anywhere;overflow:visible }
+  .ttl-row:not(.got) { height:58px }
+  .ttl-row .tr-bar { height:25px;min-height:25px }
+  .hm-build .ws-cost { width:clamp(88px,24vw,150px);flex-wrap:wrap;gap:3px }
+  .hm-build .ws-cost .ws-mat { padding:1px 3px }
+}
+@media (max-width:580px) and (orientation:landscape) {
+  .wmap-modal .wmap-p { gap:7px;padding:8px }
+  .wmap-p .wm-left { align-items:center;flex:1;min-width:0 }
+  .wmap-p .wm-cv { width:100%;height:auto;max-height:78vh;max-width:100%;aspect-ratio:1 }
+  .wmap-p .wm-side { flex:0 0 232px;width:auto;min-width:0 }
+  .wmap-p .wm-b { grid-template-columns:minmax(72px,1fr) 42px 32px 46px;column-gap:3px }
+  .wmap-p .wm-mats { grid-template-columns:repeat(7,minmax(0,1fr));gap:2px }
+  .wmap-p .wm-mats span { font-size:8px;min-width:0 }
+  .wmap-p .wm-stats span { font-size:9px }
+  .wmap-p .wm-stats b { font-size:10px }
+  .wshop-p .ws-head { gap:4px;flex-wrap:wrap }
+  .wshop-p .ws-head h2 { order:0;font-size:18px }
+  .wshop-p .ws-head .x-btn { order:1;margin-left:auto }
+  .wshop-p .ws-mats { order:2;flex:0 0 100%;gap:3px;overflow:visible }
+  .wshop-p .ws-mats .ws-mat { flex:1;min-width:0;padding:1px 2px;gap:2px;font-size:10px;justify-content:center }
+  .wshop-p .ws-mats .ws-mat .mat-ic { width:14px;height:14px }
+  .dl-stage { width:30%;min-height:0 }
+  .dl-cal { grid-template-columns:repeat(7,minmax(0,1fr));gap:2px }
+  .dl-day { padding-inline:0;min-width:0 }
+  .dl-day .dl-r { white-space:normal;text-align:center;line-height:1.1;font-size:9px;overflow-wrap:anywhere }
+  .dl-side { gap:4px }
+  .dl-rule { padding:2px 4px;column-gap:4px }
+  .dl-rule .dl-tag { padding:1px 4px }
+  .dl-rule b { font-size:12px }
+  .dl-rule small { font-size:9px;line-height:1.15 }
+  .dl-cal-h { gap:4px;font-size:10px }
+  .dl-cal-h b { font-size:11px;white-space:nowrap }
+  .dl-head { gap:5px }
+  .dl-head h2 { font-size:20px;white-space:nowrap }
+  .dl-head .dl-date { font-size:10px }
+}
+@media (max-height:340px) and (orientation:landscape) {
+  .daily-p { padding-block:6px }
+  .dl-head .dl-logo { width:26px;height:26px }
+  .dl-head { margin-bottom:4px }
+  .dl-rule { padding-block:2px }
+  .dl-stage { min-height:0 }
+  .dl-day .dl-ic { height:18px }
+  .dl-day .dl-ic img { width:18px;height:18px }
+  .dl-acts .btn { font-size:14px;padding:5px 12px 7px }
+  .dice-mode.event-panel { padding-block:6px }
+  .dice-mode .ev-dice { margin-bottom:5px;padding-block:3px }
+  .dice-mode .dice-stage { height:82px }
+  .dice-mode .dice-stage canvas { width:66px;height:66px;margin-bottom:5px }
+  .dice-mode .dice-res { font-size:19px;line-height:22px;min-height:22px }
+  .dice-mode .dice-bet { margin-top:3px }
+  .dice-mode .ev-opts { gap:6px }
+  .dice-mode .ev-opts .btn { flex:1;min-width:0;font-size:14px;padding:5px 8px 7px }
+}
+@media (max-width:580px) and (orientation:landscape) {
+  /* Keep the map square: world coordinates map directly to the canvas. */
+  .wmap-p .wm-left { flex:none;width:min(calc(94vw - 265px),78vh);justify-content:center }
+  .wmap-p .wm-cv { width:100%;height:min(calc(94vw - 265px),78vh) }
+}
+@media (max-width:520px) and (orientation:landscape) {
+  /* On the 3:2 stress viewport, upgrade descriptions may wrap rather
+     than hiding the actual gain; the upgrade list stays independently scrollable. */
+  .mine-hub .mh-ups:not(.fill) .mup .mu-t span { white-space:normal;overflow:visible;line-height:1.15;font-size:10px }
+  .mine-hub .mh-ups:not(.fill) .mu-b { width:100px }
+  .ttl-cur { flex:.78 }
+  .ttl-list { flex:1.72 }
+  .ttl-cur .tc-cap { left:4px;right:4px;padding-inline:3px;font-size:9.5px;line-height:1.3 }
+  .ttl-row .tr-plate { width:84px }
+  .lb .li-nrow { gap:2px }
+  .lb .li-nrow .li-name { font-size:12px;flex:0 1 auto }
+  .lb .li-level { font-size:9px }
+  .lb .li-nrow .li-kit { padding-inline:2px;gap:1px }
+  .lb .li-nrow .li-kit .ks { width:12px;height:12px }
+  .lb .li-nrow .li-kit .ks img { width:10px;height:10px }
+  .lb .li-nrow .li-kit span { font-size:9px }
+  .lb .li-chips { gap:2px }
+  .lb .li-chips .chip { font-size:9px;padding-inline:3px }
+  .lb .li-chips .li-more { padding-inline:4px;font-size:10px }
+}

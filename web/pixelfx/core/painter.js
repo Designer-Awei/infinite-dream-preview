@@ -5,6 +5,9 @@
 import { clamp } from "./math.js";
 // glow falloff (1 - sqrt(d²))² sampled on d² in [0, 1)
 const FALL = new Float32Array(1024).map((_, i) => (1 - Math.sqrt(i / 1023)) ** 2);
+// Radial glow calls are synchronous. Keep one bounded reusable column table;
+// Float64 preserves the precise multiplication/falloff bin of the old loop.
+let glowDx2=new Float64Array(0);
 import { hex } from "./color.js";
 import { rasterText, textWidth, FONTS } from "./font.js";
 
@@ -336,12 +339,36 @@ export class Painter {
     if (y1 - oy > D[3]) D[3] = y1 - oy;
     this.frame.lit = true;
     const L = this.L, cr = c & 255, cg = (c >>> 8) & 255, cb = (c >>> 16) & 255, ir = 1 / r;
+    // Large disks repeat the same X distance for every row. Small lights
+    // retain the original arithmetic, avoiding setup overhead.
+    const width=x1-x0+1, disk=r>=12&&width>=16;
+    let limit=1;
+    if(disk){
+      // The table is monotone. Exclude rows and columns that cannot produce
+      // even the original >.004 light contribution; keep a conservative
+      // tolerance then use the original exact d/kk tests on visited pixels.
+      let a=0,b=1023;
+      while(a<b){const m=Math.ceil((a+b)/2);if(FALL[m]*k>.004)a=m;else b=m-1;}
+      limit=Math.min(1,(a+1)/1023+1e-12);
+      if(glowDx2.length<width)glowDx2=new Float64Array(width);
+      for(let sx=x0;sx<=x1;sx++){
+        const dx=(sx+.5-cx)*ir;glowDx2[sx-x0]=dx*dx;
+      }
+    }
     for (let sy = y0; sy <= y1; sy++) {
       const dy = (sy + 0.5 - cy) * ir, dy2 = dy * dy;
-      if (dy2 >= 1) continue;
+      if (dy2 >= limit) continue;
       const row = (sy - oy) * W - ox;
-      for (let sx = x0; sx <= x1; sx++) {
-        const dx = (sx + 0.5 - cx) * ir, d = dx * dx + dy2;
+      let lo=x0,hi=x1;
+      if(disk){
+        // Conservative integer extent: retain the exact original d>=1 test,
+        // including the extra edge pixels, so floating rounding is unchanged.
+        const span=r*Math.sqrt(limit-dy2);
+        lo=Math.max(x0,Math.floor(cx-span-.5)-1);
+        hi=Math.min(x1,Math.ceil(cx+span-.5)+1);
+      }
+      for (let sx = lo; sx <= hi; sx++) {
+        const dx = disk?0:(sx + 0.5 - cx) * ir, d = (disk?glowDx2[sx-x0]:dx*dx) + dy2;
         if (d >= 1) continue;
         const kk = FALL[(d * 1023) | 0] * k;
         if (kk <= 0.004) continue;

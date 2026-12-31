@@ -25,7 +25,7 @@ export function showDaily(onStart, mapPreview) {
   md.innerHTML = `<div class="panel daily-p">
     <div class="dl-head"><img class="dl-logo" src="assets/ui/daily.png" alt=""><h2 class="outline">每日梦境</h2><span class="dl-date o1">${mo} 月 ${da} 日 · 所有人同一场梦</span></div>
     <div class="dl-body">
-      <div class="dl-stage"><img class="dl-map" alt=""><img class="dl-hero" src="assets/portrait_${dd.cid}.png" alt=""><div class="dl-cap o1"><b>${c.short}</b><span>${MAPS[dd.map].name}</span></div></div>
+      <div class="dl-stage"><img class="dl-map" alt=""><img class="dl-hero" src="assets/hero_${dd.cid}.png" alt=""><div class="dl-cap o1"><b>${c.short}</b><span>${MAPS[dd.map].name}</span></div></div>
       <div class="dl-side">
         <div class="dl-rules">
           <div class="dl-rule"><span class="dl-tag red o1">变化</span><b class="o1">${dd.changes.speed?"普通怪移速":"敌弹速度"} +5%${dd.changes.coins?" · 金币 −10%":""}</b><small>当天重试沿用同一组变化</small></div>

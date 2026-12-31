@@ -35,7 +35,11 @@ const canvas = document.getElementById("view");
 const uiRoot = document.getElementById("ui");
 let fx = null, renderer = null;
 // A paused solo scene is painted once, then held until resume or canvas resize.
-let frozenPaint = null;
+let frozenPaint = null, frozenDivePaint = null;
+// Behind every non-game screen the main canvas is one solid colour. Keep
+// that backing image until a battle/dive or a backing-store resize replaces it.
+let lobbyPainted = false;
+canvas.addEventListener("contextrestored", () => { lobbyPainted = false; frozenPaint = null; frozenDivePaint = null; });
 // 192px heroes draw into 96 world px; 256px mounts occupy >=115.2 world px.
 // A 2.25x world canvas preserves both native sheets without changing their on-screen size.
 const WORLD_RS = 2.25;
@@ -56,6 +60,8 @@ function resize() {
   const bw = Math.round(vw * RS), bh = Math.round(VIEW_H * RS);
   if (vw !== VIEW_W || !fx || canvas.width !== bw || canvas.height !== bh) {
     frozenPaint = null;
+    frozenDivePaint = null;
+    lobbyPainted = false;
     setViewW(vw);
     canvas.width = bw;
     canvas.height = bh;
@@ -228,7 +234,14 @@ export const app = {
   /** start a run (solo, host or client). cfg: {mode, pvp, seed, players:[{id,cid,name}], myId} */
   begin(cfg) {
     restoreBossQuality();
-    if (cfg.opt?.world) enterWorldQuality(); else leaveWorldQuality();
+    if (cfg.opt?.world) enterWorldQuality();
+    else {
+      leaveWorldQuality();
+      // Keep native hero pixels; a fully evolved mount needs the same
+      // backing density as the continent. Choose before the entrance.
+      const target = !cfg.pvp && cfg.players.some(p => p.kit?.pet?.stage === 3) ? WORLD_RS : 2;
+      if (!this.fixedQ && RS !== target) { setRS(target); resize(); }
+    }
     consume("mount");
     UI.closeCards();
     const g = new Game({ mode: cfg.mode, pvp: cfg.pvp, seed: cfg.seed, fx, opt: cfg.opt || {} });
@@ -577,6 +590,7 @@ export const app = {
   startDive({ shovel }) {
     if(!open(load(),"mine"))return UI.toast(condition("mine"));
     restoreBossQuality(); leaveWorldQuality();
+    if (!this.fixedQ && RS !== 2) { setRS(2); resize(); }
     const m = load(), ms = mineState();
     if (!ms.shovels[shovel]) return;
     ms.shovels[shovel]--;
@@ -679,6 +693,7 @@ export const app = {
     }
     restoreBossQuality();
     leaveWorldQuality();
+    if (!this.fixedQ && RS !== 2) { setRS(2); resize(); }
     this.petTrial = null;
     this.game = null;
     this.me = null;
@@ -832,15 +847,20 @@ function frame(now) {
   const wallDt = Math.min(.25, Math.max(0, (now - last) / 1000));
   let dt = Math.min(0.05, wallDt);
   last = now;
-  if (app.dive) { frozenPaint = null; return diveFrame(dt, wallDt); }
+  if (app.dive) { lobbyPainted = false; frozenPaint = null; return diveFrame(dt, wallDt); }
+  frozenDivePaint = null;
   const g = app.game;
   if (!g) {
     frozenPaint = null;
-    renderer.g.setTransform(RS, 0, 0, RS, 0, 0);
-    renderer.g.fillStyle = "#120c1e";
-    renderer.g.fillRect(0, 0, VIEW_W, VIEW_H);
+    if (!lobbyPainted) {
+      renderer.g.setTransform(RS, 0, 0, RS, 0, 0);
+      renderer.g.fillStyle = "#120c1e";
+      renderer.g.fillRect(0, 0, VIEW_W, VIEW_H);
+      lobbyPainted = true;
+    }
     return;
   }
+  lobbyPainted = false;
   const me = app.me;
   if(app.worldWarmup)return worldWarmFrame(app.worldWarmup,now,dt);
   if (consume("pause")) app.pauseMd ? null : app.pause();
@@ -892,13 +912,9 @@ function frame(now) {
       if (fightingBoss) bossQuality = { scale: RS, lite: false, stable: 0 };
       fx.setLite(true); app.slowT = 0;
     }
-  } else if (RS > 1 && app.slowT > (severe ? 0.8 : 3)) {
-    if (fightingBoss) bossQuality = { scale: RS, lite: !!fx.lite, stable: 0 };
-    setRS(1);
-    resize();
-    app.slowT = 0;
-  } else if (RS <= 1 && !fx.lite && app.slowT > (severe ? 1.2 : 2)) {
-    if (fightingBoss && !bossQuality) bossQuality = { scale: RS, lite: false, stable: 0 };
+  } else if (!fx.lite && app.slowT > 3) {
+    // Ordinary rooms also retain native actor pixels under pressure.
+    // Reduce effects rather than reducing the entire scene to 96px heroes.
     fx.setLite(true);
     app.slowT = 0;
   }
@@ -954,6 +970,16 @@ function diveFrame(dt, wallDt = dt) {
       if (app.dive === d) d.takeRelic(id);
     });
   }
+  if (app.paused) {
+    if (!frozenDivePaint || frozenDivePaint.dive !== d || frozenDivePaint.renderer !== renderer) {
+      d.shake = 0;
+      d.draw(renderer.g, RS);
+      MUI.updateMineHud(d);
+      frozenDivePaint = { dive: d, renderer };
+    }
+    return;
+  }
+  frozenDivePaint = null;
   if (!app.paused) {
     trackExperienceTime(d.progressSession, wallDt, Math.abs(input.mx) > .1 || Math.abs(input.my) > .1 || input.atk || bomb || beacon, !document.hidden && !d.ended && !d.choice && !d.shop);
     d.update(dt, { mx: input.mx, my: input.my, atk: input.atk, bomb, beacon });

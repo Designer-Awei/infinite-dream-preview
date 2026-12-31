@@ -127,6 +127,22 @@ export function applyTitle(p, id, pve) {
   if (f.shield) (p.maxShield += f.shield), (p.shield += f.shield);
 }
 
+// Text metrics are in logical canvas pixels and independent of canvas DPR.
+// Do not cache fallback metrics during font loading; clear after any font-set
+// transition so the pixel font cannot inherit stale fallback widths.
+const plateWidths = new Map();
+let fontStamp = 0;
+const plateFonts = typeof document === "undefined" ? null : document.fonts;
+const resetPlateWidths = () => { plateWidths.clear(); fontStamp++; };
+for (const event of ["loading", "loadingdone", "loadingerror"]) plateFonts?.addEventListener?.(event, resetPlateWidths);
+export const titleFontStamp = () => fontStamp;
+function plateWidth(g, name) {
+  const cached = plateWidths.get(name);
+  if (cached !== undefined && plateFonts?.status === "loaded") return cached;
+  const w = Math.ceil(g.measureText(name).width) + 10;
+  if (plateFonts?.status === "loaded") plateWidths.set(name, w);
+  return w;
+}
 /** draw the plate on the game canvas, centred at (x, y): the same rarity template as the HTML one */
 export function halo(g,x,y,t) {
   g.save();
@@ -144,7 +160,7 @@ export function drawTitlePlate(g, id, x, y, t) {
   const R = TITLE_RARITY[T.r];
   g.save();
   g.font = "10px Cubic, 'PingFang SC', sans-serif";
-  const w = Math.ceil(g.measureText(T.name).width) + 10, h = 13, x0 = Math.round(x - w / 2), y0 = Math.round(y - h / 2);
+  const w = plateWidth(g, T.name), h = 13, x0 = Math.round(x - w / 2), y0 = Math.round(y - h / 2);
   let col = T.col || R.col;
   // (the top tier used to cycle colours here; it is a fixed red now)
   if (T.r === "l" || T.r === "x") {

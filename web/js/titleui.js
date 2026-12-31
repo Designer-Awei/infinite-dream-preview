@@ -5,7 +5,7 @@ import { idleSeq } from "./hero-idle.js";
 import { el } from "./util.js";
 import { uiRoot, btn } from "./ui.js";
 import { sfx } from "./audio.js";
-import { halo, TITLES, TITLE_ORDER, TITLE_RARITY, TITLE_TABS, titleState, equipTitle, checkTitles, titleHTML, drawTitlePlate } from "./titles.js";
+import { halo, TITLES, TITLE_ORDER, TITLE_RARITY, TITLE_TABS, titleState, equipTitle, checkTitles, titleHTML, drawTitlePlate, titleFontStamp } from "./titles.js";
 import { A, lobbySheet } from "./assets.js";
 import { load } from "./save.js";
 
@@ -100,34 +100,58 @@ function preview(cv, getId) {
   const cap = cv.parentElement.querySelector(".tc-cap"), g = cv.getContext("2d"), m = load(), set = A.girls[m.sel], t0 = performance.now();
   if (!set) return;
   const art = titlePortrait(m.sel), figH = (set.foot - (set.top || 0)) / (set.k || 1);
+  let geometry, background, lastPaint;
+  const reset = () => { geometry = background = lastPaint = null; };
+  cv.addEventListener("contextrestored", reset);
   const draw = (now) => {
     if (!cv.isConnected) return;
+    requestAnimationFrame(draw);
+    if (document.hidden) return;
     const t = Math.max(0, now - t0) / 1000;
     const dpr = devicePixelRatio || 1, cw = Math.max(1, Math.round(cv.clientWidth * dpr)), chh = Math.max(1, Math.round(cv.clientHeight * dpr));
-    if (cv.width !== cw || cv.height !== chh) (cv.width = cw), (cv.height = chh);
     const capPx = (cap.offsetHeight + 12) * dpr, need = figH + 26;
-    // Preserve the original half-panel figure size without quantizing it to a
-    // low-resolution battle sprite's integer magnification.
-    const S = Math.max(.001, Math.min(chh * .5 / figH, cw * .80 / figH, Math.max(1, chh - capPx) / need));
-    const LW = cw / S, LH = chh / S, capH = capPx / S;
-    g.setTransform(S, 0, 0, S, 0, 0);
-    g.imageSmoothingEnabled = false;
-    for (let y = 0; y < LH; y += 16) for (let x = -((LW / 2) % 32); x < LW; x += 16) {
-      g.fillStyle = Math.round(x / 16 + y / 16) % 2 ? "#7cc44c" : "#86cc54";
-      g.fillRect(x, y, 16, 16);
+    if (!geometry || geometry.cw !== cw || geometry.chh !== chh || geometry.capPx !== capPx) {
+      if (cv.width !== cw || cv.height !== chh) (cv.width = cw), (cv.height = chh);
+      // Cache the exact old board raster at full display-density resolution.
+      // Its pattern and actor floor use the same original geometry.
+      const S = Math.max(.001, Math.min(chh * .5 / figH, cw * .80 / figH, Math.max(1, chh - capPx) / need));
+      const LW = cw / S, LH = chh / S, capH = capPx / S;
+      const px = LW / 2, py = Math.max(need, (LH - capH - need) / 2 + need);
+      geometry = { cw, chh, capPx, S, px, py };
+      background = document.createElement("canvas");
+      background.width = cw; background.height = chh;
+      const bg = background.getContext("2d");
+      bg.setTransform(S, 0, 0, S, 0, 0);
+      bg.imageSmoothingEnabled = false;
+      for (let y = 0; y < LH; y += 16) for (let x = -((LW / 2) % 32); x < LW; x += 16) {
+        bg.fillStyle = Math.round(x / 16 + y / 16) % 2 ? "#7cc44c" : "#86cc54";
+        bg.fillRect(x, y, 16, 16);
+      }
+      lastPaint = null;
     }
-    const px = LW / 2, py = Math.max(need, (LH - capH - need) / 2 + need);
+    const { S, px, py } = geometry, id = getId(), title = TITLES[id];
+    // Ordinary/rare plates do not animate in the in-game canvas painter.
+    // Dynamic shine, eternal gradient and halo still render each display frame.
+    const dynamic = !!title && (title.r === "x" || TITLE_RARITY[title.r].fx.includes("shine"));
+    const image = art.sheet || art.poster, frame = art.sheet ? art.seq[Math.floor(t * 6) % art.seq.length] : -1, font = titleFontStamp();
+    if (!dynamic && lastPaint && lastPaint.id === id && lastPaint.image === image && lastPaint.frame === frame && lastPaint.font === font &&
+        document.fonts?.status === "loaded") return;
+    lastPaint = { id, image, frame, font };
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(background, 0, 0);
+    g.setTransform(S, 0, 0, S, 0, 0);
     g.fillStyle = "rgba(10,30,10,0.35)";
     g.beginPath();
     g.ellipse(px, py, 14, 5, 0, 0, Math.PI * 2);
     g.fill();
-    if(getId()==="eternal")halo(g,px,py,t);
+    if(id==="eternal")halo(g,px,py,t);
     // Draw source art at device pixel density: preserve true source detail and
     // pixel-art edges even at large DPR, with a stable floor/foot anchor.
     g.setTransform(1, 0, 0, 1, 0, 0);
     const figPx = figH * S, floor = py * S;
     if (art.sheet) {
-      const frame = art.seq[Math.floor(t * 6) % art.seq.length], scale = figPx / (art.foot - art.top), size = Math.max(1, Math.round(TITLE_CELL * scale));
+      const scale = figPx / (art.foot - art.top), size = Math.max(1, Math.round(TITLE_CELL * scale));
       g.drawImage(art.sheet, frame * TITLE_CELL, 0, TITLE_CELL, TITLE_CELL,
         Math.round((cw - size) / 2), Math.round(floor - art.foot * size / TITLE_CELL), size, size);
     } else if (art.poster) {
@@ -142,9 +166,7 @@ function preview(cv, getId) {
     g.fillRect(bx, y, bw, 4);
     g.fillStyle = "#c8dcff";
     g.fillRect(bx, y + 4, bw, 1);
-    const id = getId();
     if (id) drawTitlePlate(g, id, px, y - 10, t);
-    requestAnimationFrame(draw);
   };
   requestAnimationFrame(draw);
 }

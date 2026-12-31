@@ -12,8 +12,23 @@ const live=new Set(),bounds=new Map();let frame=0;
 export function petPreview(host,id,stage,clip='idle',tight=false,wide=false,alignTop=false,stable=false,real=false){
   const [cw,ch]=Array.isArray(wide)?wide:wide?[512,192]:[256,256];
   const c=document.createElement('canvas');c.width=cw;c.height=ch;c.setAttribute('aria-label',`${id} ${stage} ${clip}`);
-  const v={c,id,stage,clip,tight,wide:!!wide,alignTop,stable,real,start:performance.now(),last:null};
-  host.replaceChildren(c);live.add(v);c.__pv=v;if(!frame)frame=requestAnimationFrame(draw);return c;
+  const v={c,id,stage,clip,tight,wide:!!wide,alignTop,stable,real,W:cw,H:ch,density:1,targetDensity:1,start:performance.now(),last:null};
+  host.replaceChildren(c);
+  // Keep the original logical framing/anchor. Only the large portrait surfaces
+  // may need more backing pixels to avoid shrinking a native cell and then
+  // enlarging its raster at device DPR. Ordinary small thumbnails are unchanged.
+  if(Array.isArray(wide)&&typeof ResizeObserver==="function"){
+    const resize=()=>{
+      const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+      const cover=getComputedStyle(c).objectFit==="cover";
+      const fit=(cover?Math.max:Math.min)(w/cw,h/ch);
+      const targetDensity=Math.min(2,Math.max(1,fit*Math.min(3,devicePixelRatio||1)));
+      if(targetDensity===v.targetDensity)return;
+      v.targetDensity=targetDensity;v.last=null;v.drawn=0;
+    };
+    v.resize=new ResizeObserver(resize);v.resize.observe(c);resize();
+  }
+  live.add(v);c.__pv=v;if(!frame)frame=requestAnimationFrame(draw);return c;
 }
 /** switch an existing preview's pet / stage / clip in place (no new canvas, restarts the clip) */
 export function setPetPreview(c,{id,stage,clip,skin}={}){
@@ -26,7 +41,7 @@ function draw(now){
   frame=0;
   const warehouse=document.querySelector(".wh-modal"), reveal=warehouse?.querySelector(".wh-hatch"), detail=document.querySelector(".pet-info-md");
   for(const v of live){
-    if(!v.c.isConnected){live.delete(v);continue;}
+    if(!v.c.isConnected){v.resize?.disconnect();live.delete(v);continue;}
     // Lobby/portrait animations are fully covered while the actual skill
     // stage is open. Don't recolour or rasterize an invisible 256px actor.
     if(document.hidden||!A.pets||(detail&&(!detail.contains(v.c)||v.c.closest(".pp-view.demo")))||(warehouse&&!warehouse.contains(v.c))||(reveal&&!reveal.contains(v.c)))continue;
@@ -38,25 +53,34 @@ function draw(now){
     const i=Math.floor(clipAge*(clip==='move'?8:6)*(actor.native_resolution?count/8:1))%count,stamp=clip+':'+i,hasEffects=v.clip==='cast'&&v.wide;
     const skin=v.skin&&PET_SKINS[v.skin];
     if(hasEffects||skin?.aura?now-(v.drawn||0)<33:stamp===v.last)continue;v.last=stamp;v.drawn=now;
-    const ctx=v.c.getContext('2d'),[x,y]=list[i],W=v.c.width,H=v.c.height;ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=false;
+    const [x,y]=list[i],W=v.W,H=v.H;
     const mouth=actor.mouth_frames?.[clip+'_e']?.[i]||actor.cast_mouth||actor.mouth,elapsed=age%1.333;
     const unit=actor.native_resolution?1/actor.render_scale:1;
     const f={kind:v.id==='dragon'?'fire':v.id==='fox'?'zap':'snow',x:v.id==='dragon'?mouth[0]:v.id==='fox'?91:actor.anchor[0],y:v.id==='dragon'?mouth[1]:v.id==='fox'?85:actor.anchor[1]-11*unit,r:(30+v.stage*4)*unit,length:51*unit,width:(11+v.stage*2)*unit,visibleLength:51*unit,a:0,t:elapsed,delay:.24,life:1.333-elapsed,max:1.333};
     const box=boxOf(key,v.stable?'stable':v.clip,hasEffects?f:null,v.stable?['idle_e','move_e','cast_e'].flatMap(k=>meta.clips[key][k]||[]):v.clip==='lobby'?[...meta.clips[key].idle_e,...meta.clips[key].cast_e]:list);
-    const [bx,by,w,h]=box;ctx.save();
+    const [bx,by,w,h]=box;
+    let k,tx,ty,rest=null;
     if(v.real){
       // the visible part of a cover-fitted canvas, in canvas pixels
       const r=v.c.clientWidth&&v.c.clientHeight?Math.max(v.c.clientWidth/W,v.c.clientHeight/H):1,Wv=v.c.clientWidth?v.c.clientWidth/r:W,Hv=v.c.clientHeight?v.c.clientHeight/r:H;
       // framed on the 终极's resting pose (first idle frame): raised wings, a swishing tail or a cast may run past the edge
       const k3key=`${v.id}-3`,a3=meta.actors[k3key],[,b3y,b3w,b3h]=boxOf(k3key,'rest',null,meta.clips[k3key].idle_e.slice(0,1),a3.page);
-      const k3=Math.min(Hv*0.74/b3h,Wv*0.9/b3w),k=k3*actor.render_scale/a3.render_scale,an=actor.anchor||[cw/2,ch-8];
+      const k3=Math.min(Hv*0.74/b3h,Wv*0.9/b3w),an=actor.anchor||[cw/2,ch-8];
+      k=k3*actor.render_scale/a3.render_scale;
       const ground=(H-b3h*k3)/2+H*0.04+((a3.anchor||an)[1]-b3y)*k3;
       // real==='center': each stage's resting pose centred up and down instead of standing on the 终极's ground line
-      const rest=v.real==='center'&&boxOf(key,'rest',null,meta.clips[key].idle_e.slice(0,1),actor.page);
-      ctx.translate(W/2-(bx+w/2)*k,rest?H/2-(rest[1]+rest[3]/2)*k:ground-an[1]*k);ctx.scale(k,k);
+      rest=v.real==='center'&&boxOf(key,'rest',null,meta.clips[key].idle_e.slice(0,1),actor.page);
+      tx=W/2-(bx+w/2)*k;ty=rest?H/2-(rest[1]+rest[3]/2)*k:ground-an[1]*k;
+    }else{k=Math.min(W/(w+12),H/(h+12));tx=(W-w*k)/2-bx*k;ty=(v.alignTop?0:(H-h*k)/2)-by*k;}
+    // Stop at native source density. A 256-cell already drawn to >=256
+    // backing pixels gains no actor detail from more rasterization.
+    const density=Math.min(2,Math.max(1,Math.ceil(Math.min(v.targetDensity,1/k)*4)/4));
+    if(density!==v.density){v.density=density;v.c.width=Math.round(W*density);v.c.height=Math.round(H*density);}
+    const ctx=v.c.getContext('2d');
+    ctx.setTransform(v.c.width/W,0,0,v.c.height/H,0,0);ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=false;
+    ctx.save();ctx.translate(tx,ty);ctx.scale(k,k);
       // centred stages carry their own ground shadow, under this stage's feet and as wide as its resting pose
       if(rest){const sx=rest[0]+rest[2]/2,sy=rest[1]+rest[3]-2,rx=rest[2]*0.42,ry=rx*0.16;ctx.save();ctx.translate(sx,sy);ctx.scale(1,ry/rx);const g=ctx.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,'rgba(10,4,24,.5)');g.addColorStop(1,'rgba(10,4,24,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rx,0,Math.PI*2);ctx.fill();ctx.restore();}
-    }else{const k=Math.min(W/(w+12),H/(h+12));ctx.translate((W-w*k)/2-bx*k,(v.alignTop?0:(H-h*k)/2)-by*k);ctx.scale(k,k);}
     if(hasEffects&&v.id==='phoenix')drawPetFields(ctx,{petFields:[f],fx:{lite:true}},now/1000);
     if(skin){const cell=skinnedFrame(v.skin,image,x,y,cw,ch,now/1000,v.id),an=actor.anchor||[cw/2,ch-8];ctx.drawImage(cell,0,0,cw,ch);if(skin.aura){ctx.save();ctx.translate(an[0],an[1]);drawAura(ctx,skin.aura,cell,an,1,now/1000);ctx.restore();}}
     else ctx.drawImage(image,x,y,cw,ch,0,0,cw,ch);

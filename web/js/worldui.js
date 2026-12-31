@@ -324,7 +324,9 @@ export function showWorldMap(game, me, app) {
   // gestures: drag pans, two fingers pinch, the wheel zooms at the pointer, a still short touch is a tap
   const local = (e) => {
     const r = cv.getBoundingClientRect();
-    return [((e.clientX - r.left) / r.width) * Wc, ((e.clientY - r.top) / r.height) * Wc];
+    // Pointer coordinates belong to the canvas content, not its 3px border.
+    const sx = r.width / Math.max(1, cv.offsetWidth), sy = r.height / Math.max(1, cv.offsetHeight);
+    return [((e.clientX - r.left - cv.clientLeft * sx) / Math.max(1, cv.clientWidth * sx)) * Wc, ((e.clientY - r.top - cv.clientTop * sy) / Math.max(1, cv.clientHeight * sy)) * Wc];
   };
   const zoomAt = (X, Y, z) => {
     const [tx, ty] = toTile(X, Y);
@@ -400,10 +402,16 @@ export function showWorldMap(game, me, app) {
   // the map is a square exactly as tall as the side column (its bottom lines up with 插旗 / 传送), at the screen's
   // pixel ratio (icons and text keep their size at any zoom)
   cv.style.height = cv.style.width = "0px"; // (let the side column take its own height first)
-  const side = md.querySelector(".wm-side"), css = Math.round(Math.min(side.getBoundingClientRect().height, window.innerWidth * 0.5));
+  const side = md.querySelector(".wm-side"), left = md.querySelector(".wm-left");
+  let css = Math.round(Math.min(side.getBoundingClientRect().height, window.innerWidth * 0.5));
+  // Short landscape reserves the right-hand information column first. Constrain both
+  // dimensions to the remaining width, rather than relying on a width-only CSS clamp.
+  if (matchMedia("(max-width:580px) and (orientation:landscape)").matches) {
+    css = Math.max(24, Math.floor(Math.min(css, left.getBoundingClientRect().width)));
+  }
   cv.style.height = cv.style.width = css + "px";
   dpr = Math.min(2, window.devicePixelRatio || 1);
-  Wc = cv.width = cv.height = Math.round((css - 6) * dpr) || 512;
+  Wc = cv.width = cv.height = Math.round(cv.clientWidth * dpr) || 512;
   sc = (Wc / 512) * 1.0;
   choose(null);
   draw();

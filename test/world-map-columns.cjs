@@ -15,7 +15,7 @@ const {createServer}=require('node:http');
  const reports=[];
  fs.mkdirSync('.cache/qa',{recursive:true});
  try{
-  for(const [width,height] of [[804,360],[568,320],[932,430]]){
+  for(const [width,height] of [[480,320],[568,320],[804,360],[932,430]]){
    const p=await b.newPage({viewport:{width,height},deviceScaleFactor:3,isMobile:true,hasTouch:true,timezoneId:'Asia/Shanghai'});
    const errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.clock.setFixedTime(day);
@@ -61,6 +61,10 @@ const {createServer}=require('node:http');
    validate(rows);
    assert.deepEqual(new Set(rows.map(r=>r.cells[3].value)),new Set(['已击败 ✓','可挑战','未首通']));
    const box=await p.locator('.wmap-p').boundingBox();assert(box.x>=0&&box.y>=0&&box.x+box.width<=width+1&&box.y+box.height<=height+1,'modal out of viewport');
+   const map=await p.locator('.wm-cv').boundingBox();assert(Math.abs(map.width-map.height)<=1,'map aspect '+JSON.stringify(map));
+   const canvas=await p.locator('.wm-cv').evaluate(n=>({w:n.width,h:n.height}));assert.equal(canvas.w,canvas.h);
+   await p.mouse.move(map.x+map.width*.5,map.y+map.height*.5);await p.mouse.wheel(0,-100);
+   await p.waitForFunction(()=>document.querySelector('.wmap-modal')._view.z>1);
    const side=await p.locator('.wm-side').boundingBox(),footer=await p.locator('.wm-tp').boundingBox();assert(footer.y+footer.height<=side.y+side.height+.5,'footer clipped '+JSON.stringify({side,footer}));
    await p.screenshot({path:'.cache/qa/world-map-columns-'+width+'x'+height+'.png'});
    // Row tap retains region-specific zoom and level hint.

@@ -1275,7 +1275,8 @@ function particles(canvas) {
   };
   fit();
   const tick = () => {
-    if (!alive) return;
+    raf = 0;
+    if (!alive || !canvas.isConnected) return;
     g.clearRect(0, 0, canvas.width, canvas.height);
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
@@ -1301,15 +1302,17 @@ function particles(canvas) {
       } else g.fillRect(-p.s / 2, -p.s / 3, p.s, p.s / 1.5);
       g.restore();
     }
-    raf = requestAnimationFrame(tick);
+    if (parts.length) raf = requestAnimationFrame(tick);
   };
-  tick();
+  // An empty layer starts transparent and need not clear at all until a burst
+  // exists. The final tick clears the last expired particles before sleeping.
   return {
     burst(x, y, n, cols, kind = "confetti", speed = 9) {
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2, v = (0.3 + Math.random()) * speed;
         parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (kind === "confetti" ? 4 : 0), grav: kind === "confetti" ? 0.18 : 0.02, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, s: kind === "confetti" ? 7 + Math.random() * 7 : 10 + Math.random() * 16, c: cols[i % cols.length], t: 0, life: kind === "confetti" ? 2.6 : 0.9, kind });
       }
+      if (alive && parts.length && !raf) raf = requestAnimationFrame(tick);
     },
     stop() {
       alive = false;
@@ -1411,14 +1414,20 @@ function capsulePhysics(dome, machine) {
       g.restore();
     }
   };
+  const screen = dome.closest(".gacha2");
   const frame = (now) => {
     if (!dome.isConnected) return;
+    requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    // The full-screen pull overlay dims the machine behind it. Preserve the
+    // existing backdrop image but stop invisible/unimportant motion after the
+    // fade-in, and never accumulate elapsed time behind the result screen.
+    const cover = screen?.__pullCover;
+    if (document.hidden || (cover?.node.isConnected && now >= cover.at + 250)) return;
     step(dt / 2);
     step(dt / 2);
     draw();
-    requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 }
@@ -1438,6 +1447,7 @@ function pullSequence(screen, res) {
     const ov = el("div", "pull-ov");
     ov.innerHTML = `<canvas class="pv-fx"></canvas><div class="pv-rays"></div><div class="pv-stage"><div class="pv-cap"><i class="beam"></i><i class="top"></i><i class="lin"></i><i class="bot"></i></div><div class="pv-hint outline">点击打开</div></div><div class="pv-cards"></div><div class="pv-foot"></div><button class="btn gray small pv-skip">跳过 ▶▶</button>`;
     uiRoot().appendChild(ov);
+    screen.__pullCover = { node: ov, at: performance.now() };
     const fx = particles(q(".pv-fx", ov));
     const cap = q(".pv-cap", ov), rays = q(".pv-rays", ov);
     // the capsule shows the best rarity of the pull right away (no colour switch later)

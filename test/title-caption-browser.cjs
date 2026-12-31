@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
 const url=process.env.PREVIEW_URL||'http://127.0.0.1:9041/',out=process.env.QA_OUT||'.cache/qa/title-caption',baseline=process.argv.includes('--baseline');
 assert(['localhost','127.0.0.1'].includes(new URL(url).hostname));fs.mkdirSync(out,{recursive:true});
 (async()=>{const b=await chromium.launch({channel:'chrome',args:['--mute-audio']});try{
- for(const [width,height] of [[568,320],[667,375],[804,360],[932,430],[1280,720]]){
+ for(const [width,height] of [[480,320],[568,320],[667,375],[804,360],[932,430],[1280,720]]){
   const c=await b.newContext({viewport:{width,height},deviceScaleFactor:3,isMobile:width<1000,hasTouch:width<1000});
   const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{
