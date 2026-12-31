@@ -34,6 +34,8 @@ import { warmMount, warmWorldPetFrames } from "./pets.js";
 const canvas = document.getElementById("view");
 const uiRoot = document.getElementById("ui");
 let fx = null, renderer = null;
+// A paused solo scene is painted once, then held until resume or canvas resize.
+let frozenPaint = null;
 // 192px heroes draw into 96 world px; 256px mounts occupy >=115.2 world px.
 // A 2.25x world canvas preserves both native sheets without changing their on-screen size.
 const WORLD_RS = 2.25;
@@ -53,6 +55,7 @@ function resize() {
   const vw = Math.max(560, Math.min(820, Math.round((VIEW_H * aspect) / 2) * 2));
   const bw = Math.round(vw * RS), bh = Math.round(VIEW_H * RS);
   if (vw !== VIEW_W || !fx || canvas.width !== bw || canvas.height !== bh) {
+    frozenPaint = null;
     setViewW(vw);
     canvas.width = bw;
     canvas.height = bh;
@@ -818,9 +821,10 @@ function frame(now) {
   const wallDt = Math.min(.25, Math.max(0, (now - last) / 1000));
   let dt = Math.min(0.05, wallDt);
   last = now;
-  if (app.dive) return diveFrame(dt, wallDt);
+  if (app.dive) { frozenPaint = null; return diveFrame(dt, wallDt); }
   const g = app.game;
   if (!g) {
+    frozenPaint = null;
     renderer.g.setTransform(RS, 0, 0, RS, 0, 0);
     renderer.g.fillStyle = "#120c1e";
     renderer.g.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -891,8 +895,22 @@ function frame(now) {
     bossQuality.stable = adaptive && !fightingBoss && app.ft < 20 ? bossQuality.stable + wallDt : 0;
     if (bossQuality.stable >= 5) restoreBossQuality();
   }
-  renderer.follow(g, me, dt);
-  renderer.draw(g, me, frozen ? 0 : dt);
+  // A hit's shake decays in Game.update(), which stops in a modal. Redrawing
+  // it every rAF would sample fresh offsets forever, and follow() would keep panning.
+  // Paint a clean stationary frame once (also after a backing-store resize).
+  // The live network battle is not frozen by opening its local settings menu.
+  const renderFrozen = app.paused || (app.cardOpen && !app.net);
+  if (renderFrozen) {
+    if (!frozenPaint || frozenPaint.game !== g || frozenPaint.map !== g.map || frozenPaint.renderer !== renderer) {
+      g.shake = 0;
+      renderer.draw(g, me, 0);
+      frozenPaint = { game: g, map: g.map, renderer };
+    }
+  } else {
+    frozenPaint = null;
+    renderer.follow(g, me, dt);
+    renderer.draw(g, me, dt);
+  }
   app.hudT -= dt;
   if (app.hudT <= 0) {
     app.hudT = 0.06;
