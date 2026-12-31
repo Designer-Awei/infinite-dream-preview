@@ -397,7 +397,10 @@ export const app = {
       if(!win && retry?.retry && retry.cfg.seed===g.seed)result.retry=()=>this.resumeRun(retry);
       if(win&&!o.replay)result.adjust=()=>import("./storyui.js").then(U=>U.showBuild());
     }
-    UI.showResult(result,again,()=>this.toLobby());
+    const resultModal=UI.showResult(result,again,()=>this.toLobby());
+    if(result.firstBuild) import("./storyui.js").then(U=>{
+      if(resultModal?.isConnected)U.showBuild();
+    });
   },
   settleRun(win,abandon) {
     const g = this.game, m = load(), rs = g.runStats;
@@ -519,7 +522,7 @@ export const app = {
     const title = endless ? `无尽回廊 · 第 ${rs.rooms} 层` : win ? "通关！幻觉已破除" : "倒下了…";
     const sub=(o.stage ? (o.replay?"回刷":"主线")+"第 "+o.stage+" 关 · " : o.daily?"每日梦境 · ":o.trial?"噩梦试炼 · ":"")+
       (win ? "击败"+(g.stage?.name || ENEMIES[g.room?.boss]?.name || md.name) : "本局收获已保留");
-    return {title,sub,rows,extras,tokens,win:win||(endless&&rs.rooms>prevBest),cid:this.me.cid};
+    return {title,sub,rows,extras,tokens,win:win||(endless&&rs.rooms>prevBest),cid:this.me.cid,firstBuild:first&&o.stage===1};
   },
   /** 梦境大陆: leaving (pause → 离开大陆). The world's progress is already saved; the visit pays its kills, elites and
    *  a quarter of the gold carried, plus character and pet xp for the time spent (gold chests paid on the spot) */

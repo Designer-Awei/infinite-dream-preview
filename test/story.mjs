@@ -86,6 +86,14 @@ m=start();m.story.keep=['cd_down','cd_down','pierce'];
 C.remember(m,{cd_down:2,ult_charge:1,ev_perpetual:1,pierce:1});
 eq(C.used(m.story.keep),4);eq(m.story.keep,['pierce','ev_perpetual']);
 console.log('PASS gated trait, fusion, over-cap recipe requires adjustment');
+m=start();m.story.high=1;
+C.remember(m,{pierce:1,cd_down:2,ult_charge:1,ev_perpetual:1});
+eq(m.story.keep,[]);eq(m.story.pending,false);
+m.story.keep=['pierce'];
+C.remember(m,{pierce:1,cd_down:2,ult_charge:1,ev_perpetual:1});
+eq(m.story.keep,['pierce']);eq(m.story.pending,false);
+assert(m.story.pool.includes('ev_perpetual'));
+console.log('PASS no unrequested evolution insertion, prior selection retained');
 // Isolate the chest's 24 h contribution. No rare drop, fights, dispatch or daily income.
 // Spend only the stated number of pulls and include duplicate refunds.
 const {GACHA}=await import("../web/js/data.js"),{pull}=await import("../web/js/save.js");

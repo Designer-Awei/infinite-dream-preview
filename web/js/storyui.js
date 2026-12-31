@@ -25,11 +25,39 @@ function sheet(name,cls,onClose) {
   uiRoot().append(md);
   return {md,close,body:md.querySelector("main"),foot:md.querySelector("footer")};
 }
-export function showBuild(done) {
-  const m=load(), s=m.story, cap=capacity(m), {body,foot,close}=sheet("跨关构筑","build-sheet");
+export function showBuild(done, onDismiss) {
+  if(document.querySelector(".build-sheet"))return;
+  const m=load(), s=m.story, cap=capacity(m);
+  // Only one dimmed surface: temporarily hide the scene/result below the editor.
+  // Restore the very same DOM on close, including its selection and scroll position.
+  const parent=document.querySelector(".scene-sheet")?.closest(".modal") || document.querySelector(".modal.result");
+  const previousVisibility=parent?.style.visibility, previousInert=parent?.inert;
+  const {body,foot,close}=sheet("跨关构筑","build-sheet",()=>{
+    if(parent?.isConnected){parent.style.visibility=previousVisibility;parent.inert=previousInert;}
+    onDismiss?.();
+  });
+  if(parent){parent.style.visibility="hidden";parent.inert=true;}
+
   const rest=s.keep.slice(), picks=new Set();
   s.pool.forEach((id,i)=>{const j=rest.indexOf(id);if(j>=0){picks.add(i);rest.splice(j,1);}});
   const selected=()=>[...picks].map(i=>s.pool[i]);
+  const valid=ids=>used(ids)<=cap&&!ids.some(id=>cardInfo[id].fuse===m.sel);
+  // Ordinary changes are durable immediately. Only a pre-existing invalid
+  // build (evolution capacity or a hero conflict) needs a temporary draft.
+  const persist=()=>{
+    const ids=selected();
+    if(!valid(ids))return true;
+    if(!profileCurrent()) {toast("存档已更换，请重新打开游戏");return false;}
+    try {
+      settleOnce(()=>{load().story.keep=ids;load().story.pending=false;});
+      return true;
+    } catch {toast("构筑保存失败，请重试");return false;}
+  };
+  const finish=btn("完成","",()=>{
+    if(!valid(selected()))return toast("请先移除超出容量或角色冲突的卡牌");
+    close();done?.();
+  });
+  const hint=el("span","","点选保留，再点移除 · 自动保存");
   const redraw=()=>{
     const ids=selected(), total=used(ids), next=recipe(expanded(ids,m.sel));
     body.innerHTML='<div class="build-summary"><b>容量 '+total+'/'+cap+'</b><span></span></div><div class="keep-grid"></div>';
@@ -43,21 +71,21 @@ export function showBuild(done) {
       card.disabled=blocked&&!picks.has(i);
       card.onclick=()=>{
         sfx("click");
-        if(picks.has(i))picks.delete(i);
+        const had=picks.has(i);
+        if(had)picks.delete(i);
         else if(total+cost(id)>cap)return toast("已用 "+total+"/"+cap+" · 装入后 "+(total+cost(id))+"/"+cap+"，请先移除卡牌");
         else picks.add(i);
+        if(!persist()){if(had)picks.add(i);else picks.delete(i);return;}
         const top=body.scrollTop; redraw(); body.scrollTop=top;
       };
       grid.append(card);
     });
     if(!s.pool.length)grid.classList.add("empty"),grid.textContent="击败主线首领后，在这里选择下关要保留的卡牌。";
     body.querySelector(".build-summary span").textContent=next?next.name+(next.gap?"还缺 "+next.text:" · 下次选卡可觉醒"):"全部觉醒";
+    finish.disabled=!valid(ids);
+    hint.textContent=finish.disabled?"先移除冲突或超容量卡牌 · 合法后自动保存":"点选保留，再点移除 · 自动保存";
   };
-  foot.append(el("span","","点选保留，再点移除。觉醒与前置一起携带。"),btn("保存构筑","",()=>{
-    if(used(selected())>cap)return toast("超出容量，请先移除卡牌");
-    if(selected().some(id=>cardInfo[id].fuse===m.sel))return toast("请移除与当前角色冲突的卡牌");
-    s.keep=selected(); s.pending=false; save(); close(); done?.();
-  }));
+  foot.append(hint,finish);
   redraw();
 }
 export function launchStage(app,n) {
@@ -121,7 +149,11 @@ export function showScene(app,id,n,trial=false) {
     }
     foot.replaceChildren();
     if(!trial)foot.append(el("span","stage-note",here?"已保存进度":old?"回刷保留主线进度":milestones[k]?.replaceAll("已","")||""));
-    if(!trial)foot.append(btn("构筑 "+used(s.keep)+"/"+capacity(m),"blue",()=>showBuild(()=>draw(k))));
+    if(!trial){
+      const label=()=>{const p=load();return "构筑 "+used(p.story.keep)+"/"+capacity(p);};
+      const build=btn(label(),"blue",()=>showBuild(null,()=>{build.textContent=label();}));
+      foot.append(build);
+    }
     if(here&&!trial&&!saved.victory)foot.append(btn("整关重打","gray",()=>confirmRestart(app,saved,k)));
     const action=btn(locked?"需通关第 "+(trial?base+10:k-1)+" 关":trial?"开始试炼":here?saved.victory?"领取结算":saved.retry?"首领再战":"继续第 "+(saved.game.roomIdx+1)+" 房":old?"回刷第 "+k+" 关":"开始第 "+k+" 关","",()=>{
       if(!body.isConnected)return;

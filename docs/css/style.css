@@ -3250,6 +3250,10 @@ body.touchmode .pet-ride-btn small { display:none; }
 @keyframes prism {to{filter:hue-rotate(360deg)}}
 .lb .dream-chest{position:absolute;right:8%;width:24%;height:51%;top:1%;border:0;background:transparent;cursor:pointer;pointer-events:auto;z-index:4}
 .story-md{z-index:85}
+/* Map/build panels share a steady dim layer; never fade a second full-screen
+   backdrop over the animated lobby when entering or returning. */
+.story-md:has(.scene-sheet,.build-sheet){animation:none}
+.lb:has(~ .story-md:has(.scene-sheet,.build-sheet)) *{animation-play-state:paused!important}
 .story-md .story-sheet{width:min(620px,92vw);max-height:91dvh;padding:clamp(9px,2.5vh,20px);display:flex;flex-direction:column;gap:8px;color:#f7f1ff;font-size:clamp(12px,3.5vh,15px);text-align:left}
 .story-sheet header,.story-sheet footer,.stage-info,.pact-x{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .story-sheet header{justify-content:space-between}

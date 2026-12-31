@@ -472,10 +472,10 @@ module.exports=async(page,out,mode)=>{
       const g=begin(1);
       G.applyCard(g,a.me,"cd_down");G.applyCard(g,a.me,"cd_down");
       boss(g);beat(g);
-      ok(m.chars.includes("glm"),"glm");
+      ok(!m.chars.includes("glm"),"glm no early unlock");
     });
     await page.waitForTimeout(550);await shot("win");
-    await tap('.result .acts button:first-child');
+    await page.locator('.build-sheet').waitFor();
     await tap('.keep-card:nth-child(1)');await tap('.keep-card:nth-child(2)');await shot('build');
     await tap('.build-sheet footer button');
     await tap('.result .acts button:nth-child(2)');

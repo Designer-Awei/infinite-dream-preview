@@ -24,7 +24,7 @@ import { showDaily } from "./dailyui.js";
 import { dailyOf, checkedToday, streakNow } from "./daily.js";
 import { showMsg, btn, toast, clear, showNet, showHelp, showUnlock, uiRoot } from "./ui.js";
 import { open as available, condition, current, stage, used } from "./campaign.js";
-import { mountChest, launchStage, showScene, showBuild } from "./storyui.js";
+import { mountChest, launchStage, showScene } from "./storyui.js";
 import { app, playMode, mapUnlocked } from "./main.js";
 import { worldPreview, worldExplored, loadWorldSave, MATS } from "./world.js";
 import { showPets } from "./petui.js";
@@ -360,9 +360,7 @@ export function showLobby() {
       details.innerText = m.story.compensation.map(row => row.join(" · ")).join("\n");
       return;
     }
-    if (m.story.pending) {
-      m.story.pending = false; save(); showBuild(); return;
-    }
+    // Old pending flags are presentation-only; never force the build editor on a return to lobby.
     if (checkTitles().length) drawTtl();
     const ts = titleState();
     const title = TITLE_ORDER.find(id => ts.own[id] && !ts.seen.includes(id));
@@ -403,7 +401,7 @@ function heroAnim(s, id) {
     const frame = (now) => {
       if (h.__anim !== st || !cv.isConnected) return;
       // The warehouse is opaque and full-screen; do not animate the hero underneath it.
-      if (document.hidden || document.querySelector(".wh-modal, .lobby-help")) { requestAnimationFrame(frame); return; }
+      if (document.hidden || document.querySelector(".wh-modal, .lobby-help, .story-md:has(.scene-sheet, .build-sheet)")) { requestAnimationFrame(frame); return; }
       if (st.clip === "idle" && now >= st.next && !document.hidden && !h.dataset.busy) heroReact(s, false);
       const fan = id === "qwen" && st.clip === "wave";
       const fps = fan ? 11 : LB_FPS[st.clip];

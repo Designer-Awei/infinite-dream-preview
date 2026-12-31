@@ -118,9 +118,10 @@ export function remember(m,cards) {
   }
   for (const id of pending) if (cardInfo[id].need) {
     const converted=Object.keys(cardInfo[id].need).some(k=>queue.filter(x=>x===k).length>keep.filter(x=>x===k).length);
-    if (converted || used(keep)+cost(id)<=capacity(m)) keep.push(id);
+    if (converted) keep.push(id);
   }
-  s.pool=pool; s.keep=keep; s.pending=true;
+  // The existing selection carries forward; the current run only updates the available pool.
+  s.pool=pool; s.keep=keep; s.pending=false;
 }
 export function recipe(cards) {
   return EVOLUTIONS.filter(e=>!cards[e.id]).map(e=>{
