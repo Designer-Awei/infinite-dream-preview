@@ -37,4 +37,4 @@
 
 ## Boss 独立动作与技能贴图
 
-食梦兽的十状态、156帧原生像素动作由 `python3 tools/paint_baku_atlas.py` 生成，原 `tools/bossfx/baku.js` 仅作历史参考；禁止使用旧通用渲染脚本覆盖。保留各状态的裁切锚点及显示尺寸，战斗碰撞、速度、血量不随美术变化。根须横扫、内吸风流、扇形梦雾图集由 `python3 tools/paint_boss_effects.py` 生成无损 WebP；警告和实际命中均以世界坐标为准，不独立压缩 Y 轴。复测 `node test/baku-anim.mjs`、`python3 test/baku-atlas.py`、`node test/boss-effects-geometry.mjs` 及对应浏览器回归。
+食梦兽使用五张独立图集、98帧原生像素动作，由 `python3 tools/paint_baku_atlas.py` 生成；原 `tools/bossfx/baku.js` 仅作历史参考，禁止用旧通用渲染脚本覆盖。资产分为待机、移动与通用施法共用、吐息、冲撞、休眠五组。吐梦泡直接复用移动图集（连续播放相位、施法时轻微加速，禁止另产吐泡图集）；吐息的蓄力/释放、冲撞的预备/冲刺、休眠的卧下/呼吸/惊醒，仅在各自图集内必要分段并复用循环，不新增独立资源。元数据 `clips` 记录各段起帧、帧数和频率；联合裁切保留统一逻辑锚点及原生显示尺寸，战斗判定、速度、血量、技能时长不随美术变化。根须横扫、内吸风流、扇形梦雾图集由 `python3 tools/paint_boss_effects.py` 生成无损 WebP；警告和实际命中均以世界坐标为准，不独立压缩 Y 轴。复测 `node test/baku-anim.mjs`、`python3 test/baku-atlas.py`、`node test/boss-effects-geometry.mjs` 及对应浏览器回归。

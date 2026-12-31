@@ -762,7 +762,7 @@ export class Renderer {
     if (!s) return;
     if(d.sprite==="baku"){
       const v=bakuAnimation(e,game,A.critters);
-      if(v){s=v.s;poseFr=v.fr;if(v.name==="baku_breath"||v.name==="baku_wind"||v.name==="baku_dash"||(v.name==="baku_inhale"&&(e.breathAimUntil||0)>game.time))face=e.bakuVisualFace??e.face;}
+      if(v){s=v.s;poseFr=v.fr;if(v.lockFace)face=e.bakuVisualFace??e.face;}
     }
     if (d.poses) {
       // bosses with more than one strip (遗迹巨像 / 菌母): a skill pose the AI started (e.pose at e.poseAt) plays once,

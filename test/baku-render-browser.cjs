@@ -2,7 +2,7 @@
 // sample actual Baku drawImage calls and preserve screen evidence. No player's localStorage.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'../.cache/qa/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),http=require('node:http');
-const root=path.resolve('web'),out=process.env.QA_OUT||'.cache/baku-repaint/render';
+const root=path.resolve('web'),out=process.env.QA_OUT||'.cache/baku-compact/render';
 fs.mkdirSync(out,{recursive:true});
 const server=http.createServer((req,res)=>{
  const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/^\/$/,'/index.html'));
@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{
  let b;
  try {
  b=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--disable-background-networking']});
- const ctx=await b.newContext({viewport:{width:804,height:360},deviceScaleFactor:3,isMobile:true,hasTouch:true,timezoneId:'Asia/Shanghai'});
+ const ctx=await b.newContext({viewport:{width:Number(process.env.VIEW_W||804),height:Number(process.env.VIEW_H||360)},deviceScaleFactor:3,isMobile:true,hasTouch:true,timezoneId:'Asia/Shanghai'});
  const p=await ctx.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(()=>localStorage.setItem('ai-girls-dungeon-v1',JSON.stringify({name:'BakuQA',sel:'deepseek',chars:['deepseek','gpt','grok','claude','doubao','glm','qwen'],seenUnlock:['deepseek','gpt','grok','claude','doubao','glm','qwen'],tutorialSeen:true,music:false,sound:false,tokens:100000,titles:{eq:'novice',own:{novice:1},seen:['novice']},story:{v:1,high:70,legacy:false,cinema:false,mineInvite:false,history:{},keep:[],pool:[],shovels:{},notices:[],tips:{pull:true},paid:{},credit:[],warehouse:true,firstEgg:{kind:'base',source:'主线'},compensation:[]}})));
  await p.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});await p.waitForSelector('.play-btn',{timeout:90000});
@@ -32,23 +32,30 @@ const server=http.createServer((req,res)=>{
   const boss=g.spawnEnemy('boss_baku',x,y,false,0);boss.cd=10;boss.phase=1;boss.maxHp=100000;boss.hp=boss.maxHp;
   r.follow(g,me,0,true);
   const source=new Map(Object.entries(A.critters).filter(([id])=>id.startsWith('baku')).map(([id,s])=>[s.img,{id,s}]));
-  const calls={},last={},shots={},metrics=[];
+  const calls={},last={},shots={},metrics=[],groups=new Set(),generalCast=new Set();
   const old=CanvasRenderingContext2D.prototype.drawImage;
   CanvasRenderingContext2D.prototype.drawImage=function(im,...args){
-    const d=source.get(im);if(d && args.length===8&&this===r.g){const id=d.id;const fr=Math.round(args[0]/d.s.w);(calls[id]??=new Set()).add(fr);last[id]=(last[id]||0)+1;window.lastBaku=id;}
+    const d=source.get(im);if(d && args.length===8&&this===r.g){
+      const fr=Math.round(args[0]/d.s.w),range=Object.entries(d.s.clips||{}).find(([,c])=>fr>=c.start&&fr<c.start+c.n);
+      if(!range)throw Error('unmapped frame '+d.id+':'+fr);
+      const [id,c]=range;
+      (calls[id]??=new Set()).add(fr-c.start);last[id]=(last[id]||0)+1;groups.add(d.id);
+      if(d.id==='baku_float'&&boss.bubbleVisualUntil>g.time){generalCast.add(fr);window.lastBaku='float-cast';}
+      else window.lastBaku=id;
+    }
     return old.apply(this,[im,...args]);
   };
-  window.BQ={g,me,boss,r,calls,last,shots,metrics,old};
+  window.BQ={g,me,boss,r,calls,last,shots,metrics,old,groups,generalCast};
   r.draw(g,me,0);
  });
- const tintOnly=process.env.ONLY_TINT==='1';if(!tintOnly){const cdp=await ctx.newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:16});}
+ const tintOnly=process.env.ONLY_TINT==='1';if(!tintOnly){const cdp=await ctx.newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:Number(process.env.CPU_RATE||16)});}
  const report=await p.evaluate(async({shotEnabled,tintOnly})=>{
-  const {g,me,boss,r,calls,last,shots,metrics,old}=BQ;let prev=0;
+  const {g,me,boss,r,calls,last,shots,metrics,old,groups,generalCast}=BQ;let prev=0;
   async function step(seconds,sample=true){
    for(let i=0;i<Math.round(seconds*60);i++)await new Promise(resolve=>requestAnimationFrame(ts=>{
       const t0=performance.now();g.update(1/60);g.fx.update(1/60);r.follow(g,me,1/60);r.draw(g,me,1/60);
       if(prev&&sample)metrics.push([ts-prev,performance.now()-t0]);prev=ts;
-      if(shotEnabled&&window.lastBaku&&!shots[window.lastBaku]&&(calls[window.lastBaku]?.size||0)>=2)shots[window.lastBaku]=r.c.toDataURL('image/png');
+      if(shotEnabled&&window.lastBaku&&!shots[window.lastBaku]&&(window.lastBaku==='float-cast'?generalCast.size:(calls[window.lastBaku]?.size||0))>=2)shots[window.lastBaku]=r.c.toDataURL('image/png');
       resolve();
    }));
   }
@@ -89,11 +96,12 @@ const server=http.createServer((req,res)=>{
     tintChecks.push({flag,opaque});
   }
   CanvasRenderingContext2D.prototype.drawImage=old;
-  return {tintChecks,seen:Object.fromEntries(Object.entries(calls).map(([k,v])=>[k,[...v].sort((a,b)=>a-b)])),counts:last,interval:metrics.length?stat(metrics.map(x=>x[0])):null,work:metrics.length?stat(metrics.map(x=>x[1])):null,shots,phase:boss.phase,daze:boss.dazeT};
+  return {tintChecks,groups:[...groups],generalCastFrames:[...generalCast].sort((a,b)=>a-b),canvas:[r.c.width,r.c.height],seen:Object.fromEntries(Object.entries(calls).map(([k,v])=>[k,[...v].sort((a,b)=>a-b)])),counts:last,interval:metrics.length?stat(metrics.map(x=>x[0])):null,work:metrics.length?stat(metrics.map(x=>x[1])):null,shots,phase:boss.phase,daze:boss.dazeT};
  },{shotEnabled:!tintOnly&&process.env.NO_SHOTS!=='1',tintOnly});
  for(const [name,src] of Object.entries(report.shots)){fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(src.split(',')[1],'base64'));}
+ if(!tintOnly&&process.env.NO_SHOTS!=='1')await p.screenshot({path:path.join(out,'viewport.png'),scale:'css'});
  delete report.shots;fs.writeFileSync(path.join(out,'result.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report));
- if(!tintOnly)for(const id of ['baku','baku_float','baku_inhale','baku_breath','baku_wind','baku_dash','baku_bubbles','baku_sleep_enter','baku_sleep','baku_wake'])assert(report.seen[id]?.length>=1,'actual renderer missing '+id);
+ if(!tintOnly){for(const id of ['idle','float','inhale','breath','wind','dash','sleep_enter','sleep','wake'])assert(report.seen[id]?.length>=1,'actual renderer missing '+id);assert.equal(report.groups.length,5);assert(report.generalCastFrames.length>=5,'general cast must visibly advance in reused moving atlas');}
  assert.deepEqual(errors,[]);assert.equal(report.tintChecks.length,3);console.log(tintOnly?'PASS real Baku renderer masks, alpha and opaque colours match':'PASS real game renderer, every Baku state, masks and no page errors');
  }finally {if(b)await b.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

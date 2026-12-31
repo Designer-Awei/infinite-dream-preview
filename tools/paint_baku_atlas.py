@@ -15,7 +15,7 @@ W,H,OX,OY=112,100,45,85
 PAD=6
 ROOT=Path(__file__).resolve().parents[1]
 DEST=ROOT/'web/assets/critters'
-CACHE=ROOT/'.cache/baku-repaint'
+CACHE=ROOT/'.cache/baku-compact'
 COL={
  'ink':'#161432','deep':'#211c47','low':'#2d2b65','base':'#3e4389','mid':'#5362b2',
  'lite':'#7487d4','hilite':'#9faee9','rim':'#c2cff7',
@@ -102,8 +102,12 @@ def params(kind,t):
     # Dark eyelids fully close once late in each long idle cycle.
     q['eyes']=.25-.22*max(0,1-abs(t-.8)/.055)
     if kind=='float':
+        # One shared walking/hovering and general casting gait: the snout
+        # softly opens in the stride rather than switching to a bubble-only pose.
+        pulse=.5-.5*cos(f)
         q.update(bob=sin(f)*1.7,sx=1+.02*cos(f),sy=1+.025*sin(f),tilt=.055*sin(f),
-                 headX=1.2+1.0*cos(f),headY=-1.2*sin(f),headRot=.065*sin(f+.3),curl=.22*sin(f+.4),
+                 headX=1.2+1.0*cos(f),headY=-1.2*sin(f),headRot=.065*sin(f+.3),
+                 curl=.22*sin(f+.4)+.40*pulse,trunk=2.6*pulse,jaw=2.7*pulse,
                  eyes=.58,legs=.8,paddle=sin(f),tail=2.0*sin(f+.5),cap=2.8*sin(f+.5),
                  cloudStretch=1.06,cloudX=-1.5+1.3*sin(f-.5),cloudY=1.2*cos(f))
     elif kind=='inhale':
@@ -137,15 +141,11 @@ def params(kind,t):
                  jaw=0,eyes=0,tail=.3*sin(f),legs=-1.5,paddle=0,cap=4+.4*sin(f),
                  cloudY=-1+.35*cos(f),cloudStretch=1.04)
     elif kind=='wake':
-        a=smooth(min(1,t*3));b=(1-smooth(max(0,(t-.42)/.58)))*a
-        q.update(bob=5*(1-a)-6*b,sx=1+.045*(1-a)-.06*b,sy=1-.1*(1-a)+.1*b,
-                 tilt=.13*(1-a)-.12*b,headX=-2*(1-a)+2*b,headY=5*(1-a)-4*b,
+        a=smooth(min(1,t*2.6));b=(1-smooth(max(0,(t-.42)/.58)))*a
+        q.update(bob=5*(1-a)-5*b,sx=1+.045*(1-a)-.06*b,sy=1-.1*(1-a)+.1*b,
+                 tilt=.13*(1-a)-.12*b,headX=-2*(1-a)+2*b,headY=5*(1-a)-3.5*b,
                  headRot=.24*(1-a)-.15*b,curl=.32*(1-a)+.2*b,jaw=2*b,eyes=.25+.75*b,
                  tail=2*b,legs=-1.5*(1-a)+.9*b,paddle=b,cap=4*(1-a)-3*b,cloudY=-1*(1-a)+b)
-    elif kind=='bubble':
-        a=sin(pi*t);q.update(bob=-3*a,sx=1+.045*a,sy=1+.045*a,tilt=-.04*a,
-                             headX=2*a,headY=-2*a,headRot=-.07*a,curl=.48*a,trunk=3*a,
-                             jaw=1.7*a,eyes=.65,legs=.35*a,cap=1.8*a)
     return q
 def paint(kind,t):
     p=params(kind,t);im=layer();draw=ImageDraw.Draw(im)
@@ -305,22 +305,39 @@ def paint(kind,t):
     point(draw,(pom[0]+1,pom[1]+1),'saddle0')
     return im
 
-CLIPS={'baku':('idle',20,12),'baku_float':('float',18,14),'baku_inhale':('inhale',26,12),
-       'baku_breath':('breath',10,16),'baku_wind':('wind',12,16),'baku_dash':('dash',14,14),
-       'baku_sleep_enter':('sleep_enter',12,16),'baku_sleep':('sleep',18,10),
-       'baku_wake':('wake',14,14),'baku_bubbles':('bubble',12,16)}
+# Five physical atlases; special attacks retain only the necessary phases.
+# Each frame is still painted at the original native pixel scale.
+# The ranges in each strip are written to the manifest and consumed directly
+# by the renderer: no redundant bubble-only strip or separate sleep/wake images.
+CLIPS={
+ 'baku':[('idle',14,12)],
+ 'baku_float':[('float',16,14)],
+ 'baku_breath':[('inhale',16,16/2.15),('breath',8,8/.72)],
+ 'baku_dash':[('wind',8,8/.7),('dash',10,14)],
+ 'baku_sleep':[('sleep_enter',8,8/.75),('sleep',10,10),('wake',8,8)],
+}
 LOOP={'idle','float','dash','sleep'}
+OBSOLETE=('baku_inhale','baku_wind','baku_sleep_enter','baku_wake','baku_bubbles')
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--preview-only',action='store_true');args=ap.parse_args()
     CACHE.mkdir(parents=True,exist_ok=True)
     manifest=json.loads((DEST/'critters.json').read_text())
-    rows=[];allframes=[]
-    for name,(kind,n,fps) in CLIPS.items():
-        fs=[paint(kind,i/(n if kind in LOOP else max(1,n-1))) for i in range(n)]
-        assert len({f.tobytes() for f in fs})>=n*.75,(name,'too many duplicated frames')
-        # Union trim all frames of this state with a safe 1px transparent margin.
-        # Each row gets an updated origin, keeping one stable logical ground anchor.
+    rows=[];sequence=[]
+    totalFrames=0
+    for name,parts in CLIPS.items():
+        n=sum(count for _,count,_ in parts)
+        totalFrames+=n
+        fs=[];ranges={};review=[]
+        for kind,count,fps in parts:
+            part=[paint(kind,i/(count if kind in LOOP else max(1,count-1))) for i in range(count)]
+            assert len({f.tobytes() for f in part})>=count*.75,(name,kind,'too many duplicated frames')
+            ranges[kind]=dict(start=len(fs),n=count,fps=fps)
+            fs.extend(part)
+            review.extend([part[0],part[len(part)//2],part[-1]])
+            for f in part:
+                sequence.append((f,round(1000/fps)))
+        # Union trim all frames of the physical strip with safe transparent margin.
         rects=[f.getbbox() for f in fs]
         x0=max(0,min(r[0] for r in rects)-1);y0=max(0,min(r[1] for r in rects)-1)
         x1=min(W,max(r[2] for r in rects)+1);y1=min(H,max(r[3] for r in rects)+1)
@@ -329,12 +346,18 @@ def main():
         for i,f in enumerate(fs):strip.paste(f.crop((x0,y0,x1,y1)),(i*cw,0))
         strip.save(CACHE/(name+'.png'),optimize=True)
         if not args.preview_only:strip.save(DEST/(name+'.png'),optimize=True)
-        manifest[name]=dict(w=cw,h=ch,n=n,fps=fps,ox=OX-x0,oy=OY-y0)
-        fs_gif=[f.resize((W*3,H*3),Image.Resampling.NEAREST) for f in fs]
-        fs_gif[0].save(CACHE/(name+'.gif'),save_all=True,append_images=fs_gif[1:],duration=round(1000/fps),loop=0,disposal=2,transparency=0)
-        rows.append((name,fs[0],fs[len(fs)//3],fs[2*len(fs)//3],fs[-1]))
-        allframes.extend(fs_gif+[fs_gif[-1]]*5)
-    if not args.preview_only:(DEST/'critters.json').write_text(json.dumps(manifest,separators=(',',':'),ensure_ascii=False))
+        manifest[name]=dict(w=cw,h=ch,n=n,fps=parts[0][2],ox=OX-x0,oy=OY-y0,clips=ranges)
+        # Contact sheet samples actual phase boundaries and peak poses.
+        if len(parts)==1:review=[fs[0],fs[n//3],fs[2*n//3],fs[-1]]
+        if len(parts)==2:review=[review[0],review[2],review[4],review[5]]
+        if len(parts)==3:review=[review[0],review[2],review[4],review[7]]
+        rows.append((name,*review))
+        sequence.extend([(fs[-1],180)]*2)
+    if not args.preview_only:
+        for name in OBSOLETE:
+            manifest.pop(name,None)
+            (DEST/(name+'.png')).unlink(missing_ok=True)
+        (DEST/'critters.json').write_text(json.dumps(manifest,separators=(',',':'),ensure_ascii=False))
     board=Image.new('RGB',(W*3*4+120,H*3*len(rows)),(29,28,46));dr=ImageDraw.Draw(board)
     for y,(name,*frames) in enumerate(rows):
         dr.text((9,y*H*3+10),name,fill=(240,233,248))
@@ -344,8 +367,10 @@ def main():
     board.save(CACHE/'baku-contact.png')
     # GIF uses a neutral dark backdrop for reliable colours during review.
     seq=[]
-    for f in allframes:
-        bg=Image.new('RGBA',f.size,(29,28,46,255));bg.alpha_composite(f);seq.append(bg.convert('RGB').quantize(colors=128))
-    seq[0].save(CACHE/'baku-actions.gif',save_all=True,append_images=seq[1:],duration=76,loop=0,disposal=2)
-    print('painted',sum(c[1] for c in CLIPS.values()),'native frames',sum((DEST/(n+'.png')).stat().st_size for n in CLIPS if (DEST/(n+'.png')).exists()),'bytes')
+    durations=[]
+    for f,duration in sequence:
+        f=f.resize((W*3,H*3),Image.Resampling.NEAREST)
+        bg=Image.new('RGBA',f.size,(29,28,46,255));bg.alpha_composite(f);seq.append(bg.convert('RGB').quantize(colors=128));durations.append(duration)
+    seq[0].save(CACHE/'baku-actions.gif',save_all=True,append_images=seq[1:],duration=durations,loop=0,disposal=2)
+    print('painted',totalFrames,'native frames in',len(CLIPS),'strips;',sum((CACHE/(n+'.png')).stat().st_size for n in CLIPS),'bytes')
 if __name__=='__main__':main()
