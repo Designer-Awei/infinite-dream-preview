@@ -1991,16 +1991,16 @@ button.name-pill:active { transform: translateY(1px); }
 .cdx-c .cdx-tag { position: absolute; top: 3px; right: 3px; }
 .cdx-tag { font-style: normal; font-size: 10px; padding: 0 4px; border-radius: 5px; border: 1.5px solid var(--ink); color: #fff; line-height: 1.5; }
 .cdx-tag.elite { background: #d8862a; } .cdx-tag.boss { background: #d04a5a; } .cdx-tag.rare { background: linear-gradient(90deg, #ffd84a, #ff8ad8); color: #3a1a40; }
-.cdx-info { flex: none; height: 72px; min-height: 72px; padding: 5px 10px; border-radius: 10px; background: rgba(10,6,30,.38); border: 2px solid rgba(255,255,255,.08); display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline; align-content: start; grid-template-rows: 19px auto; }
-.cdx-info b { white-space: nowrap; font-weight: normal; color: var(--y1); font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
-.cdx-info > span { white-space: nowrap; font-size: 12px; color: #c8c0e8; }
+.cdx-info { flex: none; padding: 5px 10px; border-radius: 10px; background: rgba(10,6,30,.38); border: 2px solid rgba(255,255,255,.08); display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; align-content: start; }
+.cdx-info b { white-space: nowrap; font-weight: normal; color: var(--y1); font-size: 15px; line-height: 1.3; display: inline-flex; align-items: center; gap: 6px; }
+.cdx-info > span { white-space: nowrap; font-size: 12px; line-height: 1.3; color: #c8c0e8; }
 .cdx-info p { grid-column: 1 / -1; margin: 1px 0 0; font-size: 12.5px; line-height: 1.35; color: #e8e4ff; }
-.cdx-info.curio-info { height: 82px; min-height: 82px; grid-template-columns: auto minmax(0, 1fr); row-gap: 3px; }
+.cdx-info.curio-info { grid-template-columns: auto minmax(0, 1fr); row-gap: 3px; }
 .cdx-info.curio-info > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cdx-info.curio-info p { margin: 0; white-space: normal; }
 .cdx-info:not(.curio-info) p { overflow-wrap: anywhere; }
 @media (max-width: 600px) { .cdx-info b {font-size: 12.5px; gap: 3px;} .cdx-info > span {font-size: 10.5px;} .cdx-info {column-gap: 6px;} }
-@media (max-height: 420px) { .cdx-p { padding: 8px 12px; gap: 6px; } .cdx-b { grid-template-columns: 100px 1fr; } .cdx-c canvas { width: 72px; height: 48px; } .cdx-c { padding: 2px 3px 3px; } .cdx-c img { width: 36px; height: 36px; margin: 6px 0; } .cdx-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .cdx-info { height: 64px; min-height: 64px; padding: 4px 8px; } }
+@media (max-height: 420px) { .cdx-p { padding: 8px 12px; gap: 6px; } .cdx-b { grid-template-columns: 100px 1fr; } .cdx-c canvas { width: 72px; height: 48px; } .cdx-c { padding: 2px 3px 3px; } .cdx-c img { width: 36px; height: 36px; margin: 6px 0; } .cdx-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .cdx-info { padding: 4px 8px; } }
 .cdx-tag { text-shadow: none !important; -webkit-text-stroke: 0; }
 .cdx-c.no img { filter: brightness(0) opacity(.5); }
 /* codex card names: a fixed line box, so a character the pixel font lacks can't push one card's name lower */
