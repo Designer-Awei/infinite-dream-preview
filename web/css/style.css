@@ -3903,6 +3903,41 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
  .gacha2 .gp-feat .vc-n {line-height:1.1;white-space:nowrap}
 }
 
+/* Capsule opening. Only the upper shell lifts, then settles;
+   the rotating local glow starts first. No full-screen flash or live blur.
+   100 SVG units equal the capsule diameter. Match the reference: a shallow
+   downward camera angle, a convex forward seam, upper rise 12% D then settle 9%. */
+.pull-ov {background:rgba(33,20,65,.68)}
+.pull-ov .pv-rays {opacity:.48;transition:opacity .46s ease}
+.pull-ov.cap-phase .pv-rays {opacity:0}
+.pv-cap.capsule-a {width:30vmin;height:30vmin;filter:none;--cap-ink:color-mix(in srgb,var(--c) 13%,var(--ink));--cap-hi:color-mix(in srgb,var(--c) 56%,white);--cap-low:color-mix(in srgb,var(--c) 68%,#39235f);--cap-pale:color-mix(in srgb,var(--c) 26%,white)}
+.pull-ov.r-SR .capsule-a {--cap-low:#8262b6;--cap-hi:#d2c1fb;--cap-ink:#39225c}
+.pull-ov.ready .pv-cap.capsule-a.landed {animation:none}
+.pv-cap.capsule-a::after {display:none}
+.cap-a-art {position:absolute;width:280%;height:200%;left:-90%;top:-50%;overflow:visible;pointer-events:none}
+.cap-a-rim {opacity:0}
+.cap-a-light {position:absolute;width:266.6667%;height:160%;left:-83.3333%;top:-27.3333%;opacity:0;pointer-events:none}
+.capsule-a .cap-a-backlight {opacity:.08}
+.capsule-a.open .cap-a-lid {animation:capABreathe 1s linear both}
+.capsule-a.open .cap-a-rim {animation:capABreatheRim 1s linear both}
+.capsule-a.open .cap-a-light {animation:capABreatheLight 1s linear both}
+@keyframes capABreathe {
+ 0%,6%{transform:translateY(0);animation-timing-function:cubic-bezier(.38,0,.64,1)}
+ 27%{transform:translateY(-6%);animation-timing-function:cubic-bezier(.36,0,.6,1)}
+ 100%{transform:translateY(-4.5%)}
+}
+@keyframes capABreatheRim {
+ 0%,8%{opacity:0}
+ 30%{opacity:.85}
+ 88%,100%{opacity:.72}
+}
+@keyframes capABreatheLight {
+ 0%{opacity:0}2%{opacity:.97}13%{opacity:.9}26%,86%{opacity:1}100%{opacity:.97}
+}
+.pull-ov.skipping .capsule-a * {animation-duration:.01s!important;transition-duration:.01s!important}
+.pull-ov .pv-stage {transition:opacity .22s}
+.pull-ov .pv-cards:not(.ten) .rc {animation:capACardRise .48s cubic-bezier(.22,.75,.32,1) backwards}
+@keyframes capACardRise{from{transform:translateY(9vh) scale(.26);opacity:0}to{transform:none;opacity:1}}
 
 .gacha2::before {width:210vmax;height:210vmax;border-radius:0}
 /* Short ratios use a vertically balanced board, not the phone's bottom-
@@ -3984,7 +4019,6 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
  .gacha2 .gp .rates .rf {display:block;white-space:nowrap;color:#e4d8ef}
  .gacha2 .gp .rates .rf-sep {display:none}
 }
-
 
 /* Tablet landscape: retain the phone UI's proportional visual weight without
    forcing desktop-size fixed pixels into the larger 3:2 viewport.

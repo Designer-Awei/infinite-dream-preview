@@ -1042,6 +1042,7 @@ export function showGacha() {
     m.story.tips.pull=true;save();
     setTimeout(()=>{if(s.isConnected)toast("点单抽获得天赋 · 通用天赋自动生效，SSR 可在天赋页装配",4200);},350);
   }
+  capsuleBeamProfile();
   const s = el("div", "screen gacha2");
   s.innerHTML = `<div class="sparkles"></div>
   <div class="topbar"><button class="btn gray small back-btn">◀ 返回</button><div class="logo outline">扭蛋机<span>算力扭蛋</span></div><div class="spacer"></div><button class="pill o1 curpill" data-cur="gem"><i class="cur gem"></i><span class="tok">${m.tokens}</span></button></div>
@@ -1432,6 +1433,106 @@ function capsulePhysics(dome, machine) {
   requestAnimationFrame(frame);
 }
 
+// A single analytic beam profile, evaluated once on entering the machine.
+// The two sides of the caustic have very different penumbras. Stretching and
+// reflecting this density function lets Canvas 2D accumulate light cheaply.
+let beamProfile;
+function capsuleBeamProfile() {
+  if (beamProfile) return beamProfile;
+  const brush = document.createElement("canvas");
+  brush.width = 192;
+  brush.height = 96;
+  const ctx = brush.getContext("2d");
+  if (!ctx) return null;
+  const pixels = ctx.createImageData(brush.width, brush.height);
+  for (let x = 0; x < brush.width; x++) {
+    const u = x / brush.width;
+    const decay = Math.exp(-Math.pow(Math.abs(u - .31) * 2.88, 1.75));
+    const envelope = decay * Math.min(1, u * 12, (1 - u) * 8);
+    for (let y = 0; y < brush.height; y++) {
+      const v = (y - 24) / (6 * (.62 + .8 * u));
+      const cross = v < 0 ? Math.exp(-v*v*.44) : .65*Math.exp(-v*v/7) + .35*Math.exp(-v*v/38);
+      const i = (y * brush.width + x) * 4;
+      pixels.data[i] = pixels.data[i+1] = pixels.data[i+2] = 255;
+      pixels.data[i+3] = Math.round(255 * envelope * cross);
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  beamProfile = brush;
+  return brush;
+}
+
+function prepareCapsuleLight(canvas, overlay, colour) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const beam = capsuleBeamProfile();
+  if (!beam) return;
+  const bloom = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  bloom.addColorStop(0, "#fff");
+  bloom.addColorStop(.45, "rgba(255,255,255,.64)");
+  bloom.addColorStop(.7, "rgba(255,255,255,.24)");
+  bloom.addColorStop(.84, colour + "14");
+  bloom.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = bloom;
+  ctx.globalCompositeOperation = "lighter";
+  // Units measured in a 150-unit capsule. Each bounce travels at its own
+  // angular speed; the bright transmitted lobe sweeps furthest under the lip.
+  function ray(angle, length, width, power) {
+    const a = angle * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    ctx.setTransform(c, s, -s*width, c*width, 200, 115);
+    ctx.globalAlpha = power;
+    ctx.drawImage(beam, 0, -4, length, 16);
+  }
+  function glow(x, y, rx, ry, power) {
+    ctx.setTransform(rx, 0, 0, ry, 200+x, 118+y);
+    ctx.globalAlpha = power;
+    ctx.fillRect(-1, -1, 2, 2);
+  }
+  function draw(t) {
+    const rise = 1 - Math.exp(-40 * t*t);
+    const dip = Math.exp(-220 * (t-.11)**2);
+    const energy = .89 + .11*rise - .215*dip;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ray(190.4 - 14*t, 193 + 6*rise, -2.33, energy);
+    ray(5 - 15.1*t, 193, -2.15, .93*energy);
+    ray(214 - 21*t, 129 + 40*t, -4.1, (.56+.41*t)*energy);
+    ray(-21 - 28*t, 144 - 15*t, 3.6, .73*energy);
+    ray(160 - 26*t, 161 - 30*t, 6.4, .55*energy);
+    ray(31 - 21*t, 138 + 51*t, -4.6, (.74+.16*t)*energy);
+    const refracted = 130 - 54*Math.pow(t, 1.25);
+    ray(refracted, 115, -4.1, .81*energy);
+    ray(refracted - 4, 113, 4.6, .52*energy);
+    ray(79 - 38*t, 91, -4.5, (.39+.16*t)*energy);
+    glow(64, -17-14*t, 70, 37, .34*energy);
+    glow(-68, 24+12*t, 70, 28, (.32-.17*t)*energy);
+    glow(5-10*t, 15, 84, 45, .89*energy);
+    glow(44+8*t, 39-22*t, 43, 27, .36*energy);
+    glow(-47+4*t, 22+12*t, 42, 29, .26*energy);
+    glow(6*t-3, 23, 54, 33, (.41+.1*rise)*energy);
+    // The two dark sectors are apertures in the transmitted light. Their
+    // centres follow the moving peaks, exposing the bowl's own colour.
+    ctx.globalCompositeOperation = "destination-out";
+    glow(65, 10-15*t, 26, 12, .65);
+    glow(-64, 6+17*t, 27, 14, .50);
+    glow(54-10*t, 32+6*t, 21, 14, .10 + .08*t);
+    glow(-42+5*t, 38+7*t, 17, 17, .09 - .04*t);
+    ctx.globalCompositeOperation = "lighter";
+  }
+  // Prime the transparent canvas during entry, then follow elapsed time
+  // (including missed frames) rather than advancing by a fixed angle per tick.
+  draw(0);
+  return () => {
+    const start = performance.now();
+    requestAnimationFrame(function paint(now) {
+      if (!overlay.isConnected || overlay.classList.contains("skipping")) return;
+      const t = Math.max(0, Math.min(1, (now - start - 40) / 960));
+      draw(t);
+      if (t < 1) requestAnimationFrame(paint);
+    });
+  };
+}
+
 /** crank → capsule drops and rolls to center → tap to open → cards fly out and flip → summary */
 function pullSequence(screen, res) {
   return new Promise(async (resolve) => {
@@ -1441,18 +1542,51 @@ function pullSequence(screen, res) {
     // 1. crank and rattle
     machine.classList.add("crank");
     sfx("gacha");
+    // iconURL caches a synchronous PNG encode. Spread cold misses over the
+    // crank so the first ten-pull doesn't encode all ten at the card cut.
+    let nextIcon = 0;
+    requestAnimationFrame(function warmIcon() {
+      if (!machine.classList.contains("crank") || !machine.isConnected) return;
+      iconURL(res[nextIcon++].item.id, 4);
+      if (nextIcon < res.length) requestAnimationFrame(warmIcon);
+    });
     await sleep(750);
     machine.classList.remove("crank");
     // overlay
-    const ov = el("div", "pull-ov");
-    ov.innerHTML = `<canvas class="pv-fx"></canvas><div class="pv-rays"></div><div class="pv-stage"><div class="pv-cap"><i class="beam"></i><i class="top"></i><i class="lin"></i><i class="bot"></i></div><div class="pv-hint outline">点击打开</div></div><div class="pv-cards"></div><div class="pv-foot"></div><button class="btn gray small pv-skip">跳过 ▶▶</button>`;
+    const ov = el("div", "pull-ov cap-phase");
+    ov.innerHTML = `<canvas class="pv-fx"></canvas><div class="pv-rays"></div><div class="pv-stage"><div class="pv-cap capsule-a"><svg class="cap-a-art" viewBox="-140 -100 280 200" aria-hidden="true"><defs>
+<linearGradient id="capA-edge" x2="0" y2="100%"><stop offset=".76" stop-color="var(--cap-ink)"/><stop offset="1" stop-color="var(--cap-low)"/></linearGradient>
+<linearGradient id="capA-shell" x1="0" y1="0" x2="0" y2="100%"><stop stop-color="var(--cap-pale)"/><stop offset=".35" stop-color="var(--cap-hi)"/><stop offset="1" stop-color="var(--c)"/></linearGradient>
+<linearGradient id="capA-bowl" x1="0" y1="0" x2="0" y2="100%"><stop stop-color="var(--cap-low)"/><stop offset=".36" stop-color="var(--c)"/><stop offset="1" stop-color="var(--c)"/></linearGradient>
+<radialGradient id="capA-rim"><stop stop-color="var(--cap-low)"/><stop offset=".7" stop-color="var(--cap-low)"/><stop offset="1" stop-color="var(--cap-hi)" stop-opacity=".14"/></radialGradient>
+<radialGradient id="capA-aura"><stop stop-color="#fff" stop-opacity=".96"/><stop offset=".20" stop-color="var(--cap-pale)" stop-opacity=".82"/><stop offset=".58" stop-color="var(--c)" stop-opacity=".22"/><stop offset="1" stop-color="var(--c)" stop-opacity="0"/></radialGradient>
+</defs><ellipse class="cap-a-backlight" rx="96" ry="84" fill="url(#capA-aura)"/>
+<g class="cap-a-bottom">
+<path d="M-50 0 Q0-12 50 0 C48 30 29 50 0 50S-48 30-50 0Z" fill="url(#capA-bowl)" stroke="var(--cap-ink)" stroke-width="3.8" stroke-linejoin="round"/>
+<path d="M-46 4 Q0 20 46 4 C43 16 30 22 0 22S-43 16-46 4" fill="var(--cap-low)" opacity=".62"/>
+<path d="M-43 13 C-39 34-19 45 0 46S33 36 42 17" fill="none" stroke="var(--cap-hi)" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>
+<path d="M15 43 C12 31 21 24 30 27 Q37 29 35 35 Q27 43 15 45" fill="var(--cap-hi)" opacity=".57"/>
+<ellipse class="cap-a-rim" rx="49" ry="10" fill="url(#capA-rim)"/>
+</g>
+</svg>
+<canvas class="cap-a-light" width="400" height="240" aria-hidden="true"></canvas>
+<svg class="cap-a-art cap-a-lid" viewBox="-140 -100 280 200" aria-hidden="true">
+<path d="M-50 0 C-48-30-27-51 0-51S48-30 50 0 Q0 22-50 0Z" fill="url(#capA-shell)" stroke="url(#capA-edge)" stroke-width="4" stroke-linejoin="round"/>
+<path d="M-45-1 C-42-28-22-45 0-45S42-28 45-1 Q0 18-45-1Z" fill="var(--cap-hi)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+<path d="M-35 2 C-32-24-18-36 0-36S32-24 35 2 Q0 13-35 2Z" fill="var(--c)" opacity=".33"/>
+<path d="M-26 6 C-25-12-14-21 0-21S25-12 26 6 Q0 12-26 6Z" fill="var(--cap-low)"/>
+<ellipse cx="-18" cy="-28" rx="9.3" ry="6.6" transform="rotate(-28 -18 -28)" fill="#fff" fill-opacity=".98"/>
+<ellipse cx="-30" cy="-16" rx="4" ry="3.8" fill="#fff" fill-opacity=".95"/>
+<path d="M-45-1 Q0 18 45-1" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
+</svg></div><div class="pv-hint outline">点击打开</div></div><div class="pv-cards"></div><div class="pv-foot"></div><button class="btn gray small pv-skip">跳过 ▶▶</button>`;
     uiRoot().appendChild(ov);
     screen.__pullCover = { node: ov, at: performance.now() };
     const fx = particles(q(".pv-fx", ov));
     const cap = q(".pv-cap", ov), rays = q(".pv-rays", ov);
     // the capsule shows the best rarity of the pull right away (no colour switch later)
     const shown = best;
-    cap.style.setProperty("--c", RCOL[shown]);
+    const openLight = prepareCapsuleLight(q(".cap-a-light", cap), ov, RCOL[shown]);
+    cap.style.setProperty("--c", shown === "SR" ? "#8e7ce6" : RCOL[shown]);
     rays.style.setProperty("--c", RCOL[shown]);
     ov.classList.add("r-" + shown);
     q(".pv-skip", ov).onclick = (e) => {
@@ -1473,18 +1607,16 @@ function pullSequence(screen, res) {
         const t = setInterval(() => skip && go(), 100);
       });
     ov.classList.remove("ready");
-    // 3. open in place: it trembles (longer and with sparks for SR/SSR), the seam glows, then the halves part up/down
-    if (!skip) {
-      cap.classList.add("shake");
-      if (best === "SSR") sfx("ssr");
-      await sleep(best === "SSR" ? 700 : best === "SR" ? 450 : 250);
-    }
-    cap.classList.remove("shake");
+    // 3. Local seam light begins while closed. The upper shell lifts and
+    // gently settles while the lower shell remains stationary. One second
+    // from tap to reward-card transition, regardless of rarity.
     cap.classList.add("open");
-    sfx("pickup");
-    // Fade into the cards while the single continuous hinge motion completes.
-    await sleep(skip ? 0 : 640);
+    if (!skip) openLight?.();
+    if (!skip && best === "SSR") sfx("ssr");
+    if (!skip) sfx("pickup");
+    await sleep(skip ? 0 : 1000);
     q(".pv-stage", ov).classList.add("gone");
+    ov.classList.remove("cap-phase");
     // 4. cards
     const wrap = q(".pv-cards", ov);
     wrap.classList.toggle("ten", res.length > 1);
