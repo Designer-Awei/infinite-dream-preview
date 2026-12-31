@@ -1115,7 +1115,7 @@ export function showGacha() {
   const pity = q(".gp-pity", s);
   pity.innerHTML = `<div class="pb"><span class="pb-label"><span>SSR</span><span>保底</span></span><div class="st"><i style="width:${(m.pity / GACHA.pity) * 100}%;background:linear-gradient(90deg,#ffe36a,#ff9a2e)"></i></div><span>${m.pity}/${GACHA.pity}</span></div>
     <div class="pb"><span class="pb-label"><span>SR</span><span>保底</span></span><div class="st"><i style="width:${Math.min(10, m.pity10) * 10}%;background:linear-gradient(90deg,#e0b0ff,#a060ff)"></i></div><span>${Math.min(10, m.pity10)}/10</span></div>
-    <div class="rates">概率 <b style="color:#ffd84a">SSR 3%</b> · <b style="color:#d6a8ff">SR 14%</b> · <b style="color:#8ac8ff">R 33%</b> · N 50%<span class="rf"> ｜ 满级的重复天赋返还晶石</span></div>`;
+    <div class="rates">概率 <b style="color:#ffd84a">SSR 3%</b> · <b style="color:#d6a8ff">SR 14%</b> · <b style="color:#8ac8ff">R 33%</b> · N&nbsp;50%<span class="rf"><span class="rf-sep"> ｜ </span>满级的重复天赋返还晶石</span></div>`;
   const b = q(".gp-btns", s);
   const b1 = btn(`<span>单抽</span><small>${GACHA.cost1}<i class="cur gem"></i></small>`, "blue pull-btn", () => doPull(1));
   const b10 = btn(`<span>十连</span><small>${GACHA.cost10}<i class="cur gem"></i> · 必出SR</small>`, "pink pull-btn", () => doPull(10));
@@ -1391,7 +1391,7 @@ function capsulePhysics(dome, machine) {
   const draw = () => {
     const W = dome.clientWidth, dpr = Math.min(3, window.devicePixelRatio || 1), px = Math.round(W * dpr);
     if (cv.width !== px) (cv.width = cv.height = px), (cv.style.width = cv.style.height = W + "px");
-    const s = W * dpr, lw = 3 * dpr, rad = r * s;
+    const s = W * dpr, lw = s * 3 / 178, rad = r * s;
     g.clearRect(0, 0, px, px);
     for (const b of balls) {
       g.save();

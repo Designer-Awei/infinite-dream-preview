@@ -3879,4 +3879,139 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
   height:var(--g-header-h);display:flex;flex-direction:column;justify-content:space-between;
   font-size:clamp(18px,5.5vh,25px);line-height:1;padding-block:4px 2px;
 }
-.gacha2 .topbar .logo span {font-size:clamp(10px,3.1vh,14px);line-height:1}
+.gacha2 .topbar .logo span {font-size:clamp(10px,3.1vh,14px);line-height:1;transform:translateY(2px)}
+
+/* Five featured cards, retaining the original interaction and readable names. */
+.gacha2 .gp-feat {grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,.65vw,6px)}
+.gacha2 .gp-feat .vc {container-type:inline-size;padding-inline:2px}
+.gacha2 .gp-feat .vc-n {font-size:clamp(7.5px,19cqw,12px);white-space:normal;line-height:1.12}
+.gacha2 .gp-feat .vc-i .pxi {width:clamp(14px,55cqw,36px)}
+.gacha2 .gp-feat .vc-s {font-size:clamp(7px,15cqw,10px)}
+@media(max-width:600px){.gacha2 .gp-feat .vc {padding-inline:1px;border-width:2px;border-radius:7px}}
+
+.gacha2 .gp-feat .vc {justify-content:space-evenly}
+@media(max-width:600px){
+ .gacha2 .gp-head {margin-bottom:3px;gap:4px}
+ .gacha2 .gp-poolbtn {padding:1px 4px 1px 2px;font-size:10px;border-width:2px}
+ .gacha2 .gp-poolbtn img {width:15px;height:15px}
+ .gacha2 .gp-banner {padding:4px}
+ .gacha2 .gp-pity {padding:3px 5px;gap:1px;font-size:9px}
+ .gacha2 .gp .rates {font-size:8px}
+ .gacha2 .pull-btn {padding:2px 5px 3px!important;font-size:16px!important}
+ .gacha2 .pull-btn small {font-size:10px}
+ .gacha2 .gp-feat .vc {padding-block:2px;gap:1px}
+ .gacha2 .gp-feat .vc-n {line-height:1.1;white-space:nowrap}
+}
+
+
+.gacha2::before {width:210vmax;height:210vmax;border-radius:0}
+/* Short ratios use a vertically balanced board, not the phone's bottom-
+   anchored skinny strip. The three panels share a bottom and their available
+   height is apportioned deliberately instead of stretching only the cards. */
+@media(max-aspect-ratio:8/5){
+ .gacha2 {--g-min-top:max(58px,calc(var(--g-header-h) + 24px),calc(env(safe-area-inset-top,0px) + 50px));--g-stash:clamp(28px,5vw,52px);--sg:clamp(7px,1vw,12px);--gw:min(calc(var(--g-usable) * .42),calc((100vh - var(--g-b) - var(--g-min-top)) * .78));--gt:calc(var(--g-min-top) + (100vh - var(--g-b) - var(--g-min-top) - var(--g-height)) * .5)}
+ .gacha2.has-stash .gp {display:grid;grid-template-rows:minmax(0,1.35fr) minmax(0,.83fr) minmax(0,.75fr);gap:clamp(5px,1.1vh,10px)}
+ .gacha2 .gp-pity {justify-content:center;font-size:clamp(9px,2.05vh,16px);gap:clamp(2px,.8vh,6px)}
+ .gacha2 .gp-pity .st {height:clamp(8px,1.75vh,14px)}
+ .gacha2 .gp .rates {font-size:clamp(8px,1.65vh,14px)}
+ .gacha2 .gp-btns .pull-btn {font-size:clamp(16px,4.1vh,34px)!important;height:100%}
+ .gacha2 .gp-btns .pull-btn small {font-size:clamp(10px,2.1vh,16px)}
+ .gacha2 .gp-feat .vc {justify-content:center;gap:clamp(2px,.8vh,7px);padding-top:clamp(12px,2.8vh,20px)}
+ .gacha2 .gp-feat .vc-i .pxi {width:clamp(16px,66cqw,52px)}
+ .gacha2 .gp-feat .vc-n {font-size:clamp(7.5px,19cqw,14px)}
+ .gacha2 .gp-feat .vc-r {display:block;font-size:clamp(7px,1.45vh,11px);line-height:1.2;padding-inline:3px}
+ .gacha2 .gp-feat .vc-s {display:block;font-size:clamp(7px,15cqw,11px)}
+}
+@media(max-aspect-ratio:7/5){.gacha2{--gw:min(calc(var(--g-usable) * .45),calc((100vh - var(--g-b) - var(--g-min-top)) * .78))}}
+
+/* Scale ink with the machine itself, not device-independent fixed pixels.
+   A tablet has a proportionately larger board, typography and stroke. */
+.gacha2 {--gm-u:calc(var(--gw) / 220)}
+.gacha2 .gm-dome,.gacha2 .gm-base {border-width:calc(6 * var(--gm-u))}
+.gacha2 .gm-neck,.gacha2 .gm-crank,.gacha2 .gm-chute {border-width:calc(5 * var(--gm-u))}
+.gacha2 .gm-crank i {left:40%;width:20%;border-width:calc(3 * var(--gm-u));border-radius:calc(6 * var(--gm-u))}
+.gacha2 .gm-slot {border-width:calc(3 * var(--gm-u));border-radius:calc(4 * var(--gm-u))}
+.gacha2 .gm-base {border-radius:calc(18 * var(--gm-u)) calc(18 * var(--gm-u)) calc(10 * var(--gm-u)) calc(10 * var(--gm-u))}
+.gacha2 .gm-neck {border-radius:calc(8 * var(--gm-u))}
+.gacha2 .gm-chute {border-bottom:0;border-radius:calc(12 * var(--gm-u)) calc(12 * var(--gm-u)) 0 0;bottom:calc(-6 * var(--gm-u))}
+.gacha2 .gm-dome::after {box-shadow:inset 0 0 0 calc(4 * var(--gm-u)) rgba(255,255,255,.25),inset calc(10 * var(--gm-u)) calc(-16 * var(--gm-u)) 0 rgba(80,30,140,.18)}
+@media(min-width:650px) and (max-aspect-ratio:8/5) {
+ .gacha2 {--gu:clamp(1px,calc(100vw / 630),2.2px);--g-header-h:calc(40 * var(--gu));--g-min-top:max(calc(64 * var(--gu)),calc(env(safe-area-inset-top,0px) + 56 * var(--gu)));--g-stash:calc(44 * var(--gu));--sg:calc(8 * var(--gu));--ui-stroke-small:calc(1.5 * var(--gu));--ui-stroke-label:calc(2 * var(--gu));--ui-stroke-title:calc(3 * var(--gu))}
+ .gacha2 .topbar {top:max(calc(8 * var(--gu)),env(safe-area-inset-top));gap:calc(8 * var(--gu))}
+ .gacha2 .topbar .back-btn {font-size:calc(14 * var(--gu));padding-inline:calc(12 * var(--gu));border-width:calc(3 * var(--gu));border-radius:calc(9 * var(--gu))}
+ .gacha2 .topbar .logo {font-size:calc(21 * var(--gu));padding-block:calc(3 * var(--gu)) calc(2 * var(--gu));margin-left:calc(6 * var(--gu))}
+ .gacha2 .topbar .logo span {font-size:calc(11 * var(--gu))}
+ .gacha2 .topbar .pill {font-size:calc(16 * var(--gu));padding:calc(4 * var(--gu)) calc(12 * var(--gu)) calc(4 * var(--gu)) calc(6 * var(--gu));border-width:calc(3 * var(--gu));border-radius:calc(20 * var(--gu))}
+ .gacha2 .topbar .pill .cur {width:calc(20 * var(--gu));height:calc(20 * var(--gu))}
+ .gacha2 .stashbar {gap:calc(6 * var(--gu));padding:calc(6 * var(--gu)) calc(2 * var(--gu));border-width:calc(3 * var(--gu));border-radius:calc(14 * var(--gu))}
+ .gacha2 .sb-h {font-size:calc(13 * var(--gu))}
+ .gacha2 .sb-tube {width:calc(18 * var(--gu));border-width:calc(3 * var(--gu));border-radius:calc(10 * var(--gu))}
+ .gacha2 .sb-n {font-size:calc(16 * var(--gu))}
+ .gacha2 .sb-n small {font-size:calc(11 * var(--gu))}
+ .gacha2.has-stash .gp {grid-template-rows:minmax(0,1.8fr) minmax(0,.8fr) minmax(0,.69fr);gap:calc(8 * var(--gu))}
+ .gacha2 .gp-banner,.gacha2 .gp-pity,.gacha2 .pull-btn {border-width:calc(3 * var(--gu));border-radius:calc(14 * var(--gu))}
+ .gacha2 .gp-banner {padding:calc(7 * var(--gu))}
+ .gacha2 .gp-head {margin-bottom:calc(6 * var(--gu));gap:calc(5 * var(--gu))}
+ .gacha2 .gp-title {font-size:calc(17 * var(--gu))}
+ .gacha2 .gp-poolbtn {font-size:calc(12 * var(--gu));border-width:calc(3 * var(--gu));border-radius:calc(10 * var(--gu));gap:calc(3 * var(--gu));padding:calc(3 * var(--gu)) calc(6 * var(--gu))}
+ .gacha2 .gp-poolbtn img {width:calc(23 * var(--gu));height:calc(23 * var(--gu))}
+ .gacha2 .gp-feat {gap:calc(5 * var(--gu))}
+ .gacha2 .gp-feat .vc {border-width:calc(3 * var(--gu));border-radius:calc(10 * var(--gu));padding-top:calc(21 * var(--gu));padding-bottom:calc(3 * var(--gu));gap:calc(2 * var(--gu));justify-content:space-evenly}
+ .gacha2 .gp-feat .vc-r {font-size:calc(10 * var(--gu));line-height:1.2;top:calc(2 * var(--gu));left:calc(3 * var(--gu));padding-inline:calc(4 * var(--gu))}
+ .gacha2 .gp-feat .vc-i .pxi {width:min(62cqw,calc(30 * var(--gu)))}
+ .gacha2 .gp-feat .vc-n {font-size:min(22cqw,calc(11.5 * var(--gu)));white-space:nowrap}
+ .gacha2 .gp-feat .vc-s {font-size:calc(9.5 * var(--gu))}
+ .gacha2 .gp-tip {font-size:calc(11 * var(--gu))}
+ .gacha2 .gp-pity {font-size:calc(12 * var(--gu));padding:calc(6 * var(--gu)) calc(8 * var(--gu));gap:calc(4 * var(--gu))}
+ .gacha2 .gp-pity .st {height:calc(10 * var(--gu));border-width:calc(2 * var(--gu))}
+ .gacha2 .gp .rates {font-size:calc(9.5 * var(--gu));line-height:1.35}
+ .gacha2 .gp-btns {gap:calc(12 * var(--gu))}
+ .gacha2 .gp-btns .pull-btn {font-size:calc(24 * var(--gu))!important}
+ .gacha2 .gp-btns .pull-btn small {font-size:calc(12 * var(--gu))}
+}
+
+.gacha2 .sb-h,.gacha2 .sb-n {white-space:nowrap}
+.gacha2 .gp .rates .rf {white-space:nowrap}
+@media(max-width:600px) and (max-aspect-ratio:8/5){
+ .gacha2{--g-stash:34px}
+ .gacha2 .stashbar{padding-inline:2px}
+ .gacha2 .sb-h{font-size:11px}
+ .gacha2 .sb-n{font-size:13px}
+ .gacha2 .sb-n small{font-size:9px}
+}
+
+@media(min-width:650px) and (max-aspect-ratio:8/5){
+ .gacha2 .gp .rates .rf {display:block;white-space:nowrap;color:#e4d8ef}
+ .gacha2 .gp .rates .rf-sep {display:none}
+}
+
+
+/* Tablet landscape: retain the phone UI's proportional visual weight without
+   forcing desktop-size fixed pixels into the larger 3:2 viewport.
+   HTML uses only the OS safe area; the wx capsule belongs to the Canvas port. */
+@media (orientation:landscape) and (max-aspect-ratio:8/5) and (min-width:800px) and (min-height:500px) {
+  .mine-hub,.wh-modal > .wh-panel {zoom:clamp(1,calc(100vw / 660px),1.75)}
+  .mine-hub .mh-tl {width:48%;min-width:0;gap:6px}
+  .mine-hub .mh-tl .back-btn {padding-inline:8px!important;font-size:13px!important}
+  .mine-hub .mh-tl .logo {font-size:18px;flex:none}
+  .mine-hub .mh-tl .mh-help {width:30px;height:30px}
+  .mine-hub .mh-tl .mh-freecu {flex:none;overflow:visible;margin-left:0;gap:3px}
+  .mine-hub .mh-freecu img {width:23px!important;height:23px!important}
+  .mine-hub .mh-freecu .fc-v {font-size:14px;line-height:25px}
+  .mine-hub .mh-freecu.ready .fc-v {font-size:15px}
+  .mine-hub .topbar>.pill {font-size:12px;padding-inline:7px}
+  .wh-modal .wh-tl {gap:6px}
+  .wh-modal .wh-tl .back-btn {padding-inline:8px!important}
+  .wh-modal .wh-tl h2 {white-space:nowrap;font-size:17px;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1.05;gap:2px}
+  .wh-modal .wh-tl .wh-cap {margin:0;font-size:11px;line-height:1.05}
+  .wh-modal .wh-tl .wh-dexbtn {width:34px;height:34px}
+  .wh-modal .wh-top {gap:8px}
+  .wh-modal .wh-top .wh-wallet {font-size:11px;gap:6px}
+  .mine-hub .mh-go {font-size:22px!important}
+  .modal > :is(.cd-panel,.kit-panel,.ttl-p,.pact-p,.scene-sheet,.set-p,.help-p,.cdx-p,.chest-sheet) {
+    --tablet-ui:clamp(1,calc(100vw / 750px),1.6);
+    zoom:var(--tablet-ui);
+    max-width:calc(92vw / var(--tablet-ui));
+    max-height:calc(88vh / var(--tablet-ui));
+  }
+}
