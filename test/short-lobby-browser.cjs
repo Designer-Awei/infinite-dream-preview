@@ -25,7 +25,8 @@ const audit=()=>p.evaluate(()=>{
   }
   const g=q('.lb-goal'),gt=g.querySelector('.g-tx b'),go=g.querySelector('.g-go');
   if(gt&&go&&(g.classList.contains('daily-note')||g.classList.contains('unlock-note'))&&range(gt).right>range(go).left+1)issues.push(['notice overlap',gt.textContent,go.textContent]);
-  const info=q('.lb-info'),skills=q('.li-skills'),last=skills.lastElementChild;if(last.getBoundingClientRect().bottom>info.getBoundingClientRect().bottom-1)issues.push(['skill bottom',last.textContent]);
+  const role=q('.li-chips .role');if(!role||role.textContent.length!==4||role.scrollWidth>role.clientWidth+1)issues.push(['role label',role?.textContent,role?.clientWidth,role?.scrollWidth]);
+const info=q('.lb-info'),skills=q('.li-skills'),last=skills.lastElementChild;if(last.getBoundingClientRect().bottom>info.getBoundingClientRect().bottom-1)issues.push(['skill bottom',last.textContent]);
   return issues;
 });
 for(let i=0;i<7;i++){

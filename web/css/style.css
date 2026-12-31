@@ -225,11 +225,11 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
 @keyframes capOpen { to { transform: scale(2.6); opacity: 0; filter: brightness(3); } }
 
 /* ================= lobby v2 (Brawl Stars style home) ================= */
-.lb { --ec: #3aa8ff; --eg: #7fd0ff; --hero-axis: calc(51% - clamp(0px, 9vw - 15vh, 4.5vh)); }
+.lb { --ec: #3aa8ff; --eg: #7fd0ff; --hero-axis: calc(51% - clamp(0px, 9vw - 15vh, 4.5vh)); --lb-left-edge: max(12px, env(safe-area-inset-left)); --lb-hero-clear-width: max(80px, calc(43vw - 2 * clamp(0px, 9vw - 15vh, 4.5vh) - 2 * var(--lb-left-edge) - 12px)); }
 /* Keep the one visible rotating background and halo centered on the character. */
 .lobby.lb::before { left: calc(var(--hero-axis) - 100%); right: auto; width: 200%; }
 .lb-glow { position: absolute; left: var(--hero-axis); top: 55%; width: 70vmin; height: 70vmin; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--eg) 55%, transparent), transparent 70%); opacity: .55; transition: background .4s; pointer-events: none; }
-.lb-left { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 12%; width: 31%; bottom: 3%; display: flex; flex-direction: column; gap: 8px; z-index: 3; }
+.lb-left { position: absolute; left: var(--lb-left-edge); top: 12%; width: 29.5%; bottom: 3%; display: flex; flex-direction: column; gap: 8px; z-index: 3; }
 .lb-info { background: linear-gradient(180deg, rgba(20,12,50,.78), rgba(20,12,50,.6)); border: 3px solid var(--ink); border-radius: 16px; padding: 10px 12px; box-shadow: 0 5px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,.12); flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
 .lb-info.refresh { animation: infoIn .35s ease-out; }
 @keyframes infoIn { from { opacity: 0; transform: translateX(-14px); } }
@@ -252,9 +252,9 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
 .li-lore { font-size: 11.5px; color: #c8c0e8; }
 .lb-center { position: absolute; left: calc(var(--hero-axis) - 18%); width: 36%; top: 9%; bottom: 3%; z-index: 2; pointer-events: none; }
 .lb-rays { position: absolute; left: 50%; top: 52%; width: 90vmin; height: 90vmin; transform: translate(-50%, -50%); background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--eg) 22%, transparent) 0 7deg, transparent 7deg 18deg); border-radius: 50%; -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 72%); mask: radial-gradient(closest-side, #000 20%, transparent 72%); animation: spin 40s linear infinite; }
-.lb-island { position: absolute; left: 50%; bottom: 0; width: min(100%, 64vh); transform: translateX(-50%); }
+.lb-island { position: absolute; left: 50%; bottom: 0; width: min(100%, 64vh, var(--lb-hero-clear-width)); transform: translateX(-50%); }
 .lb-island canvas { width: 100%; image-rendering: pixelated; display: block; filter: drop-shadow(0 10px 0 rgba(0,0,0,.25)); }
-.lb-hero { position: absolute; left: 50%; bottom: 16%; height: 72%; transform: translateX(-50%); pointer-events: auto; cursor: pointer; transform-origin: 50% 100%; }
+.lb-hero { position: absolute; left: 50%; bottom: 16%; height: min(72%, calc(var(--lb-hero-clear-width) / 1.049)); transform: translateX(-50%); pointer-events: auto; cursor: pointer; transform-origin: 50% 100%; }
 .lb-hero img { height: 100%; display: block; filter: drop-shadow(0 0 2px #1a1020) drop-shadow(0 8px 10px rgba(0,0,0,.35)); animation: breathe 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes breathe { 50% { transform: translateY(-1.5%) scaleY(1.012); } }
 .lb-hero.dark img { filter: brightness(.53) saturate(.85) opacity(.94) drop-shadow(0 0 2px #1a1020); }
@@ -3649,6 +3649,7 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
   .lobby.lb {
     --lu: min(.15625vw,.277778vh);
     --tbH: calc(38 * var(--lu));
+    --lb-left-edge: max(calc(12 * var(--lu)),env(safe-area-inset-left));
     --ui-stroke-small: calc(1.7 * var(--lu));
     --ui-stroke-label: clamp(calc(1.6 * var(--lu)),.15em,calc(2.6 * var(--lu)));
     --ui-stroke-title: clamp(calc(1.8 * var(--lu)),.16em,calc(3.3 * var(--lu)));
@@ -3670,7 +3671,7 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
   .lb .topbar .btn > span {font-size:calc(17 * var(--lu))!important}
   .lb .topbar .btn svg {width:calc(21 * var(--lu));height:calc(21 * var(--lu))}
   .lb .lb-left,.lb .lb-right {top:calc(max(calc(8 * var(--lu)),env(safe-area-inset-top)) + var(--tbH) + 7 * var(--lu));bottom:3%}
-  .lb .lb-left {left:max(calc(12 * var(--lu)),env(safe-area-inset-left));gap:calc(9 * var(--lu))}
+  .lb .lb-left {left:var(--lb-left-edge);gap:calc(9 * var(--lu))}
   .lb .lb-right {right:max(calc(12 * var(--lu)),env(safe-area-inset-right));gap:calc(8 * var(--lu))}
   .lb .lb-info {padding:calc(8 * var(--lu));gap:calc(6 * var(--lu));border-width:calc(3 * var(--lu));border-radius:calc(15 * var(--lu))}
   .lb .li-head {column-gap:calc(3 * var(--lu));row-gap:calc(4 * var(--lu));grid-template-columns:max-content minmax(0,1fr) max-content}
@@ -3705,7 +3706,7 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
   .lb .lb-roster .rcard .nm {font-size:calc(9 * var(--lu));padding:var(--lu) 0}
   .lb .lb-roster .rcard .rq {font-size:calc(22 * var(--lu))}
   .lb .lb-roster .rcard .el-ico {width:calc(15 * var(--lu));height:calc(15 * var(--lu));left:calc(2 * var(--lu));top:calc(2 * var(--lu))}
-  .lb .lb-hero {height:min(72%,35vw)}
+  .lb .lb-hero {height:min(72%,35vw,calc(var(--lb-hero-clear-width) / 1.049))}
   .lb .lb-name {font-size:calc(20 * var(--lu))}
   .lb .lb-name small {font-size:calc(12 * var(--lu))}
   .lb .lb-tiles {gap:calc(6 * var(--lu))!important}
@@ -3761,3 +3762,6 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
   .lb .lb-tile .ti {height:calc(27 * var(--lu))}
   .lb .lb-tile .ti img {width:calc(27 * var(--lu));height:calc(27 * var(--lu))}
 }
+
+/* Character identity: keep the full role in detail, concise trait on the lobby. */
+.lb .li-chips .role {flex:1 1 auto;text-align:center}

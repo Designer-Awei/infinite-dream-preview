@@ -1,4 +1,4 @@
-// Lobby chest and hero axis layout: real browser, synthetic profile, five screen ratios.
+// Lobby panel clearance, icon baseline and actual chest/hero axis layout across eight screen ratios.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'../.cache/qa/node_modules/playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const url=process.env.PREVIEW_URL||'http://127.0.0.1:9041/';
@@ -17,6 +17,9 @@ const axes=await p.evaluate(()=>{const lb=document.querySelector('.lobby.lb'),r=
 assert(Math.abs(axes[0]-axes[1])<.1&&Math.abs(axes[1]-axes[2])<.1&&axes[3]==='spin',JSON.stringify(axes));console.log(width,height,JSON.stringify(bounds),JSON.stringify(axes));const center=r=>[r[0]+r[2]/2,r[1]+r[3]/2];
 assert(Math.abs(center(bounds['.lb-pet'])[0]-center(bounds['.dream-chest'])[0])<1);
 assert(Math.abs(center(bounds['.lb-playrow'])[1]-center(bounds['.dream-chest'])[1])<1);
+const clearance=await p.evaluate(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();const l=q('.lb-info'),r=q('.lb-roster'),g=q('.lobby.lb');return {fraction:l.width/g.width,rosterRight:r.right-l.right,heroGap:q('.lb-hero').left-l.right,islandGap:q('.lb-island').left-l.right}});
+assert(Math.abs(clearance.fraction-.295)<.001,JSON.stringify(clearance));assert(Math.abs(clearance.rosterRight)<1,JSON.stringify(clearance));
+console.log('HERO CLEARANCE',width,height,JSON.stringify(clearance));
 const labels=await p.evaluate(()=>[...document.querySelectorAll('.lobby.lb .lb-tiles .tl')].map(e=>{const r=e.getBoundingClientRect(),o=e.closest('button').getBoundingClientRect();return {label:e.textContent,y:r.y,h:r.height,inside:r.left>=o.left+1&&r.right<=o.right-1}}));
 const icons=await p.evaluate(()=>[...document.querySelectorAll('.lobby.lb .lb-tiles .ti img')].map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,nw:e.naturalWidth,nh:e.naturalHeight,loaded:e.complete}}));
 assert.equal(icons.length,3);assert(icons.every(x=>x.loaded&&x.nw===64&&x.nh===64&&Math.abs(x.w-x.h)<.1&&Math.abs(x.w-icons[0].w)<.1),JSON.stringify(icons));
