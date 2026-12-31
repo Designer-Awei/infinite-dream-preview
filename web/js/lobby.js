@@ -548,7 +548,7 @@ function renderHero(s, id, swap) {
     const isl = q(".lb-island", s);
     isl.innerHTML = "";
     isl.appendChild(islandCanvas(e.color));
-    mountChest(isl,s._chestClaimed);
+    mountChest(q(".lb-playrow",s),s._chestClaimed);
     isl.classList.toggle("eternal",titleState().eq==="eternal");
     q(".lb-name", s).innerHTML = `<span class="${(load().cores || {})[id] ? "core-name" : ""}">${c.short}</span><small>${c.title}</small>`;
   };

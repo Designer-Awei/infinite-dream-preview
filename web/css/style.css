@@ -225,8 +225,10 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
 @keyframes capOpen { to { transform: scale(2.6); opacity: 0; filter: brightness(3); } }
 
 /* ================= lobby v2 (Brawl Stars style home) ================= */
-.lb { --ec: #3aa8ff; --eg: #7fd0ff; }
-.lb-glow { position: absolute; left: 50%; top: 55%; width: 70vmin; height: 70vmin; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--eg) 55%, transparent), transparent 70%); opacity: .55; transition: background .4s; pointer-events: none; }
+.lb { --ec: #3aa8ff; --eg: #7fd0ff; --hero-axis: calc(51% - clamp(0px, 9vw - 15vh, 4.5vh)); }
+/* Keep the one visible rotating background and halo centered on the character. */
+.lobby.lb::before { left: calc(var(--hero-axis) - 100%); right: auto; width: 200%; }
+.lb-glow { position: absolute; left: var(--hero-axis); top: 55%; width: 70vmin; height: 70vmin; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--eg) 55%, transparent), transparent 70%); opacity: .55; transition: background .4s; pointer-events: none; }
 .lb-left { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 12%; width: 31%; bottom: 3%; display: flex; flex-direction: column; gap: 8px; z-index: 3; }
 .lb-info { background: linear-gradient(180deg, rgba(20,12,50,.78), rgba(20,12,50,.6)); border: 3px solid var(--ink); border-radius: 16px; padding: 10px 12px; box-shadow: 0 5px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,.12); flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
 .lb-info.refresh { animation: infoIn .35s ease-out; }
@@ -248,7 +250,7 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
 .sk-tx { font-size: 11.5px; line-height: 1.4; color: #e8e4ff; }
 .sk-tx b { display: block; font-weight: normal; color: var(--y1); font-size: 13px; }
 .li-lore { font-size: 11.5px; color: #c8c0e8; }
-.lb-center { position: absolute; left: 33%; width: 36%; top: 9%; bottom: 3%; z-index: 2; pointer-events: none; }
+.lb-center { position: absolute; left: calc(var(--hero-axis) - 18%); width: 36%; top: 9%; bottom: 3%; z-index: 2; pointer-events: none; }
 .lb-rays { position: absolute; left: 50%; top: 52%; width: 90vmin; height: 90vmin; transform: translate(-50%, -50%); background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--eg) 22%, transparent) 0 7deg, transparent 7deg 18deg); border-radius: 50%; -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 72%); mask: radial-gradient(closest-side, #000 20%, transparent 72%); animation: spin 40s linear infinite; }
 .lb-island { position: absolute; left: 50%; bottom: 0; width: min(100%, 64vh); transform: translateX(-50%); }
 .lb-island canvas { width: 100%; image-rendering: pixelated; display: block; filter: drop-shadow(0 10px 0 rgba(0,0,0,.25)); }
@@ -3301,7 +3303,7 @@ body.touchmode .pet-ride-btn small { display:none; }
 @keyframes trialSweep {to{background-position:100% 0}}
 @keyframes trialPulse {from{opacity:.38}to{opacity:1}}
 @keyframes prism {to{filter:hue-rotate(360deg)}}
-.lb .dream-chest{position:absolute;right:8%;width:24%;height:51%;top:1%;border:0;background:transparent;cursor:pointer;pointer-events:auto;z-index:4}
+.lb .dream-chest{position:absolute;left:50%;top:50%;width:min(80%,15vh);aspect-ratio:1;transform:translate(-50%,-50%);border:0;padding:0;background:transparent;cursor:pointer;pointer-events:auto;z-index:4}
 .story-md{z-index:85}
 /* Map/build panels share a steady dim layer; never fade a second full-screen
    backdrop over the animated lobby when entering or returning. */
@@ -3372,7 +3374,9 @@ body.touchmode .pet-ride-btn small { display:none; }
 .cdx-info.curio-info p{white-space:normal}
 .wm-b{cursor:pointer}
 .wm-b.down{opacity:1}
-.lb .chest-hit{position:absolute;left:50%;bottom:0;width:min(100%,64vh);aspect-ratio:220/92;transform:translateX(-50%);pointer-events:none}
+/* Align the chest with the pet column and the actual play-button row. */
+.lb .lb-playrow{position:relative}
+.lb .chest-hit{position:absolute;right:calc(100% + 8px);top:0;width:32%;height:100%;pointer-events:none}
 .modal.cdx-md{z-index:90}
 /* Shared story dialogs use the lobby button, currency, stat-bar and panel skins. */
 .toast{z-index:145}

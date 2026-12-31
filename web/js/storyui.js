@@ -314,15 +314,14 @@ function rewardList(loot,c) {
       <div class="chest-prize ${k==="gems"?"blue":k==="stars"?"gold":"rare"}">${chestIcon(k)}<b class="o1">${n}</b></div>
       <small>${chestName(k)}</small></div>`).join("");
 }
-export function mountChest(island,onClaim) {
-  const center=island.parentNode;
-  center.querySelector(".chest-hit")?.remove();
+export function mountChest(playrow,onClaim) {
+  playrow.querySelector(".chest-hit")?.remove();
   // The chest, including coins and invisible hit area, does not exist until
   // stage 2 is cleared. Legacy accounts use the same unlock threshold.
   if(!featureOpen(load(),"chest"))return;
   const button=el("button","dream-chest",chestArt());
   const hit=el("div","chest-hit");
-  hit.append(button);center.append(hit);
+  hit.append(button);playrow.append(hit);
   button.title="梦境宝箱";button.setAttribute("aria-label",button.title);
   watchChest(button,()=>{
     const c=accrue();
