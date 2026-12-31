@@ -167,6 +167,8 @@ export function tickChest(m,now=Date.now(),regions=[],rand=Math.random) {
   c.stored+=dt; c.rare+=dt;
   c.gems+=dt*gems; c.stars+=dt*stars;
   if(c.rare<ROLL_INTERVAL)return c;
+  // The open dialog ticks every second. Read the world save only on a roll.
+  if(typeof regions==="function")regions=regions();
   const {rows}=chestOdds(m,regions);
   while(c.rare>=ROLL_INTERVAL) {
     c.rare-=ROLL_INTERVAL; c.rolls++;
@@ -178,6 +180,16 @@ export function tickChest(m,now=Date.now(),regions=[],rand=Math.random) {
   return c;
 }
 export const quantity = n => Math.floor(n/(100*HOUR));
+// No lobby polling between visible changes. Retain the rare roll deadline even
+// if both currencies already have whole units. A clock rollback delays accrual.
+export function nextChestUpdate(m,now=Date.now()) {
+  const c=m.story.chest;
+  if(c.stored>=CHEST_LIMIT)return 0;
+  const [gems,stars]=rateUnits(m.story.high);
+  const first=(n,rate)=>quantity(n)?Infinity:Math.ceil((100*HOUR-n)/rate);
+  const delay=Math.min(CHEST_LIMIT-c.stored,ROLL_INTERVAL-c.rare,first(c.gems,gems),first(c.stars,stars));
+  return Math.max(1,Math.min(CHEST_LIMIT,c.at-now+delay));
+}
 export function takeChest(m) {
   const c=m.story.chest,gems=quantity(c.gems),stars=quantity(c.stars);
   c.gems%=100*HOUR; c.stars%=100*HOUR; c.stored=0;

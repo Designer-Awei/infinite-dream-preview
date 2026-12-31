@@ -1,6 +1,6 @@
-// 性能：一局里同时存在多个大招（克劳德领域等）+ 一群敌人时的帧耗时；CPU 降速模拟手机
+// 性能：一局里同时存在多个大招（克劳德领域等）+ 一群敌人时的帧耗时；仅模拟 CPU 降速
 import { createRequire } from "module"; const require = createRequire(import.meta.url); const { chromium } = require("playwright"); const fs = require("fs");
-const PORT = process.argv[2] || 8775, THR = +(process.argv[3] || 4), CID = process.argv[4] || "claude", PROF = process.argv[5];
+const PORT = process.argv[2] || 8775, THR = +(process.argv[3] || process.env.CPU_RATE || 16), CID = process.argv[4] || "claude", PROF = process.argv[5];
 const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2.6, isMobile: true, hasTouch: true })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
 await p.goto(`http://localhost:${PORT}/index.html`); await p.waitForTimeout(200);
 await p.evaluate(() => localStorage.setItem("ai-girls-dungeon-v1", JSON.stringify({ tutorialSeen: true, tokens: 0, chars: ["deepseek", "gpt", "grok", "claude", "doubao", "glm"], sel: "claude" })));

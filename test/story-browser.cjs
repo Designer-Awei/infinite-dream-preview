@@ -159,6 +159,54 @@ module.exports=async(page,out,mode)=>{
     await page.waitForTimeout(350);await shot("full-trial");
     return;
   }
+  if(mode==='chest-life'){
+    const b=page.locator('button.dream-chest');
+    const paused=async expect=>page.waitForFunction(x=>{
+      const btn=document.querySelector('button.dream-chest');
+      const anim=btn.getAnimations({subtree:true});
+      return anim.length&&anim.every(a=>a.playState===(x?'paused':'running'));
+    },expect,{timeout:4000});
+    await page.evaluate(()=>{
+      m.tutorialSeen=true;m.story.high=20;
+      C.tickChest(m,Date.now()-3600000);C.tickChest(m);
+      S.save();L.showLobby();
+    });
+    await paused(false);
+    await tap('.set-btn');await paused(true);
+    const time=()=>b.evaluate(e=>e.querySelector('.chest-sprite').getAnimations()[0].currentTime);
+    await page.waitForTimeout(200);
+    const t=await time();await page.waitForTimeout(420);assert.equal(await time(),t);
+    await page.touchscreen.tap(4,5);await paused(false);
+    await b.evaluate(e=>e.style.transform='translateY(200vh)');await paused(true);
+    await b.evaluate(e=>e.style.transform='');await paused(false);
+    await tap('.dream-chest');await paused(true);
+    await tap('.chest-sheet .mh-help');
+    const stamp=()=>page.locator('.chest-clock strong').textContent();
+    const before=await stamp();await page.waitForTimeout(1300);assert.equal(await stamp(),before);
+    await tap('.chest-rules header button');
+    await page.waitForFunction(v=>document.querySelector('.chest-clock strong').textContent!==v,before);
+    await tap('.chest-sheet header button');await paused(false);
+    // Playwright forces focus in its own CDP session, so exercise the handler
+    // directly here. A standalone Chrome lifecycle test covers actual freeze.
+    await page.evaluate(()=>{
+      Object.defineProperty(document,'hidden',{configurable:true,value:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await paused(true);
+    await page.waitForTimeout(1250);
+    await page.evaluate(()=>{
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await paused(false);
+    assert(await page.evaluate(()=>Date.now()-m.story.chest.at<1000));
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const frame=()=>b.evaluate(e=>parseFloat(getComputedStyle(e.querySelector('.chest-sprite')).backgroundPositionX));
+    assert.equal(await frame(),18.75);
+    await page.evaluate(()=>{C.tickChest(m,Date.now()+86400000);S.save();L.showLobby()});
+    assert.equal(await frame(),43.75);
+    return;
+  }
   if(mode==='dialogs'){
     await page.evaluate(()=>{
       m.story.high=69;m.tutorialSeen=true;
@@ -180,8 +228,15 @@ module.exports=async(page,out,mode)=>{
         assert.deepEqual(bad,[],selector+' '+width+': '+bad);
       };
       await visible('.dream-chest,.pact-chip,.play-btn');
+      assert(await page.locator('.dream-chest').evaluate(b=>{
+        const sides=['::before','::after'].map(k=>getComputedStyle(b,k));
+        const lid=b.querySelector('.chest-sprite').getAnimations()[0];
+        return !b.innerText && sides.every(s=>s.content==='""'&&s.pointerEvents==='none'&&s.backgroundImage.includes('dream-coins')) &&
+          lid.effect.getTiming().duration>=12000 && lid.playState==='running';
+      }));
       await tap('.dream-chest');await visible('.story-sheet button');
       await shot("full-"+width);
+      assert(await page.locator('.dream-chest').evaluate(b=>b.getAnimations({subtree:true}).every(a=>a.playState==='paused')));
       assert.equal(await page.locator('.chest-caption').innerText(),'宝箱已满');
       await tap('.chest-sheet .mh-help');
       await visible('.chest-rules header button');
@@ -225,7 +280,7 @@ module.exports=async(page,out,mode)=>{
         samples.add(parseFloat(getComputedStyle(e).backgroundPositionX));
       }
       idle.play();
-      return samples.size===4 && [0,6.25,12.5,18.75].every(x=>samples.has(x));
+      return idle.effect.getTiming().duration>=12000 && samples.size===3 && [0,6.25,12.5].every(x=>samples.has(x));
     }));
     await tap('.dream-chest');
     assert(await page.locator('.chest-sheet footer button').isDisabled());
@@ -604,7 +659,7 @@ if(require.main===module)(async()=>{
   require('fs').mkdirSync(out,{recursive:true});
   const browser=await chromium.launch({channel:'chrome',args:['--disable-background-networking']});
   try{
-    for(const mode of process.argv.length>2?process.argv.slice(2):['routes','flows','layout','trial','legacy','touch','mine','world','cinema','network','cold','audit','dialogs','rules','regions','notices']){
+    for(const mode of process.argv.length>2?process.argv.slice(2):['routes','flows','layout','trial','legacy','touch','mine','world','cinema','network','cold','audit','dialogs','chest-life','rules','regions','notices']){
       const ctx=await browser.newContext({viewport:{width:804,height:360},isMobile:true,hasTouch:true});
       try{
         const page=await ctx.newPage(),errors=[];

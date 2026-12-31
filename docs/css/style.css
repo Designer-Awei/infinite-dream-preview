@@ -3242,8 +3242,6 @@ body.touchmode .pet-ride-btn small { display:none; }
 @keyframes trialPulse {from{opacity:.38}to{opacity:1}}
 @keyframes prism {to{filter:hue-rotate(360deg)}}
 .lb .dream-chest{position:absolute;right:8%;width:24%;height:51%;top:1%;border:0;background:transparent;cursor:pointer;pointer-events:auto;z-index:4}
-.dream-chest.ready:before{content:"可领";position:absolute;bottom:96%;left:50%;transform:translateX(-50%);font:12px Cubic;color:#ffe674;background:#281734;border:2px solid;border-radius:6px;padding:2px 5px;white-space:nowrap}
-.dream-chest.full:before{content:"已满";color:#ff9f72}
 .story-md{z-index:85}
 .story-md .story-sheet{width:min(620px,92vw);max-height:91dvh;padding:clamp(9px,2.5vh,20px);display:flex;flex-direction:column;gap:8px;color:#f7f1ff;font-size:clamp(12px,3.5vh,15px);text-align:left}
 .story-sheet header,.story-sheet footer,.stage-info,.pact-x{display:flex;align-items:center;gap:8px;flex-shrink:0}
@@ -3320,52 +3318,60 @@ body.touchmode .pet-ride-btn small { display:none; }
 .chest-sprite{display:block;position:relative;aspect-ratio:1;background:url(../assets/ui/dream-chest.webp) 0 0/1700% 100% no-repeat;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 3px 0 #170e30aa)}
 .dream-chest .chest-sprite{position:absolute;width:116%;left:-8%;bottom:0}
 .dream-chest:active .chest-sprite{bottom:-3px}
-.dream-chest.ready:before{bottom:124%}
-.dream-chest,.chest-stage{--cycle:2.6s}
+/* The coins stay planted even while the lid moves or the button is pressed. */
+.lb .dream-chest:before,.lb .dream-chest:after{
+  content:"";position:absolute;pointer-events:none;aspect-ratio:4/3;
+  background:url(../assets/ui/dream-coins.webp) 0 0/200% 100% no-repeat;
+  image-rendering:pixelated;filter:drop-shadow(0 1.5px 0 #291522a8)
+}
+.lb .dream-chest:before{width:44%;bottom:-1%;left:-18%;z-index:1}
+.lb .dream-chest:after{width:38%;bottom:5%;right:-15%;background-position-x:100%}
+.lb .dream-chest.full:after{width:46%;right:-18%}
+.dream-chest,.chest-stage{--cycle:12s;--rest:18.75%;--peak:56.25%}
 .chest-sprite .chest-drop.high img,.chest-sprite .chest-drop.high .st-ico{width:100%;height:100%;object-fit:contain;display:block}
 .no-star .chest-drop.right{display:none}
-.no-star .chest-drop.left{--dx:-34%}
-button.dream-chest:not(.ready)>.chest-sprite,.chest-stage:not(.ready,.opened)>.chest-sprite{animation:chest-idle 3.25s infinite}
-.ready>.chest-sprite{animation:chest-hinge var(--cycle) infinite}
-.full>.chest-sprite{filter:drop-shadow(0 0 5px #ffb125b3)}
+.no-star .chest-drop.left{--dx:-18%}
+button.dream-chest:not(.ready)>.chest-sprite,.chest-stage:not(.ready,.opened)>.chest-sprite{animation:chest-idle 14s infinite}
+.ready>.chest-sprite{background-position-x:var(--rest);animation:chest-hinge var(--cycle) infinite}
+.full>.chest-sprite{--rest:43.75%;--peak:81.25%}
 .opened>.chest-sprite{background-position-x:100%;filter:drop-shadow(0 0 6px #ffcb49)}
 @keyframes chest-idle{
-  0%,13%{background-position-x:0;animation-timing-function:steps(3,end)}
-  32%,44%{background-position-x:18.75%;animation-timing-function:steps(3,end)}
-  59%,100%{background-position-x:0}
+  0%,56%{background-position-x:0%;animation-timing-function:steps(2,end)}
+  61%,64%{background-position-x:12.5%;animation-timing-function:steps(2,end)}
+  69%,100%{background-position-x:0%}
 }
 @keyframes chest-hinge{
-  0%,7%{background-position-x:0;animation-timing-function:steps(2,end)}
-  14%{background-position-x:12.5%;animation-timing-function:steps(8,end)}
-  28%{background-position-x:62.5%;animation-timing-function:steps(3,end)}
-  36%,67%{background-position-x:81.25%;animation-timing-function:steps(3,end)}
-  74%{background-position-x:62.5%;animation-timing-function:steps(8,end)}
-  88%{background-position-x:12.5%;animation-timing-function:steps(2,end)}
-  95%,100%{background-position-x:0}
+  0%,53%{background-position-x:var(--rest);animation-timing-function:steps(1,end)}
+  55%{background-position-x:calc(var(--rest) + 6.25%);animation-timing-function:steps(4,end)}
+  58%{background-position-x:calc(var(--peak) - 6.25%);animation-timing-function:steps(1,end)}
+  60%,74%{background-position-x:var(--peak);animation-timing-function:steps(1,end)}
+  76%{background-position-x:calc(var(--peak) - 6.25%);animation-timing-function:steps(4,end)}
+  79%{background-position-x:calc(var(--rest) + 6.25%);animation-timing-function:steps(1,end)}
+  81%,100%{background-position-x:var(--rest)}
 }
-
 .chest-light,.chest-drop{position:absolute;display:block;opacity:0}
-.chest-light{left:6%;top:29%;width:88%;height:48%;background:radial-gradient(ellipse,#fffddc 0%,#ffdf54b0 28%,#ffa71900 70%)}
-.ready .chest-light{animation:chest-glow var(--cycle) ease-in-out infinite}
-@keyframes chest-glow{0%,9%,94%,100%{opacity:0}30%,71%{opacity:.86}53%{opacity:.46}}
-button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .chest-light{left:43%;width:38%;top:38%;height:42%;background:radial-gradient(ellipse,#fff,#23f8ff99 22%,transparent 67%);animation:chest-glow 3.25s ease-in-out infinite}
-.chest-drop{left:42%;top:50%;width:16%;aspect-ratio:1}
+.chest-light{left:10%;top:39%;width:80%;height:34%;background:radial-gradient(ellipse,#fff3b9,#ffc25788 43%,transparent 72%)}
+.ready .chest-light{opacity:.22;animation:chest-glow 6s ease-in-out infinite alternate}
+.full .chest-light{width:98%;height:55%;left:1%;top:26%;opacity:.38;--low:.32;--high:.52}
+@keyframes chest-glow{from{opacity:var(--low,.15)}to{opacity:var(--high,.32)}}
+button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .chest-light{left:49%;top:43%;width:28%;height:30%;background:radial-gradient(ellipse,#a6fbff,#23f8ff66 33%,transparent 68%);--low:.02;--high:.26;animation:chest-glow 7s ease-in-out infinite alternate}
+.chest-drop{left:44%;top:50%;width:12%;aspect-ratio:1}
 .chest-drop .cur,.chest-drop .cur.gem{display:block;width:100%;height:100%;margin:0;filter:drop-shadow(0 1px 1px #431d46)}
-.chest-drop.left{--dx:-124%;--dy:-190%;--spin:-15deg}
+.chest-drop.left{--dx:-105%;--dy:-155%;--spin:-9deg}
 .chest-drop.right img.cur{width:135%;height:135%;margin:-17%}
-.chest-drop.right{--dx:119%;--dy:-203%;--spin:18deg}
-.chest-drop.high{--dx:0%;--dy:-273%;--spin:12deg}
+.chest-drop.right{--dx:112%;--dy:-160%;--spin:10deg}
+.chest-drop.high{--dx:0%;--dy:-232%;--spin:5deg}
 .ready .chest-drop:not(.high),.full .chest-drop.high{animation:chest-toss var(--cycle) ease-in-out infinite}
-.ready .chest-drop.right{animation-delay:calc(var(--cycle)*.048)}
-.full .chest-drop.high{animation-delay:calc(var(--cycle)*.09)}
+.ready .chest-drop.right{animation-delay:.12s}
+.full .chest-drop.high{animation-delay:.21s}
 @keyframes chest-toss{
-  0%,22%,74%,100%{opacity:0;transform:translate(0,0) scale(.45)}
-  27%{opacity:1;transform:translate(calc(var(--dx)*.42),-68%) scale(.8);animation-timing-function:ease-out}
-  41%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(var(--spin))}
-  51%{opacity:1;transform:translate(var(--dx),calc(var(--dy) + 18%)) rotate(0)}
-  58%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(var(--spin));animation-timing-function:ease-in}
-  70%{opacity:1;transform:translate(calc(var(--dx)*.48),-62%) scale(.85)}
+  0%,58%,73%,100%{opacity:0;transform:translate(0,0) scale(.6)}
+  61%{opacity:.95;transform:translate(calc(var(--dx)*.58),-82%) scale(.85);animation-timing-function:ease-out}
+  65%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(var(--spin))}
+  67%{opacity:1;transform:translate(var(--dx),calc(var(--dy) + 8%));animation-timing-function:ease-in}
+  71%{opacity:.9;transform:translate(calc(var(--dx)*.5),-64%) scale(.8)}
 }
+.chest-paused .chest-sprite,.chest-paused .chest-sprite>*{animation-play-state:paused!important}
 .lb .dream-chest.decor{pointer-events:none;cursor:default}
 .story-md .chest-sheet{width:min(92vw,clamp(482px,139vh,590px));gap:5px;padding:clamp(9px,2.6vh,16px) clamp(14px,4vh,22px)}
 .chest-sheet header h2{order:-2}

@@ -14,7 +14,7 @@ server=ThreadingHTTPServer(('127.0.0.1',0),Handler);threading.Thread(target=serv
 url=os.getenv('PREVIEW_URL',f'http://127.0.0.1:{server.server_port}/')
 with sync_playwright() as w:
     browser=w.chromium.launch(channel="chrome")
-    for rate in map(int,os.getenv('CPU_RATES','1,4,8').split(',')):
+    for rate in map(int,os.getenv('CPU_RATES','1,16').split(',')):
         context=browser.new_context(viewport={'width':804,'height':360},has_touch=True,device_scale_factor=3)
         page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.add_init_script("""const pets=Array.from({length:22},(_,i)=>({uid:'test'+i,id:['dragon','fox','phoenix'][i%3],stage:3,xp:900,q:5,skin:'flow',traits:[['carry',30]],lock:true}));

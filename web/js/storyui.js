@@ -2,12 +2,12 @@ import { mapPreview } from "./lobby.js";
 import { MAPS, MAP_ORDER, pactLevel } from "./data.js";
 import { load, save, settleOnce, profileCurrent } from "./save.js";
 import { loadRun, offerResume } from "./runsave.js";
-import { stage, stages, current, capacity, cardInfo, recipe, expanded, cost, used, milestones, regionOrder, thresholds, CHEST_LIMIT, ROLL_INTERVAL, chestOdds, chestRate, tickChest, quantity, takeChest } from "./campaign.js";
+import { stage, stages, current, capacity, cardInfo, recipe, expanded, cost, used, milestones, regionOrder, thresholds, CHEST_LIMIT, ROLL_INTERVAL, chestOdds, chestRate, nextChestUpdate, tickChest, quantity, takeChest } from "./campaign.js";
 import { eligibleRegions, MATS, matSrc, BIOMES } from "./world.js";
 import { btn, toast, uiRoot, cardIcon } from "./ui.js";
 import { el } from "./util.js";
 import { iconURL } from "./icons.js";
-import { drawEgg } from "./petwh.js";
+import { eggImage } from "./petwh.js";
 import { CUR } from "./mineui.js";
 import { sfx } from "./audio.js";
 import { drawThumb } from "./codex.js";
@@ -151,7 +151,6 @@ const clock=(ms,round=Math.floor)=>{
   return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,"0")).join(":");
 };
 const chestName=k=>chestNames[k]||MATS[Number(k.slice(3))]?.name||"材料";
-const eggImages={};
 function chestIcon(k) {
   if(k==="gems")return CUR.gem();
   if(k==="stars")return CUR.star();
@@ -159,10 +158,7 @@ function chestIcon(k) {
   if(k==="dew"||k==="flow")return '<i class="st-ico '+(k==="dew"?"ur":"hur")+'"></i>';
   if(/^mat[0-6]$/.test(k))return '<img src="'+matSrc(+k.slice(3))+'" alt="">';
   if(!["base","ur","hur"].includes(k))return "";
-  if(!eggImages[k]){
-    const c=document.createElement("canvas");drawEgg(c,0,k);eggImages[k]=c.toDataURL();
-  }
-  return '<img src="'+eggImages[k]+'" alt="">';
+  return '<img src="'+eggImage(k)+'" alt="">';
 }
 const chestArt=()=>'<i class="chest-sprite" aria-hidden="true"><i class="chest-light"></i>'+
   '<i class="chest-drop left">'+CUR.gem()+'</i><i class="chest-drop right">'+CUR.star()+'</i><i class="chest-drop high">'+CUR.gem()+'</i></i>';
@@ -181,9 +177,43 @@ if(typeof document!=="undefined")document.addEventListener("visibilitychange",()
 });
 function accrue(){
   const m=load(), c=m.story.chest, before=c?.rolls;
-  const chest=tickChest(m,Date.now(),eligibleRegions());
+  const chest=tickChest(m,Date.now(),eligibleRegions);
   if(chest && before!==chest.rolls && profileCurrent())save();
   return chest;
+}
+
+// One active clock across the lobby, reward sheet and odds sheet. Hidden time is
+// settled from wall time when the visible layer resumes, never from frame count.
+function watchChest(node,refresh){
+  const root=uiRoot(), layer=node.closest(".modal,.screen");
+  let visible=true,active=false,timeout;
+  const run=()=>{
+    const delay=refresh();
+    if(delay>0)timeout=setTimeout(run,delay);
+  };
+  const sync=()=>{
+    if(!node.isConnected){
+      clearTimeout(timeout);
+      layers.disconnect();viewport.disconnect();
+      document.removeEventListener("visibilitychange",sync);
+      return;
+    }
+    const top=root.querySelectorAll(":scope > .modal,:scope > .screen");
+    const next=visible&&!document.hidden&&top[top.length-1]===layer;
+    node.classList.toggle("chest-paused",!next);
+    if(next===active)return;
+    active=next;
+    clearTimeout(timeout);
+    if(active)run();
+  };
+  const viewport=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();});
+  viewport.observe(node);
+  const layers=new MutationObserver(sync);
+  layers.observe(root,{childList:true});
+  // Switching heroes replaces the hit area without replacing the screen.
+  if(node.matches(".dream-chest"))layers.observe(node.parentNode.parentNode,{childList:true});
+  document.addEventListener("visibilitychange",sync);
+  sync();
 }
 
 function showChestRules(parent) {
@@ -202,11 +232,11 @@ function showChestRules(parent) {
     <p>每次至多 1 件。未开放的概率计入无掉落，当前无掉落 <b>${miss}%</b>。</p>
     <p>区域首胜后可获得对应材料。提前领取保留计时，满 24 小时暂停。</p>`;
   const timer=body.querySelector("strong");
-  const refresh=()=>{
-    if(!md.isConnected||!parent.isConnected)return;
-    timer.textContent=nextRoll(accrue());setTimeout(refresh,1000);
-  };
-  refresh();
+  watchChest(md,()=>{
+    const c=accrue();
+    timer.textContent=nextRoll(c);
+    return c.stored<CHEST_LIMIT?1000:0;
+  });
 }
 
 function rewardList(loot,c,claimed=false) {
@@ -265,11 +295,12 @@ export function mountChest(island,onClaim) {
     button.classList.add("decor");button.setAttribute("aria-hidden","true");return;
   }
   button.title="梦境宝箱";button.setAttribute("aria-label",button.title);
-  const refresh=()=>{
-    if(!button.isConnected)return;
-    chestState(button,accrue());setTimeout(refresh,5000);
-  };
-  refresh();
+  watchChest(button,()=>{
+    const c=accrue();
+    chestState(button,c);
+    button.setAttribute("aria-label",c.stored>=CHEST_LIMIT?"梦境宝箱，已满":canClaim(c)?"梦境宝箱，有收益":"梦境宝箱，积累中");
+    return nextChestUpdate(load());
+  });
   button.onclick=()=>{
     if(document.querySelector(".chest-sheet"))return;
     sfx("click");
@@ -330,18 +361,17 @@ export function mountChest(island,onClaim) {
       setTimeout(()=>{if(md.isConnected){claim.disabled=false;sfx("coin");}},650);
     });
     foot.append(timer,claim);
-    const tick=()=>{
-      if(!md.isConnected||receipt)return;
+    watchChest(md,()=>{
+      if(receipt)return;
       const c=accrue(),full=c.stored>=CHEST_LIMIT;
       claim.disabled=!canClaim(c);
-      chestState(button,c);chestState(stage,c);
+      chestState(stage,c);
       q(".chest-clock strong").textContent=clock(c.stored);
       q(".bar i").style.width=c.stored/CHEST_LIMIT*100+"%";
       q(".chest-caption").textContent=full?"宝箱已满":claim.disabled?"积累中":"待领取";
       rewardList(loot,{gems:quantity(c.gems),stars:quantity(c.stars),loot:c.loot});
       timer.textContent=nextRoll(c);
-      setTimeout(tick,1000);
-    };
-    tick();
+      return full?0:1000;
+    });
   };
 }

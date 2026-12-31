@@ -25,7 +25,7 @@ try {
   await p.evaluate(`__app.fixedQ=true;__app.begin({mode:'solo',pvp:false,seed:162,players:[{id:1,cid:'deepseek',name:'Test',kit:{}}],myId:1,opt:{map:'grass',world:true}});true`);
   await p.wait("!!__app.game?.map");
   await sleep(3000);
-  await p.send("Emulation.setCPUThrottlingRate",{rate:Number(process.env.CPU_RATE || 1)});
+  await p.send("Emulation.setCPUThrottlingRate",{rate:Number(process.env.CPU_RATE || 16)});
   const results=[];
   if(process.argv.includes("--route")){
     // Move the camera through the unedited seeded world, including wet terrain

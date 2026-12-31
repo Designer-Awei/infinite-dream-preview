@@ -160,3 +160,22 @@ for(let n=2;n<=70;n++){
   eq(load().story.chest.loot,{stash:1});
 }
 console.log("PASS chest rates 2-70, 700 gated roll buckets, rare rollover, full chest import and claim");
+{
+  const p=start();p.story.high=2;
+  let reads=0;
+  const regions=()=>{reads++;return [3];};
+  C.tickChest(p,0,regions);
+  eq(C.nextChestUpdate(p,0),5*60000);
+  C.tickChest(p,5*60000,regions);
+  eq(C.nextChestUpdate(p,5*60000),115*60000);
+  C.tickChest(p,2*hour,regions);
+  eq(C.nextChestUpdate(p,2*hour),2*hour);eq(reads,0);
+  C.tickChest(p,4*hour,regions,()=>.4);
+  eq(reads,1);eq(p.story.chest.loot,{mat3:1});
+  C.tickChest(p,24*hour,regions,()=>.99);
+  eq(C.nextChestUpdate(p,24*hour),0);
+  C.takeChest(p);
+  eq(C.nextChestUpdate(p,24*hour),5*60000);
+  eq(C.nextChestUpdate(p,23*hour),hour+5*60000);
+}
+console.log('PASS chest scheduled wakeups, lazy region reads, cap, receipt and rollback');

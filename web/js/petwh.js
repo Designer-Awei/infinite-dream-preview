@@ -54,7 +54,7 @@ export function drawEgg(c, crack = 0, kind = "base") {
 let lastScore = { uid: null, v: 0 }, scoreRaf = 0, injected = null;
 /** Warehouse cards use pre-rendered lossless stills, not persistent canvas layers.
  *  tools/render_warehouse_icons.py uses the original drawEgg/skinnedFrame pixel code. */
-const eggImage = (kind, ready = false) => `assets/warehouse/egg-${kind}-${ready ? 1 : 0}.png`;
+export const eggImage = (kind, ready = false) => `assets/warehouse/egg-${kind}-${ready ? 1 : 0}.png`;
 function portrait(box, p) {
   const src = p.skin ? `assets/warehouse/${p.id}-${p.stage}-${p.skin}.webp` : petPortrait(p.id, p.stage);
   if (box.dataset.portrait === src && box.firstElementChild?.tagName === "IMG") return;

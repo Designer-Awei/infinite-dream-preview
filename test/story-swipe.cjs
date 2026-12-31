@@ -2,7 +2,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright');
 (async()=>{
  const b=await chromium.launch({channel:"chrome"});
  try{
- for(const cpu of [1,4])for(const [who,port] of [['old',8919],['new',8918]]){
+ for(const cpu of [1,Number(process.env.CPU_RATE || 16)])for(const [who,port] of [['old',8919],['new',8918]]){
   const p=await b.newPage({viewport:{width:932,height:430},hasTouch:true,isMobile:true,deviceScaleFactor:3});
   const c=await p.context().newCDPSession(p);
   await c.send("Emulation.setSafeAreaInsetsOverride",{insets:{left:42,right:42,top:0,bottom:12}});

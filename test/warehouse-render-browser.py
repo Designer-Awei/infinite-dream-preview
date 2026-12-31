@@ -29,7 +29,7 @@ with sync_playwright() as w:
             if not popup.count(): break
             popup.get_by_role('button',name='好的').click();page.wait_for_timeout(250)
         page.tap('.lb-pet');page.wait_for_selector('.wh-card[data-uid]');page.wait_for_timeout(1200)
-        if os.getenv('CPU_RATE'):page.context.new_cdp_session(page).send('Emulation.setCPUThrottlingRate',{'rate':float(os.environ['CPU_RATE'])})
+        page.context.new_cdp_session(page).send('Emulation.setCPUThrottlingRate',{'rate':float(os.getenv('CPU_RATE','16'))})
         page.evaluate("""()=>{window.__whStartCount=window.__whCanvasCount;window.__oldEggs=[...document.querySelectorAll('.wh-egg')];window.__oldPets=[...document.querySelectorAll('.wh-grid [data-uid]')];window.__deltas=[];window.__measure=true;let last=performance.now();function loop(t){if(!window.__measure)return;window.__deltas.push(t-last);last=t;requestAnimationFrame(loop)}requestAnimationFrame(loop)}""")
         page.tap('.wh-egg.e-hur')
         assert page.get_by_role('button',name='直接孵化').is_disabled()==(n==27)

@@ -14,7 +14,7 @@ const profile=await mkdtemp(path.join(tmpdir(),'mineguide-chrome-')), chrome=spa
 const result=[];
 try {
 let port;for(let i=0;i<150&&!port;i++){try{port=(await readFile(path.join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]}catch{await sleep(100)}}assert(port,'Chrome port');
-for(const [w,h,dpr,cpu] of (process.env.QA_FAST?[[804,360,3,1]]:[[804,360,3,1],[568,320,2,1],[932,430,3,1],[804,360,3,4]]))for(const variant of (process.env.QA_CANDIDATE_ONLY||!process.env.QA_OLD_ROOT?['new']:['old','new'])){
+for(const [w,h,dpr,cpu] of (process.env.QA_FAST?[[804,360,3,1]]:[[804,360,3,1],[568,320,2,1],[932,430,3,1],[804,360,3,Number(process.env.CPU_RATE || 16)]]))for(const variant of (process.env.QA_CANDIDATE_ONLY||!process.env.QA_OLD_ROOT?['new']:['old','new'])){
 const target=await(await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json();
 const ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise(r=>ws.addEventListener('open',r,{once:true}));let seq=0;const pending=new Map,err=[];ws.addEventListener('message',({data})=>{const m=JSON.parse(data);if(m.method==='Runtime.exceptionThrown')err.push(m.params.exceptionDetails.text+' '+m.params.exceptionDetails.exception?.description);const q=pending.get(m.id);if(q){pending.delete(m.id);m.error?q.reject(m.error):q.resolve(m.result)}});
 const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}))});

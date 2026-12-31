@@ -51,5 +51,30 @@
       "no_background": true,
       "enhance_prompt": false
     }
+  },
+  "groundCoins": {
+    "provider": "PixelLab",
+    "file": "web/assets/ui/dream-coins.webp",
+    "sha256": "71457120a636538302acfd29555cd1838d385c4ab19ac407d7f0701bea96dd31",
+    "job": "generate-image-v2",
+    "format": "lossless WebP",
+    "cell": [
+      64,
+      48
+    ],
+    "columns": 2,
+    "choices": [
+      12,
+      8
+    ],
+    "request": {
+      "image_size": {
+        "width": 64,
+        "height": 48
+      },
+      "description": "Original small ground pickup sprite for a crisp 16 bit pixel game. A very small loose cluster of four plain flat round gold coins on the ground: a tiny short stack of two at back left, two single coins lying flat to the right and front offset, spaced just apart. Viewed from above at a shallow 3/4 RPG angle, coins are wide flat ellipses. Honey gold, amber and soft pale yellow, narrow dark plum pixel outline, deep brown bottom rims, upper left lighting, limited palette, bold readable clean chunky pixel shapes. No sparkles, no stars, no glow or text, no currency symbol, no floor, transparent background. Centered with small margin.",
+      "seed": 2612317,
+      "no_background": true
+    }
   }
 }

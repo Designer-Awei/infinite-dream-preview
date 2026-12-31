@@ -1,6 +1,6 @@
 // 扭蛋机漂浮小球的性能开销：同一页面，小球运动开着 vs 停掉，各 8 秒，比较主线程脚本/样式/布局/绘制时间
 import { createRequire } from "module"; const require = createRequire(import.meta.url); const { chromium } = require("playwright");
-const PORT = process.argv[2] || 8775, THROTTLE = +(process.argv[3] || 1);
+const PORT = process.argv[2] || 8775, THROTTLE = +(process.argv[3] || process.env.CPU_RATE || 16);
 const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 904, height: 405 }, deviceScaleFactor: 2.6, isMobile: true, hasTouch: true })).newPage();
 await p.goto(`http://localhost:${PORT}/index.html`); await p.waitForTimeout(200);
 await p.evaluate(() => localStorage.setItem("ai-girls-dungeon-v1", JSON.stringify({ tutorialSeen: true, tokens: 1194, chars: ["deepseek", "gpt", "grok", "claude", "doubao", "glm"], sel: "doubao" })));

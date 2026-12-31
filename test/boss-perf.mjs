@@ -1,4 +1,4 @@
-// CPU_RATE=4 node test/boss-perf.mjs --built [--detail] [--dragon] [--shots]
+// CPU_RATE=16 node test/boss-perf.mjs --built [--detail] [--dragon] [--shots]
 // --live instead runs a 16 s meteor/spiral fight with adaptive quality and real dt.
 // Advance combat and particles in lockstep. Keep the real rAF, HUD and camera
 // and lock the 2x canvas so adaptive quality cannot mask a regression.
@@ -29,7 +29,7 @@ try {
   await p.evaluate(`__app.fixedQ=${!live};__app.begin({mode:'solo',pvp:false,seed:162,players:[{id:1,cid:'deepseek',name:'Test',kit:${process.argv.includes('--dragon')?"{tal:{},eq:{},cards:[],pet:{id:'dragon',stage:3}}":'{}'}}],myId:1,opt:{map:'grass',world:true}});true`);
   await p.wait("!!__app.game?.map");
   await sleep(3000);
-  await p.send("Emulation.setCPUThrottlingRate",{rate:Number(process.env.CPU_RATE || 1)});
+  await p.send("Emulation.setCPUThrottlingRate",{rate:Number(process.env.CPU_RATE || 16)});
   const results=[],cases=live ? [["boss_core","meteor"]] : [["boss_eye","spiral"],["boss_core","meteor"],["boss_frost",null]];
   for(const [type,attack] of cases){
     const result=await p.evaluate(`(async()=>{
