@@ -3866,3 +3866,17 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
 }
 .pv-stage.gone{opacity:0;transform:none;transition:opacity .22s}
 .pv-cap.open::after{opacity:.63}
+
+/* Gacha header: one shared physical height, readable title/subtitle gap,
+   and the same inset-only button treatment as the lobby toolbar. */
+.gacha2 {--g-header-h:clamp(36px,11vh,48px)}
+.gacha2 .topbar .back-btn {
+  height:var(--g-header-h);padding-block:0;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.6), inset 0 -4px 0 rgba(0,0,0,.15);
+}
+.gacha2 .topbar .back-btn:active {transform:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.15)}
+.gacha2 .topbar .logo {
+  height:var(--g-header-h);display:flex;flex-direction:column;justify-content:space-between;
+  font-size:clamp(20px,6.1vh,28px);line-height:1;padding-block:1px;
+}
+.gacha2 .topbar .logo span {font-size:clamp(11px,3.3vh,15px);line-height:1}
