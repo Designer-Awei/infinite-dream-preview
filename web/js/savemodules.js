@@ -1,5 +1,6 @@
 // Add a store here to include it in transfer, without coupling gameplay modules to each other.
 import {fail,isObject,safeData,SAVE_VERSION} from './saveformat.js';
+import {MAP_ORDER} from './data.js';
 export const SAVE_MODULES=Object.freeze([
   {id:'main',key:'ai-girls-dungeon-v1',version:1,name:'角色与资产'},
   {id:'world',key:'ai-girls-dungeon-world-v1',version:1,name:'世界地图'},
@@ -19,6 +20,13 @@ function validateStory(s){
     (s.trialEnabled!=null&&typeof s.trialEnabled!=="boolean")||
     (s.trialMap!=null&&typeof s.trialMap!=="string")||
     (s.buildZone!=null&&(!Number.isInteger(s.buildZone)||s.buildZone<0||s.buildZone>6)))fail('STRUCTURE','主线进度无效');
+  const receipts=s.trialReceipts;
+  const stepIds=[1,3,5,7,10], milestoneIds=[4,8,12,16,19];
+  if(receipts!=null&&(!Array.isArray(receipts)||receipts.length>35||
+    !receipts.every(r=>isObject(r)&&MAP_ORDER.includes(r.map)&&stepIds.includes(r.step)&&typeof r.credited==="boolean"&&typeof r.newTitle==="boolean"&&(!r.newTitle||r.step===10)&&
+      Number.isInteger(r.mastery)&&(r.step===10?r.mastery>=1&&r.mastery<=7:r.mastery===0)&&
+      (s.paid[r.map]||[]).includes(milestoneIds[stepIds.indexOf(r.step)]))||
+    new Set(receipts.map(r=>r.map+":"+r.step)).size!==receipts.length))fail('STRUCTURE','噩梦奖励记录无效');
   // Permit the previous 4h rare remainder on import; tickChest settles the
   // now-due 3h interval once while retaining loot and accrued balances.
   if(s.chest!=null){

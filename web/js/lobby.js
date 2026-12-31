@@ -7,7 +7,7 @@ import { START_CHARS, CHARS, CHAR_ORDER, ELEM, UNLOCKS, GACHA, RARITY, REACTIONS
 import { redeemCharacter, STASH_ITEM, redeemExchangeCard } from "./save.js";
 import { characterProgress } from "./save.js";
 import { claimable } from "./minequests.js";
-import { PLAYER_NAME_MAX, load, save, pull, checkUnlocks, heroUnlockAmount, ssrDone, gachaDone, loadoutOf, setLoadout, mineState } from "./save.js";
+import { PLAYER_NAME_MAX, load, save, settleOnce, profileCurrent, pull, checkUnlocks, heroUnlockAmount, ssrDone, gachaDone, loadoutOf, setLoadout, mineState } from "./save.js";
 import { sfx, setSound, setMusic, playMusic } from "./audio.js";
 import { el } from "./util.js";
 import { iconURL, skillIcon } from "./icons.js";
@@ -24,7 +24,7 @@ import { showDaily } from "./dailyui.js";
 import { dailyOf, checkedToday, streakNow } from "./daily.js";
 import { showMsg, btn, toast, clear, showNet, showHelp, showUnlock, uiRoot } from "./ui.js";
 import { open as available, condition, current, stage, used, trialAvailable, trialProgress, nextTrial } from "./campaign.js";
-import { mountChest, launchStage, showScene } from "./storyui.js";
+import { mountChest, launchStage, showScene, showTrialReceipt } from "./storyui.js";
 import { app, playMode, mapUnlocked } from "./main.js";
 import { worldPreview, worldExplored, loadWorldSave, MATS } from "./world.js";
 import { showPets } from "./petui.js";
@@ -342,6 +342,7 @@ export function showLobby() {
   function nextNotice() {
     if (!s.isConnected) { observer.disconnect(); return; }
     if (!ready || cinemaLoading || root.querySelector(".modal")) return;
+    const m=load();
     if (m.story.cinema) {
       cinemaLoading = true;
       import("./cinema.js").then(C => {
@@ -359,6 +360,17 @@ export function showLobby() {
       const md = showMsg("旧版试炼核账", "", "知道了", () => { m.story.compensation = []; save(); });
       const details = q(".muted", md); details.classList.add("migration-list");
       details.innerText = m.story.compensation.map(row => row.join(" · ")).join("\n");
+      return;
+    }
+    const receipt=m.story.trialReceipts?.[0];
+    if(receipt) {
+      showTrialReceipt(receipt,()=>{
+        if(!profileCurrent()){observer.disconnect();return toast("存档已更换，请重新打开游戏");}
+        try {settleOnce(()=>{
+          const queue=load().story.trialReceipts,first=queue[0];
+          if(first?.map===receipt.map&&first?.step===receipt.step)queue.shift();
+        });}catch {toast("奖励已到账，确认记录保存失败，请重试");}
+      });
       return;
     }
     // Old pending flags are presentation-only; never force the build editor on a return to lobby.

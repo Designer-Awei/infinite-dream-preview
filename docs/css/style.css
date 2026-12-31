@@ -2641,6 +2641,15 @@ body.touchmode .pet-ride-btn small { display:none; }
 .pm-r.got { color:#8ae08a; }
 .pm-r .pm-lv { flex:none;width:22px;text-align:center;border:1px solid var(--ink);border-radius:5px;background:#5a1030;color:#fff;font-size:11px; }
 .pm-r i { margin-left:auto;font-style:normal; }
+.trial-receipt .panel { min-width:min(260px,72vw);max-height:85dvh;padding:10px 14px; }
+.trial-receipt .panel h2 { margin-bottom:5px; }
+.trial-receipt-scene { font-size:14px;color:#dcd1ff; }
+.trial-receipt .chest-loot { gap:14px;padding:12px 0 8px; }
+.trial-receipt .chest-item { font-size:12px; }
+.trial-receipt-title { display:flex;flex-direction:column;align-items:center;gap:5px;margin:8px 0; }
+.trial-receipt .muted:has(.chest-loot):has(.trial-receipt-title) { display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;column-gap:16px; }
+.trial-receipt-scene,.trial-receipt-note { grid-column:1/-1; }
+.trial-receipt-title small,.trial-receipt-note { color:#d5c9ef;font-size:11px; }
 .pact-chip .pc-state { font-size:12px;color:#ffe0ee; }
 @media(max-width:680px) {
  .pact-p{padding:7px 8px 8px;gap:6px}
@@ -3459,6 +3468,13 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
 .chest-sheet footer{border-top:1px solid #9888d877;padding-top:8px}
 .chest-sheet footer .chest-timer{color:#d3ccfc}
 .chest-sheet footer .btn{min-width:32%;min-height:34px}
+/* Reuse the standard yellow toast; wrap whole reward groupings, never labels. */
+.toast.chest-receipt-toast{z-index:146;max-width:min(90vw,620px);width:max-content;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;padding:7px 12px;font-size:clamp(13px,4vh,16px);line-height:1.25}
+.chest-receipt-toast .cr-head{flex:none;color:#fff;font-weight:normal}
+.chest-receipt-toast .cr-items{min-width:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 10px}
+.chest-receipt-toast .cr-item{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chest-receipt-toast .cr-item>.cur,.chest-receipt-toast .cr-item>img,.chest-receipt-toast .cr-item>.st-ico{width:1.25em;height:1.25em;flex:none;margin:0;object-fit:contain;image-rendering:pixelated}
+
 .story-md .chest-rules{width:min(626px,94vw);gap:3px;font-size:clamp(12px,3.5vh,14px)}
 .chest-rules main{padding-right:3px;line-height:1.28}
 .chest-rule-line{padding:4px 0;color:#ede5ff}

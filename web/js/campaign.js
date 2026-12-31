@@ -62,7 +62,7 @@ function putEgg(m, kind, count, source) {
 }
 // Preserve old claim IDs as reward identifiers. This keeps old save exports,
 // compensation credits and already-earned titles/assets intact without new claims.
-function grantTrialMilestones(m,id,high) {
+function grantTrialMilestones(m,id,high,announce=false) {
   const s=m.story, rows=[], paid=s.paid[id] ??= [];
   for(const r of TRIAL_REWARDS) {
     if (r.step>high || paid.includes(r.lv)) continue;
@@ -75,6 +75,13 @@ function grantTrialMilestones(m,id,high) {
       for (const [kind,n] of r.eggs||[]) putEgg(m,kind,n,"试炼");
     }
     rows.push([MAPS[id].name+" 噩梦第 "+r.step+" 关",credit>=0?"旧奖抵扣":r.step===10?"5000 晶石":r.name]);
+    // A receipt only describes a settled award. The paid milestone above is
+    // the sole source of entitlement; acknowledgement never grants anything.
+    if(announce) {
+      const mastery=r.step===10?mastered(m):0;
+      const newTitle=!!mastery && !m.titles?.own?.[mastery===7?"eternal":"nightmare"];
+      (s.trialReceipts??=[]).push({map:id,step:r.step,credited:credit>=0,mastery,newTitle});
+    }
   }
   if (mastered(m)) {
     const own=(m.titles??={}).own??={};
@@ -87,7 +94,7 @@ function grantTrialMilestones(m,id,high) {
 export function completeTrialStage(m,id,step) {
   if(!trialAvailable(m,id)||!Number.isInteger(step)||step!==trialProgress(m,id)+1||step>10)return [];
   m.story.trialHigh[id]=step;
-  return grantTrialMilestones(m,id,step);
+  return grantTrialMilestones(m,id,step,true);
 }
 // Only legacy checkpoints and pre-story compensation still use a difficulty
 // record. Translate it to the last corresponding milestone; never mint it twice.
@@ -113,6 +120,7 @@ function migrateTrial(m) {
     }
     s.trialEnabled=false;
   }
+  s.trialReceipts??=[];
   if(s.trialEnabled) m.pact=fullPact();
   if(s.buildZone==null) {
     s.buildZone=currentZone(m);
@@ -123,7 +131,7 @@ export function initializeStory(m, legacy) {
   if (m.story?.v===1) { migrateTrial(m); syncPets(m); return; }
   const s=m.story={v:1,legacy,high:0,history:{},keep:[],pool:[],shovels:{},notices:[],tips:{},paid:{},
     credit:[...new Set(Array.isArray(m.pactClaim)?m.pactClaim:[])], warehouse:legacy, compensation:[],
-    trialHigh:{},trialEnabled:false,buildZone:0};
+    trialHigh:{},trialEnabled:false,buildZone:0,trialReceipts:[]};
   m.pactBest??={};
   syncPets(m);
   for (const id of MAP_ORDER.slice(0,3)) if (m.pactBest[id])

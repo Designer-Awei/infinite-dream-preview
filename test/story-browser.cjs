@@ -214,7 +214,7 @@ module.exports=async(page,out,mode)=>{
       m.story.keep=m.story.pool.slice(0,3);
       C.tickChest(m,Date.now()-25*3600000);
       C.tickChest(m,Date.now(),[],()=>.03);
-      S.save();L.showLobby();
+      S.checkUnlocks();m.seenUnlock=m.chars.slice();S.save();L.showLobby();
     });
     for(const [width,height] of [[568,320],[640,360],[667,375],[804,360],[932,430],[1280,720]]){
       await page.setViewportSize({width,height});
@@ -266,7 +266,7 @@ module.exports=async(page,out,mode)=>{
       b.click();b.click();
       ok(m.pets.eggs.base===8&&m.story.chest.rolls===8&&!m.story.chest.stored,'double claim');
     });
-    await page.waitForTimeout(800);await tap('.chest-sheet footer button');
+    await page.waitForSelector('.chest-sheet',{state:'detached'});
     await page.waitForSelector('.lb-pet');
     await page.waitForTimeout(650);
     assert(await page.evaluate(()=>beforeClaim===document.querySelector('.lb-hero')));
@@ -371,12 +371,12 @@ module.exports=async(page,out,mode)=>{
     await page.evaluate(()=>{
       m.story.high=16;m.tutorialSeen=true;
       C.tickChest(m,Date.now()-9600000);
-      S.save();L.showLobby();
+      S.checkUnlocks();m.seenUnlock=m.chars.slice();S.save();L.showLobby();
     });
     await page.waitForTimeout(750);
     await shot('ready');await tap('.dream-chest');await shot('chest');await tap('.chest-sheet footer button');await page.waitForTimeout(800);await shot('paid');
     await page.evaluate(()=>{ok(m.story.chest.rare>=9600000&&m.story.chest.rolls===0,'fraction');});
-    await tap('.chest-sheet header button');
+    await page.waitForSelector('.chest-sheet',{state:'detached'});
     const track=await page.locator('.lm-track').boundingBox();
     const client=await page.context().newCDPSession(page);
     const swipe=(type,x)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:track.y+track.height/2}]:[]});

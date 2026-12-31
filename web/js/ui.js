@@ -28,6 +28,7 @@ export function toast(msg, ms = 1800) {
   const t = el("div", "toast outline", msg);
   root.appendChild(t);
   setTimeout(() => t.remove(), ms);
+  return t;
 }
 const cardById = (id, cid) => CARDS.find((c) => c.id === id) || EVOLUTIONS.find((c) => c.id === id) || fusionCards(cid).find((c) => c.id === id);
 // small icon for a card in build lists: fusion → that girl's skill, 觉醒 → its main ingredient

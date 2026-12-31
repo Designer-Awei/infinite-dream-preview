@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     ev("m.story.high=2;S.save();L.showLobby()");wait(430)
     tap('.dream-chest');snap('empty');tap('.chest-sheet header button')
     ev("m.story.chest.at-=86400000");tap('.dream-chest');snap('full')
-    tap('.chest-sheet footer button');snap('loot',900);tap('.chest-sheet footer button');wait(550)
+    tap('.chest-sheet footer button');snap('loot',900);p.wait_for_selector('.chest-sheet',state='detached');wait(550)
     ev("m.story.high=0;m.story.chest=null;S.save();L.showLobby()");wait(650)
    ev('window.start=performance.now()')
    tap('.play-btn');p.wait_for_function("a.game&&!document.querySelector('.doors')",timeout=22000)

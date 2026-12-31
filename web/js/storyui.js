@@ -4,7 +4,9 @@ import { load, save, settleOnce, profileCurrent } from "./save.js";
 import { loadRun, offerResume } from "./runsave.js";
 import { stage, stages, current, capacity, cardInfo, recipe, expanded, cost, used, milestones, trialProgress, trialAvailable, nextTrial, TRIAL_REWARDS, currentZone, regionOrder, thresholds, CHEST_LIMIT, ROLL_INTERVAL, chestOdds, chestRate, nextChestUpdate, tickChest, quantity, takeChest } from "./campaign.js";
 import { eligibleRegions, MATS, matSrc, BIOMES } from "./world.js";
-import { btn, toast, uiRoot, cardIcon } from "./ui.js";
+import { btn, toast, uiRoot, cardIcon, showMsg } from "./ui.js";
+import { EGGS } from "./petdata.js";
+import { titleHTML } from "./titles.js";
 import { el } from "./util.js";
 import { iconURL } from "./icons.js";
 import { eggImage } from "./petwh.js";
@@ -194,6 +196,33 @@ function chestIcon(k) {
   if(!["base","ur","hur"].includes(k))return "";
   return '<img src="'+eggImage(k)+'" alt="">';
 }
+/** A settled milestone's lobby receipt. Uses the game's reward tile and standard
+ * message-panel components. The button acknowledges only, never transfers assets. */
+export function showTrialReceipt(receipt,onAcknowledge) {
+  const reward=TRIAL_REWARDS.find(r=>r.step===receipt.step);
+  const item=(name,num,icon,rarity)=>`<div class="chest-item"><div class="chest-prize ${rarity}">${icon}<b class="o1">${num}</b></div><small>${name}</small></div>`;
+  const items=[];
+  if(!receipt.credited) {
+    for(const [kind,n] of reward.eggs||[])items.push(item(EGGS[kind].name,n,chestIcon(kind),"rare"));
+    if(reward.cards)items.push(item("兑换卡",reward.cards,`<img src="${iconURL("cardgold",2)}" alt="">`,"gold"));
+    if(reward.gems)items.push(item("晶石",reward.gems,chestIcon("gems"),"blue"));
+  }
+  const mastery=receipt.mastery, title=mastery===7?"eternal":"nightmare",guard=Math.min(30,15+3*(mastery-1));
+  const progression=mastery?(mastery===7?(receipt.newTitle?"称号解锁 · ":"")+"七区噩梦全通关":
+    (receipt.newTitle?"称号解锁 · ":mastery>1?"称号强化 · ":"称号进度 · ")+`受击抵消 ${guard}%${guard===30?" · 效果已满":""}`):"";
+  const md=showMsg("噩梦首通奖励",
+    `<div class="trial-receipt-scene">${MAPS[receipt.map].name} · 第 ${receipt.step} 关</div>
+     ${items.length?`<div class="chest-loot">${items.join("")}</div>`:""}
+     ${mastery?`<div class="trial-receipt-title">${titleHTML(title)}<small>${progression}</small></div>`:""}
+     <div class="trial-receipt-note">${receipt.credited?"旧版已领奖励 · 本关已抵扣":"奖励已到账"}</div>`,
+    "太好了！",onAcknowledge);
+  md.classList.add("trial-receipt");
+  md.querySelector(".panel").setAttribute("role","dialog");
+  md.querySelector(".panel").setAttribute("aria-label","噩梦首通奖励");
+  md.querySelector(".panel").setAttribute("aria-modal","true");
+  sfx("ssr");
+  return md;
+}
 const chestArt=()=>'<i class="chest-sprite" aria-hidden="true"><i class="chest-light"></i>'+
   '<i class="chest-drop left">'+CUR.gem()+'</i><i class="chest-drop right">'+CUR.star()+'</i><i class="chest-drop high">'+CUR.gem()+'</i></i>';
 const canClaim=c=>!!(quantity(c.gems)||quantity(c.stars)||Object.values(c.loot).some(n=>n>0));
@@ -273,12 +302,12 @@ function showChestRules(parent) {
   });
 }
 
-function rewardList(loot,c,claimed=false) {
+function rewardList(loot,c) {
   const items=[["gems",c.gems],["stars",c.stars],...Object.entries(c.loot)];
-  const key=JSON.stringify(items)+claimed;
+  const key=JSON.stringify(items);
   if(loot.dataset.items===key)return;
   loot.dataset.items=key;
-  loot.innerHTML=items.filter(([k,n])=>n||!claimed&&(k==="gems"||k==="stars")).map(([k,n])=>
+  loot.innerHTML=items.filter(([k,n])=>n||k==="gems"||k==="stars").map(([k,n])=>
     `<div class="chest-item${n?"":" zero"}" aria-label="${chestName(k)} ×${n}">
       <div class="chest-prize ${k==="gems"?"blue":k==="stars"?"gold":"rare"}">${chestIcon(k)}<b class="o1">${n}</b></div>
       <small>${chestName(k)}</small></div>`).join("");
@@ -289,33 +318,14 @@ function turnLid(sprite,from,to,msPerFrame){
   sprite.animate([from,to].map(n=>({backgroundPositionX:n*6.25+"%"})),
     {duration:steps*msPerFrame,easing:"steps("+steps+",end)"});
 }
-function collect(stage,loot){
-  const source=stage.firstElementChild.getBoundingClientRect();
-  const prizes=[...loot.querySelectorAll(".chest-prize")].map(el=>[el,el.getBoundingClientRect()]);
-  prizes.forEach(([prize,r],i)=>{
-    const x=source.x+source.width*.5-r.x-r.width/2, y=source.y+source.height*.53-r.y-r.height/2;
-    prize.firstElementChild.animate([
-      {transform:"translate(0,0)",opacity:1},
-      {transform:`translate(${x*.55}px,${y-12}px) scale(.86)`,opacity:1,offset:.65},
-      {transform:`translate(${x}px,${y}px) scale(.3)`,opacity:0}
-    ],{duration:218,delay:i*10,easing:"ease-in",fill:"forwards"});
-  });
-}
-function celebrate(stage,loot){
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const source=stage.firstElementChild.getBoundingClientRect();
-  const prizes=[...loot.querySelectorAll(".chest-prize")].map(el=>[el,el.getBoundingClientRect()]);
-  // Fly the real reward icons to their slots, staggered within the existing claim cooldown.
-  prizes.forEach(([prize,r],i)=>{
-    const x=source.x+source.width*.5-r.x-r.width/2, y=source.y+source.height*.53-r.y-r.height/2;
-    const item=prize.firstElementChild;
-    item.animate([
-      {transform:`translate(${x}px,${y}px) scale(.4)`,opacity:0},
-      {transform:`translate(${x*.7}px,${y-26}px) scale(1.15)`,opacity:1,offset:.35},
-      {transform:"translate(0,0) scale(1)",opacity:1}
-    ],{duration:375,delay:130+i*18,fill:"backwards",easing:"ease-out"});
-    prize.querySelector("b").animate([{opacity:0},{opacity:1}],{duration:105,delay:390+i*18,fill:"backwards"});
-  });
+// Receipt uses the shared yellow reward toast, not a second modal.
+function showChestReceipt(receipt) {
+  const items=[["gems",receipt.gems],["stars",receipt.stars],...Object.entries(receipt.loot)].filter(([,n])=>n>0);
+  uiRoot().querySelector(".chest-receipt-toast")?.remove();
+  const node=toast('<span class="cr-head">领取成功</span><div class="cr-items">'+items.map(([k,n])=>
+    '<span class="cr-item">'+chestIcon(k)+'<span>'+chestName(k)+' +'+n+'</span></span>').join("")+'</div>',items.length>3?3400:2400);
+  node.classList.add("chest-receipt-toast");
+  node.setAttribute("role","status");
 }
 
 export function mountChest(island,onClaim) {
@@ -338,14 +348,13 @@ export function mountChest(island,onClaim) {
   button.onclick=()=>{
     if(document.querySelector(".chest-sheet"))return;
     sfx("click");
-    let receipt=null,collecting=false,lidAngle=()=>16;
+    let receipt=null,lidAngle=0;
     const {md,body,foot,close}=sheet("梦境宝箱","chest-sheet",()=>{
       if(!receipt)return;
       onClaim(receipt);
       const sprite=document.querySelector("button.dream-chest:not(.ready) .chest-sprite");
       if(!sprite||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-      const angle=lidAngle();
-      if(angle)turnLid(sprite,angle,0,29);
+      if(lidAngle)turnLid(sprite,lidAngle,0,29);
       // Start the next idle at rest so the first closed frame joins cleanly.
       for(const anim of sprite.getAnimations())if(anim.animationName==="chest-idle")anim.currentTime=0;
     });
@@ -362,37 +371,21 @@ export function mountChest(island,onClaim) {
       <div class="chest-caption"></div><div class="chest-loot" aria-live="polite"></div>`;
     const q=k=>body.querySelector(k),stage=q(".chest-stage"),loot=q(".chest-loot"),timer=el("span","chest-timer");
     const claim=btn("全部领取","",()=>{
-      if(receipt){
-        if(collecting)return;
-        if(matchMedia("(prefers-reduced-motion: reduce)").matches)return close();
-        collecting=true;claim.disabled=true;
-        collect(stage,loot);
-        setTimeout(close,295);
-        return;
-      }
+      // Commit and dismiss in the same click. Keep a receipt guard even if
+      // the old detached button is queued again; storage failure keeps panel.
+      if(receipt||!md.isConnected)return;
       if(!profileCurrent())return toast("存档已更换，请重新打开游戏");
       const c=accrue();
       if(!canClaim(c))return;
       try{receipt=settleOnce(()=>takeChest(load()));}
       catch{return toast("存储空间不足，奖励仍在箱中");}
+      claim.disabled=true;
       document.querySelector(".tok").textContent=load().tokens;
+      lidAngle=Math.round(parseFloat(getComputedStyle(stage.firstElementChild).backgroundPositionX)/6.25)||0;
       button.classList.remove("ready","full");
-      claim.textContent="收下";claim.disabled=true;
-      const sprite=stage.firstElementChild;
-      const angle=Math.round(parseFloat(getComputedStyle(sprite).backgroundPositionX)/6.25);
-      stage.className="chest-stage opened";
-      if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
-        turnLid(sprite,angle,16,23);
-        // A header/backdrop tap can close the panel before the opening ends.
-        const now=performance.now();
-        lidAngle=()=>Math.min(16,angle+Math.floor((performance.now()-now)/23));
-      }
-      q(".chest-caption").textContent="本次收获已入账";
-      q(".chest-clock span").textContent="本次挂机";
-      timer.textContent="已重新积累 · 稀有计时保留";
-      rewardList(loot,receipt,true);celebrate(stage,loot);
       sfx("pickup");
-      setTimeout(()=>{if(md.isConnected){claim.disabled=false;sfx("coin");}},650);
+      close();
+      showChestReceipt(receipt);
     });
     foot.append(timer,claim);
     watchChest(md,()=>{

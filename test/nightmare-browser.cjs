@@ -77,6 +77,14 @@ const url=process.env.PREVIEW_URL||'http://127.0.0.1:8985/';
     await p.getByRole('button',{name:'返回大厅',exact:true}).tap();
     await p.locator('.play-btn').waitFor({timeout:90000});
     assert((await p.locator('.play-btn').innerText()).includes('2'));
+    await p.locator('.trial-receipt').waitFor();
+    assert((await p.locator('.trial-receipt').innerText()).includes("UR 宠物蛋"));
+    assert.equal(await p.locator('.modal').count(),1);
+    await p.screenshot({path:'.cache/qa/nightmare-first-receipt.png'});
+    const beforeAck=await p.evaluate(()=>JSON.stringify({tokens:m.tokens,eggs:m.pets.eggs,paid:m.story.paid}));
+    await tap('.trial-receipt button');
+    assert.equal(await p.evaluate(()=>m.story.trialReceipts.length),0);
+    assert.equal(await p.evaluate(()=>JSON.stringify({tokens:m.tokens,eggs:m.pets.eggs,paid:m.story.paid})),beforeAck);
    }else{
     await tap('.scene-sheet header button');
    }
