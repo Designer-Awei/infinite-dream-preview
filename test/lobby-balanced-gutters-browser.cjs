@@ -1,5 +1,5 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'../.cache/qa/node_modules/playwright'),fs=require('fs'),assert=require('node:assert/strict');
-const out=process.env.QA_OUT||'.cache/qa/lobby-gutter-6';fs.mkdirSync(out,{recursive:true});
+const out=process.env.QA_OUT||'.cache/qa/lobby-gutter-4';fs.mkdirSync(out,{recursive:true});
 const url=process.env.PREVIEW_URL||'http://127.0.0.1:9041/';
 assert(['localhost','127.0.0.1'].includes(new URL(url).hostname));
 (async()=>{const b=await chromium.launch({channel:'chrome',args:['--mute-audio']});try{
@@ -18,8 +18,8 @@ for(const [width,height] of [[480,320],[568,320],[640,360],[804,360],[932,430],[
    for(const el of document.querySelectorAll(".li-chips .role,.lb-goal.daily-note .g-tx b,.lb-goal.unlock-note .g-tx b"))if(el.scrollWidth>el.clientWidth+1)issues.push(["short-label",el.textContent,el.scrollWidth,el.clientWidth]);
    return {left:l.left,right:innerWidth-rr.right,bottom:innerHeight-b.bottom,rightBottom:innerHeight-rr.bottom,brandAlign:top.left-l.left,heroClear:center.left-l.right,heroRight:rr.left-center.right,petAxis:pet.left+pet.width/2,chestAxis:chest.left+chest.width/2,playAxis:play.top+play.height/2,chestY:chest.top+chest.height/2,issues};
   });
-  const expected=(side==='none'?0:.045),pad=(1-expected)*.02,edge=Math.max(.06,expected+pad);
-  assert(Math.abs(data.left-width*(side==='left'?edge:.06))<.2&&Math.abs(data.right-width*(side==='right'?edge:.06))<.2);
+  const expected=(side==='none'?0:.045),pad=(1-expected)*.02,edge=Math.max(.04,expected+pad);
+  assert(Math.abs(data.left-width*(side==='left'?edge:.04))<.2&&Math.abs(data.right-width*(side==='right'?edge:.04))<.2);
   assert(Math.abs(data.bottom-height*.05)<.2&&Math.abs(data.rightBottom-height*.05)<.2);
   assert(data.heroClear>=4&&data.heroRight>=4&&Math.abs(data.brandAlign)<.1&&Math.abs(data.petAxis-data.chestAxis)<1&&Math.abs(data.chestY-data.playAxis)<1);assert.deepEqual(data.issues,[]);
   samples.push({side,...data});console.log(width,height,JSON.stringify(samples.at(-1))); 
