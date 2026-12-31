@@ -1,6 +1,6 @@
 // 梦境航线：单人主线每局生成一张 7 步分支路线，每一步在 2～3 个房间里选 1 个。
 // 节点全部复用现有房间：战斗 / 精英 / 补给 / 首领，加上三种轻量新房间：事件（一次选择）、挑战（战斗 + 一条规则，
-// 清场多拿一次选卡）、宝藏（一小波怪，必出轮换稀有怪，道具更多）。
+// 清场多拿一次选卡）、宝藏（一小波怪，有对应稀有怪的区域必出本区怪，道具更多）。
 import { RUN, CURSES } from "./data.js";
 import { rng } from "./util.js";
 import { PAL } from "../pixelfx/core/color.js";
@@ -74,7 +74,9 @@ export function makeRoute(seed) {
   return { cols, step: 0, at: 0, path: [0], choices: 0 };
 }
 function pickKind(r, s, not = null) {
-  const w = s <= 1 ? { combat: 4, event: 2, treasure: 1, challenge: 1 } : { combat: 3, event: 2, challenge: 2, treasure: 1.2, nest: s >= 2 ? 1.3 : 0, elite: s >= 3 ? 1.5 : 0, shop: s === 2 || s === 5 ? 2 : 0.3 };
+  // Each eligible node draw independently rolls a 2% gold-door chance.
+  if (!(not && not.has("treasure")) && r() < .02) return "treasure";
+  const w = s <= 1 ? { combat: 4, event: 2, challenge: 1 } : { combat: 3, event: 2, challenge: 2, nest: s >= 2 ? 1.3 : 0, elite: s >= 3 ? 1.5 : 0, shop: s === 2 || s === 5 ? 2 : 0.3 };
   const ks = Object.keys(w).filter((k) => w[k] > 0 && !(not && not.has(k)));
   return r.weighted(ks, (k) => w[k]);
 }

@@ -63,26 +63,20 @@ const assert=require('node:assert/strict'),path=require('node:path');
    ok(hp(cg,outside)===30&&cg.map.t[w]===M.WALL,'range/wall unchanged');
    const [mg,mp]=make('claude');mp.x=320;mp.y=272;mp.core=1;const moving=prop(mg,15,8,M.CRATE,100),enemy=mg.spawnEnemy('slime',mp.x+210,mp.y);enemy.spawnT=0;enemy.hp=10000;castUlt(mg,mp,0,null);ok(hp(mg,moving)===100,'outside first');
    for(let i=0;i<25;i++)mg.updateZones(.1);ok(hp(mg,moving)<100,'moving core domain hits props at current location');
-   // Treasure pool: each seeded permutation has all three and repeats only
-   // after three treasure rooms. Same seed gives same result.
-   const types=['slime_gold','jelly_aurora','skull_obsidian'],dist={};
-   for(let seed=0;seed<2000;seed++){const picks=[0,1,2].map(i=>C.treasureRareOf(seed,i));ok(new Set(picks).size===3&&picks.every(x=>types.includes(x)),'treasure rotation');ok(C.treasureRareOf(seed,3)===picks[0],'cycle');dist[picks[0]]=(dist[picks[0]]||0)+1;}
+   const R=await import('./js/route.js'),dist={nodes:0,treasure:0};
+   for(let seed=0;seed<20000;seed++){const nodes=R.makeRoute(seed).cols.slice(1,-1).flat();dist.nodes+=nodes.length;dist.treasure+=nodes.filter(n=>n.kind==='treasure').length;}
+   ok(dist.treasure/dist.nodes>.012&&dist.treasure/dist.nodes<.025,'2% gold door rate '+JSON.stringify(dist));
    const spawned=[];
    for(const map of D.MAP_ORDER){
     const [tg,tp]=make('claude',{map});tg.room={kind:'combat',waves:[['slime']],treasure:true};tg.wave=-1;tg.raresSeen=2;tg.enemies=[];tg.spawnWave();
-    const rare=tg.enemies.filter(e=>e.def.rare);ok(rare.length===1,'guaranteed treasure across cap '+map);
-    const rr=rare[0],rewardMap=C.treasureCurioMap(map,rr.def.rare);tg.kill(rr,tp);
-    ok(tg.curiosFound.length===1&&C.CURIOS[tg.curiosFound[0]].map===rewardMap,'correct curio reward '+map);
-    spawned.push({map,type:rr.type,rewardMap});
+    const rare=tg.enemies.filter(e=>e.def.rare), expected=C.rareOf(map);ok(rare.length===(expected?1:0),'regional treasure '+map);
+    if(expected){const rr=rare[0];ok(rr.type===expected,'regional guardian');tg.kill(rr,tp);ok(tg.curiosFound.length===1&&C.CURIOS[tg.curiosFound[0]].map===map,'correct curio reward '+map);spawned.push({map,type:rr.type,rewardMap:map});}
     tg.room={kind:'combat',waves:[['slime']]};tg.wave=-1;tg.enemies=[];tg.spawnWave();ok(tg.enemies.every(e=>!e.def.rare),'regular rare cap retained');
    }
    // Show the real selection card for the visual check, not a standalone asset.
    const [ig,ip]=make('claude');ip.cards={};U.showCards(ig,ip,['pain_power','hp_up','dodge_crit'],()=>{});
-   const [rot,rp]=make('claude',{map:'grass'});rot.route={cols:[[{kind:'treasure'}],[{kind:'treasure'}],[{kind:'treasure'}]],path:[0,0,0],at:0};
-   const rotation=[];for(let n=0;n<3;n++){rot.roomIdx=n;rot.room={kind:'combat',waves:[['slime']],treasure:true};rot.wave=-1;rot.enemies=[];rot.spawnWave();rotation.push(rot.enemies.find(e=>e.def.rare).type)}
-   ok(new Set(rotation).size===3,'live treasure rotation');
    window.__propBench=()=>{const b=make('deepseek')[0],q=b.players[0];for(let i=0;i<24;i++)prop(b,4+i%8,4+Math.floor(i/8));const samples=[];for(let f=0;f<120;f++){b.bullets=Array.from({length:150},(_,i)=>b.mkBullet(q,{x:80+(i%15)*20,y:80+Math.floor(i/15)*20,h:20,a:(i%8)*.785398,spd:300,dmg:0.1,elem:'water',kind:'deepseek',r:2,life:1}));const start=performance.now();b.updateBullets(1/60);samples.push(performance.now()-start);}samples.sort((a,b)=>a-b);return{p95:samples[Math.ceil(samples.length*.95)-1],max:samples.at(-1),frames:samples.length,bullets:150}};
-   return {beamRows,crateVisualBounds:[l,t,r,bot],spriteAlpha:[xmin,ymin,xmax+1,ymax+1],normalHits:true,claudeArea:true,coreMoving:true,treasureCounts:dist,spawned,rotation};
+   return {beamRows,crateVisualBounds:[l,t,r,bot],spriteAlpha:[xmin,ymin,xmax+1,ymax+1],normalHits:true,claudeArea:true,coreMoving:true,treasureCounts:dist,spawned};
   });
   console.log(JSON.stringify(result));
   // Actual icon render (the card UI signature may vary; capture native icon if not shown).

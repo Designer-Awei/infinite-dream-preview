@@ -12,7 +12,7 @@ import { generateRoom, trimRoomGrass, renderGround, F as FLOOR, tileAt, mudAt, m
 import { sfx } from "./audio.js";
 import { castSkill, castUlt, fireAttack, onBulletHit } from "./skills.js";
 import { updateEnemy, spawnBossAdds } from "./enemies.js";
-import { rollCurio, rareOf, treasureRareOf, treasureCurioMap, CURIOS } from "./codex.js";
+import { rollCurio, rareOf, CURIOS } from "./codex.js";
 import { levelBonuses } from "./progression.js";
 import { attachPet, resetPet, updatePets, toggleMount, releaseEmptyBlink, mountedUltBlocked } from "./pets.js";
 import { flyingMount, visualTilesIn } from './petcombat.js';
@@ -362,7 +362,7 @@ export class Game {
     if (this.twinBoss) this.banner = { text: `${(ENEMIES[def.boss] || ENEMIES.boss_eye).name} ×2`, sub: "双首领 · 击败两只首领 · 奖励翻倍", t: 3, boss: true };
     if (def.event) this.banner = { text: EVENTS[def.event].name, sub: `走近${NPCS[def.event].name}，按攻击键交谈`, t: 2.4 };
     else if (def.challenge) this.banner = { text: `挑战 · ${CHALLENGES[def.challenge].name}`, sub: CHALLENGES[def.challenge].desc + " · 清场额外选一次卡", t: 3 };
-    else if (def.treasure) this.banner = { text: "宝藏房", sub: "稀有怪物出没，道具更多", t: 2.4 };
+    else if (def.treasure) this.banner = { text: "宝藏房", sub: rareOf(this.roomMap(this.roomIdx).id) ? "本区稀有怪物出没，道具更多" : "道具更多", t: 2.4 };
     else if (def.elite) this.banner = { text: `第 ${idx + 1} 层 · 精英`, sub: "敌人更强，奖励不变", t: 2.4 };
     if (kind === "boss") sfx("boss");
     this.flowT = 0;
@@ -420,13 +420,12 @@ export class Game {
       picks.forEach((s, i) => this.spawnEnemy(type, s.x, s.y, i === 0, 0.9 + i * 0.2));
       this.banner = { text: "精英巢穴", sub: "摧毁全部巢穴 · 清场开箱必有 SR 以上", t: 2.4 };
     }
-    // Ordinary rare encounters retain their original regional pool and cap.
-    // Gold doors always have one wandering rare guardian, even after the cap.
+    // Gold doors on supported maps guarantee only that map's collection guardian.
+    // Ordinary first waves roll 2%, capped at two; unsupported maps never borrow rares.
     const rareAllowed=!this.pvp&&this.host&&this.wave===0&&this.room.kind==="combat";
     const treasure=this.room.treasure;
-    const ordinal=this.route?.path.slice(0,this.roomIdx+1).filter((idx,step)=>this.route.cols[step]?.[idx]?.kind==="treasure").length||1;
-    const rare=rareAllowed&&(treasure?treasureRareOf(this.seed,ordinal-1):this.raresSeen<2&&rareOf(this.roomMap(this.roomIdx).id));
-    if (rare && (treasure || rr() < (this.endless ? 0.05 : 0.08))) {
+    const rare=rareAllowed&&(treasure||this.raresSeen<2)&&rareOf(this.roomMap(this.roomIdx).id);
+    if (rare && (treasure || rr() < 0.02)) {
       const s = spots[list.length % spots.length] || this.map.center;
       this.spawnEnemy(rare, s.x, s.y, false, 1);
       this.raresSeen++;
@@ -956,7 +955,7 @@ export class Game {
     if(!e.special && !e.worldBoss)this.killedTypes[e.type] = (this.killedTypes[e.type] || 0) + 1;
     // a rare monster's 藏品 (one of its map's set not owned yet, when there is one)
     if (e.def.rare && this.host) {
-      const mapId=this.room?.treasure?treasureCurioMap(this.roomMap(this.roomIdx).id,e.def.rare):e.def.rare;
+      const mapId=e.def.rare;
       this.dropCurio(mapId, e.x, e.y);
     }
   }
