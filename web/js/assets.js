@@ -121,8 +121,14 @@ export async function loadAll(progress = () => {}) {
   const imgs = await Promise.all(names.map((n) => img(base + "critters/" + n + ".png")));
   names.forEach((n, i) => {
     const m = cj[n];
-    A.critters[n] = { ...m, img: imgs[i], white: silhouette(imgs[i], "#ffffff"), red: silhouette(imgs[i], "#ff5050"), blue: silhouette(imgs[i], "#bfefff") };
+    // Baku owns ten action strips. Tint only the active frame on demand,
+    // instead of allocating three full-sheet copies for all 156 frames.
+    A.critters[n] = n === "baku" || n.startsWith("baku_")
+      ? {...m,img:imgs[i],bakuMaskId:n}
+      : {...m,img:imgs[i],white:silhouette(imgs[i],"#ffffff"),red:silhouette(imgs[i],"#ff5050"),blue:silhouette(imgs[i],"#bfefff")};
   });
+  // Compact boss attack atlas, loaded once (no runtime image generation).
+  try { A.bossFx = await img(base + "critters/boss-effects.webp"); } catch { A.bossFx = null; }
   // map residents: recoloured copies of the base critters (luminance mapped onto a 5-colour ramp)
   for (const [name, [base, ramp]] of Object.entries(VARIANTS)) {
     const b = A.critters[base];

@@ -1,0 +1,43 @@
+// Baku's renderer-only animation selector: all states, exact effect windows and loops.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {bakuAnimation} from '../web/js/baku-anim.js';
+const all=JSON.parse(readFileSync(new URL('../web/assets/critters/critters.json',import.meta.url)));
+const critters=Object.fromEntries(Object.entries(all).filter(([id])=>id.startsWith('baku')));
+const e={x:100,y:100,st:'idle',anim:0},g={time:0};
+const seen=new Set();
+const read=(t,expect,update={})=>{
+  Object.assign(e,update);e.anim=t;g.time=t;
+  const p=bakuAnimation(e,g,critters);
+  assert.equal(p.name,expect);assert.equal(p.s,critters[expect]);
+  assert(Number.isInteger(p.fr)&&p.fr>=0&&p.fr<p.s.n);
+  seen.add(p.name);return p.fr;
+};
+assert.equal(read(0,'baku'),0);
+for(let i=0;i<2*critters.baku.n;i++)assert.equal(read((i+.01)/critters.baku.fps,'baku'),i%critters.baku.n);
+read(4,'baku_float',{x:101});
+read(4.08,'baku_float',{y:101});read(4.4,'baku');
+assert.equal(read(5,'baku_inhale',{st:'inhale'}),0);
+assert.equal(read(7.149,'baku_inhale'),critters.baku_inhale.n-1);
+assert.equal(read(7.15,'baku_breath',{st:'idle',breathVisualUntil:7.87}),0);
+assert.equal(read(7.869,'baku_breath'),critters.baku_breath.n-1);
+read(7.871,'baku');
+assert.equal(read(8,'baku_wind',{st:'dash-wind'}),0);
+assert.equal(read(8.699,'baku_wind'),critters.baku_wind.n-1);
+read(8.7,'baku_dash',{st:'dash'});
+read(8.8,'baku_dash',{x:145});read(9.1,'baku',{st:'idle'});
+assert.equal(read(10,'baku_bubbles',{bubbleVisualUntil:10.65}),0);
+assert.equal(read(10.649,'baku_bubbles'),critters.baku_bubbles.n-1);
+read(10.651,'baku');
+assert.equal(read(11,'baku_sleep_enter',{sleepT:10,st:'sleep'}),0);
+assert.equal(read(11.749,'baku_sleep_enter',{sleepT:9.251}),critters.baku_sleep_enter.n-1);
+assert.equal(read(11.75,'baku_sleep',{sleepT:9.25}),0);
+for(let i=1;i<critters.baku_sleep.n*2;i++)assert.equal(read(11.75+(i+.01)/10,'baku_sleep',{sleepT:9.25-(i+.01)/10}),i%critters.baku_sleep.n);
+assert.equal(read(15.5,'baku_wake',{sleepT:0,st:'idle',dazeT:3}),0);
+assert.equal(read(16.499,'baku_wake',{dazeT:2.001}),critters.baku_wake.n-1);
+read(16.5,'baku',{dazeT:2});read(17,'baku',{dazeT:1});
+read(17.5,'baku_sleep_enter',{sleepT:10,st:'sleep',dazeT:0});
+read(19,'baku_sleep',{sleepT:8.5});read(19.1,'baku_wake',{sleepT:0,st:'idle'}); // timeout wake
+assert.equal(seen.size,Object.keys(critters).length);
+assert.deepEqual(Object.keys(e).sort(),['anim','breathVisualUntil','bubbleVisualUntil','dazeT','sleepT','st','x','y'].sort(),'selector must not mutate combat actor');
+console.log('PASS all',seen.size,'Baku atlas states, loops, full endpoint windows, timeout/stun wake and no game-state mutation');

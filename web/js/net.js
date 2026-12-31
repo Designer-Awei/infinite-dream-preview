@@ -434,9 +434,9 @@ function snapshot(g) {
     const pet=p.pet?{id:p.pet.id,stage:p.pet.stage,skin:p.pet.skin||null,x:round2(p.pet.x),y:round2(p.pet.y),face:round2(p.pet.face),moving:p.pet.moving,castT:round2(p.pet.castT),castMax:round2(p.pet.castMax),anim:round2(p.pet.anim),walkT:round2(p.pet.walkT||0),blinkT:round2(p.pet.blinkT||0),warpSeq:p.pet.warpSeq||0}:null;
     return [p.id, r1(p.x), r1(p.y), round2(p.face), p.hp, p.maxHp, p.shield, p.maxShield, fl, Math.round(p.ult * 100), p.coins, p.cubes, Math.round(p.recoil), Math.round((Math.max(0, p.skillCd) / (CHARS[p.cid].skill.cd * p.st.cd)) * 100), Math.round((Math.max(0, p.dashCd) / 1.6) * 100), bf, p.target ? p.target.id : 0, p.cards, p.infuseElem || null, round2(p.reviveT), round2(p.respawnT || 0), p.barrier > 0 ? 1 : 0, p.st, p.fusions, pet, !!p.mounted];
   });
-  const E = g.enemies.map((e) => [e.id, e.type, r1(e.x), r1(e.y), Math.ceil(e.hp), Math.ceil(e.maxHp), (e.elite ? 1 : 0) | (e.flash > 0 ? 4 : 0) | ((AFFIX_IDS.indexOf(e.affix) + 1) << 7) | (e.shieldHp > 0 ? 1024 : 0) | (e.freezeT > 0 ? 8 : 0) | (e.slowT > 0 ? 16 : 0) | (e.burnT > 0 ? 32 : 0), e.st, r1(e.z || 0), e.face, Object.keys(e.marks).filter((k) => e.marks[k] > g.time).join(","), e.lx != null ? r1(e.lx) : null, e.ly != null ? r1(e.ly) : null, round2(Math.max(0, e.spawnT)), round2(e.cd), e.bubble > g.time ? 1 : 0]);
+  const E = g.enemies.map((e) => [e.id, e.type, r1(e.x), r1(e.y), Math.ceil(e.hp), Math.ceil(e.maxHp), (e.elite ? 1 : 0) | (e.flash > 0 ? 4 : 0) | ((AFFIX_IDS.indexOf(e.affix) + 1) << 7) | (e.shieldHp > 0 ? 1024 : 0) | (e.freezeT > 0 ? 8 : 0) | (e.slowT > 0 ? 16 : 0) | (e.burnT > 0 ? 32 : 0), e.st, r1(e.z || 0), e.face, Object.keys(e.marks).filter((k) => e.marks[k] > g.time).join(","), e.lx != null ? r1(e.lx) : null, e.ly != null ? r1(e.ly) : null, round2(Math.max(0, e.spawnT)), round2(e.cd), e.bubble > g.time ? 1 : 0, ...(e.type==="boss_baku"?[round2(Math.max(0,(e.breathVisualUntil||0)-g.time)),round2(Math.max(0,(e.bubbleVisualUntil||0)-g.time)),round2(e.dazeT||0),e.bakuVisualFace||e.face,round2(Math.max(0,(e.breathAimUntil||0)-g.time)),round2(Math.max(0,e.sleepT||0))]:[])]);
   const B = g.bullets.map((b) => [b.id, b.side === "e" ? 1 : 0, b.kind, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.r, b.elem || 0, b.big ? 1 : 0, b.wave ? 1 : 0, b.arcTo ? [r1(b.arcTo.x0), r1(b.arcTo.y0), r1(b.arcTo.x), r1(b.arcTo.y), b.arcTo.dur, round2(b.t)] : 0, r1(b.h || 0), b.owner || 0, b.atk ? 1 : 0, ...(b.kind==="qwen" ? [!!b.back] : [])]);
-  const Z = g.zones.map((z) => (z.kind==="poison"&&z.fire?[z.id,z.kind,r1(z.x),r1(z.y),z.r,round2(z.life),round2(z.t),null,null,1]:z.a0 != null ? [z.id, z.kind, r1(z.x), r1(z.y), z.r, round2(z.life), round2(z.t), round2(z.a0), z.dir] : [z.id, z.kind, r1(z.x), r1(z.y), z.r, round2(z.life), round2(z.t)])); // a0/dir: 凝视光束 sweep
+  const Z = g.zones.map((z) => ((z.kind==="cone"||z.kind==="dream-mist")?[z.id,z.kind,r1(z.x),r1(z.y),z.r,round2(z.life),round2(z.t),round2(z.a0),z.half,z.col||null]:z.kind==="poison"&&z.fire?[z.id,z.kind,r1(z.x),r1(z.y),z.r,round2(z.life),round2(z.t),null,null,1]:z.a0 != null ? [z.id, z.kind, r1(z.x), r1(z.y), z.r, round2(z.life), round2(z.t), round2(z.a0), z.dir] : [z.id, z.kind, r1(z.x), r1(z.y), z.r, round2(z.life), round2(z.t)])); // a0/dir: 凝视光束 sweep
   const Q = g.pickups.map((q) => [q.id, q.kind, q.item || 0, r1(q.x), r1(q.y), r1(q.z || 0), round2(q.t), round2(q.life)]);
   return {
     t: "s", tm: round2(g.time), ph: g.phase, ri: g.roomIdx, P, E, B, Z, Q, ev: g.events.slice(),
@@ -525,6 +525,7 @@ function applySnapshot(app, s) {
     e.marks = {};
     if (a[10]) for (const k of a[10].split(",")) e.marks[k] = g.time + 1;
     e.lx = a[11]; e.ly = a[12]; e.spawnT = a[13]; e.cd = a[14]; e.bubble = a[15] ? g.time + 1 : 0;
+    if(e.type==="boss_baku"){e.breathVisualUntil=g.time+(a[16]||0);e.bubbleVisualUntil=g.time+(a[17]||0);e.dazeT=a[18]||0;e.bakuVisualFace=a[19]||e.face;e.breathAimUntil=g.time+(a[20]||0);e.sleepT=a[21]||0;}
     return e;
   });
   for (const p of g.players) p.target = p.targetId ? g.enemies.find((e) => e.id === p.targetId) || g.players.find((q) => q.id === p.targetId) || null : null;
@@ -550,7 +551,7 @@ function applySnapshot(app, s) {
   }
   g.bullets = nb;
   const oldZones=new Map(g.zones.map(z=>[z.id,z]));
-  g.zones=s.Z.map(a=>{const z=oldZones.get(a[0])||{};oldZones.delete(a[0]);return Object.assign(z,{id:a[0],kind:a[1],x:a[2],y:a[3],r:a[4],life:a[5],t:a[6]},a[1]==="poison"?{fire:!!a[9]}:a.length>7?{a0:a[7],dir:a[8]}:{});});
+  g.zones=s.Z.map(a=>{const z=oldZones.get(a[0])||{};oldZones.delete(a[0]);return Object.assign(z,{id:a[0],kind:a[1],x:a[2],y:a[3],r:a[4],life:a[5],t:a[6]},a[1]==="poison"?{fire:!!a[9]}:(a[1]==="cone"||a[1]==="dream-mist")?{a0:a[7],half:a[8]??.6,col:a[9]||null}:a.length>7?{a0:a[7],dir:a[8]}:{});});
   for(const z of oldZones.values())z.gone=true;
   g.petFields=(s.pf||[]).map(f=>({...f}));
   g.pickups = s.Q.map((a) => ({ id: a[0], kind: a[1], item: a[2] || undefined, x: a[3], y: a[4], z: a[5], t: a[6], life: a[7], vx: 0, vy: 0, vz: 0 }));
@@ -652,6 +653,7 @@ function clientUpdate(g, me, dt) {
   }
   for (const e of g.enemies) {
     e.anim += dt;
+    if(e.type==="boss_baku"){e.sleepT=Math.max(0,(e.sleepT||0)-dt);e.dazeT=Math.max(0,(e.dazeT||0)-dt);}
     e.flash -= dt;
     if (e.tx != null) (e.x += (e.tx - e.x) * k), (e.y += (e.ty - e.y) * k);
   }

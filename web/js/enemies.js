@@ -1,3 +1,4 @@
+import { vineSweepAngle, vineSweepHits, sectorContains, VINE_WINDUP, VINE_RADIUS, DREAM_MIST_DURATION } from "./boss-geometry.js";
 // Enemy behaviours and the boss.
 import { dist, angTo, TAU, R } from "./util.js";
 const CHARS_SPEED = 110;
@@ -823,17 +824,10 @@ function bossRoot(g, e, p, d, dt) {
     e.cd = 2.6 / k;
   } else if (pick === "sweep") {
     // two thorny vines sweep a full turn round the heart; jump them with a dodge or stay out of reach
-    g.addZone({ kind: "vinesweep", x: e.x, y: e.y - 20, r: 170, life: 3.6, side: "e", update: (z) => {
-      if (z.t < 0.6) return; // wind-up: the vines rise
-      const a = vineAngle(z);
+    g.addZone({ kind: "vinesweep", x: e.x, y: e.y - 20, r: VINE_RADIUS, life: 3.6, side: "e", update: (z) => {
+      if (z.t < VINE_WINDUP) return; // wind-up: the vines rise
       for (const qq of g.alivePlayers()) {
-        const dd = dist(qq.x, qq.y, z.x, z.y);
-        if (dd > z.r || dd < 20) continue;
-        const qa = angTo(z.x, z.y, qq.x, qq.y);
-        for (const arm of [a, a + Math.PI]) {
-          const diff = Math.abs(((qa - arm + Math.PI * 3) % TAU) - Math.PI);
-          if (diff * dd < 12) g.hurt(qq, 1, { src: e, x: z.x, y: z.y });
-        }
+        if(vineSweepHits(z,qq.x,qq.y))g.hurt(qq,1,{src:e,x:z.x,y:z.y});
       }
     } });
     g.text(e.x, e.y - 120, "藤鞭横扫！", "#a6f05a", 1.3, 1);
@@ -841,7 +835,7 @@ function bossRoot(g, e, p, d, dt) {
   }
 }
 /** where the 藤鞭横扫 vines point at zone time z.t (same on host and clients) */
-export const vineAngle = (z) => (z.id % 7) * 0.9 + Math.max(0, z.t - 0.6) * 2.1;
+export const vineAngle = vineSweepAngle;
 
 // ----------------------------------------------------------------- 显存冰原 boss: 霜镜女巫
 // floats about the room. Mirror trick: she blinks out and reappears among ice copies of herself (one hit shatters a
@@ -1199,6 +1193,7 @@ function bossBaku(g, e, p, d, dt) {
   e.lastPick = pick;
   if (pick === "bubbles") {
     e.nextDream=g.time+(g.world?8:6);
+    e.bubbleVisualUntil=g.time+.65;
     // slow dream bubbles at each player; each bursts into a ring of 6 small shots after 2 s
     const n = phase === 1 ? 3 : 5;
     for (const q of g.alivePlayers()) {
@@ -1222,17 +1217,20 @@ function bossBaku(g, e, p, d, dt) {
     // 吞梦吐息: 1.6 s inhale (everyone is dragged in), a 0.5 s marked cone, then the breath
     e.st = "inhale";
     g.text(e.x, e.y - 120, "深呼吸……", "#c8d4ff", 1.3, 1.4);
-    g.vfx("arcane/portal", e.x, e.y - 30, { life: 1.6, palette: ["#0a0820", "#2a2a72", "#5a66c4", "#8a9ae8", "#c8d4ff", "#ffffff"] });
+    g.addZone({kind:"dream-inhale",x:e.x,y:e.y,r:116,life:1.6,side:"e"});
     g.sound("portal", 0.4);
     g.after(1.6, () => {
       if (e.dead || (g.world&&e.home&&!e.aggro) || e.sleepT > 0) return void (e.st = "idle");
       const q = g.alivePlayers()[0] || p, a = angTo(e.x, e.y, q.x, q.y), half = phase >= 3 ? 0.62 : 0.5, R = 300;
+      e.bakuVisualFace=Math.cos(a)<0?-1:1; e.breathAimUntil=g.time+.55;
       g.addZone({ kind: "cone", x: e.x, y: e.y, r: R, life: 0.55, side: "e", a0: a, half, onEnd: (z) => {
         if (e.dead || (g.world&&e.home&&!e.aggro) || e.sleepT>0) return;
-        g.vfx("shadow/dark-explosion", e.x + Math.cos(a) * 90, e.y + Math.sin(a) * 60, { palette: ["#0a0820", "#2a1a5a", "#6a3ab0", "#b07aff", "#e8c8ff", "#ffffff", "#ffffff", "#ffffff"] });
+        // Visual-only zone: damage still occurs once, at the end of warning,
+        // at exactly the same origin, half-angle and radius as the warning.
+        g.addZone({kind:"dream-mist",x:z.x,y:z.y,r:R,life:DREAM_MIST_DURATION,side:"e",a0:a,half});
+        e.breathVisualUntil=g.time+DREAM_MIST_DURATION;
         for (const o of g.alivePlayers()) {
-          const da = Math.abs(Math.atan2(Math.sin(angTo(z.x, z.y, o.x, o.y) - a), Math.cos(angTo(z.x, z.y, o.x, o.y) - a)));
-          if (da < half && dist(o.x, o.y, z.x, z.y) < R) if (g.hurt(o, 2, { src: e, x: o.x, y: o.y })) o.buff.slow = 1.5;
+          if (sectorContains(z,o.x,o.y)) if (g.hurt(o, 2, { src: e, x: o.x, y: o.y })) o.buff.slow = 1.5;
         }
         g.sound("explode", 0.5);
         e.st = "idle";
@@ -1244,6 +1242,7 @@ function bossBaku(g, e, p, d, dt) {
     const q = g.alivePlayers()[(Math.random() * g.alivePlayers().length) | 0] || p, a = angTo(e.x, e.y, q.x, q.y), L = Math.min(420, dist(e.x, e.y, q.x, q.y) + 140);
     g.line(e.x, e.y, e.x + Math.cos(a) * L, e.y + Math.sin(a) * L, "#c8a8ff", 12, 0.7, "warn");
     e.st = "dash-wind";
+    e.bakuVisualFace=Math.cos(a)<0?-1:1;
     g.after(0.7, () => {
       if (e.dead || (g.world&&e.home&&!e.aggro) || e.sleepT > 0) return void (e.st = "idle");
       e.st = "dash";

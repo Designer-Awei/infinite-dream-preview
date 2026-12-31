@@ -1,3 +1,5 @@
+import { bakuAnimation } from "./baku-anim.js";
+import { drawBossConeWarning, drawVineSweep, drawDreamMist, drawDreamInhale } from "./boss-effects.js";
 import { drawPuddles } from "./puddles.js";
 import {crescent,paintQuills} from "./qwenfx.js";
 import { drawGrassRow, GrassMotion } from "./foliage.js";
@@ -18,6 +20,17 @@ import { drawWorldGround, drawMiniHud, tileTheme, tileHazard, wallTheme, refresh
 import { verdictCells } from "./enemies.js";
 import { halo, drawTitlePlate } from "./titles.js";
 
+// Bounded single-frame tint cache. Only Baku uses it; all common critter
+// rendering stays on the original fast path.
+const bakuMasks=new Map();
+function bakuMask(s,fr,key){
+ const id=s.bakuMaskId+":"+fr+":"+key;let frame=bakuMasks.get(id);
+ if(frame){bakuMasks.delete(id);bakuMasks.set(id,frame);return frame;}
+ frame=silhouette(s.img,{white:"#ffffff",red:"#ff5050",blue:"#bfefff"}[key],fr*s.w,0,s.w,s.h);
+ bakuMasks.set(id,frame);
+ if(bakuMasks.size>24)bakuMasks.delete(bakuMasks.keys().next().value);
+ return frame;
+}
 const shovelIcon = (k) => icon("shovel_" + k);
 const HC = new Map();
 const H = (c) => {
@@ -745,8 +758,12 @@ export class Renderer {
   }
   drawEnemy(g, e, game) {
     const d = e.def;
-    let s = A.critters[d.sprite], poseFr = -1;
+    let s = A.critters[d.sprite], poseFr = -1, face=e.face;
     if (!s) return;
+    if(d.sprite==="baku"){
+      const v=bakuAnimation(e,game,A.critters);
+      if(v){s=v.s;poseFr=v.fr;if(v.name==="baku_breath"||v.name==="baku_wind"||v.name==="baku_dash"||(v.name==="baku_inhale"&&(e.breathAimUntil||0)>game.time))face=e.bakuVisualFace??e.face;}
+    }
     if (d.poses) {
       // bosses with more than one strip (遗迹巨像 / 菌母): a skill pose the AI started (e.pose at e.poseAt) plays once,
       // walking shows the walk loop, otherwise the idle strip
@@ -928,16 +945,19 @@ export class Renderer {
     }
     const z = e.z || 0;
     g.translate(Math.round(e.x), Math.round(e.y - z));
-    if (e.face < 0 && d.sprite !== "eyeball") g.scale(-1, 1);
+    if (face < 0 && d.sprite !== "eyeball") g.scale(-1, 1);
     g.drawImage(s.img, fr * s.w, 0, s.w, s.h, dx, dy, s.w * sc, s.h * sc);
-    let ov = null, oa = 0;
-    if (e.flash > 0) (ov = s.white), (oa = e.boss ? 0.35 : 0.85);
-    else if (e.freezeT > 0) (ov = s.blue), (oa = 0.6);
-    else if (e.st === "boom") (ov = s.red), (oa = 0.5 + 0.5 * Math.sin(this.t * 40));
-    else if (e.burnT > 0) (ov = s.red), (oa = 0.3 + 0.25 * Math.sin(this.t * 14));
-    else if (e.slowT > 0 || e.vulnT > 0) (ov = s.blue), (oa = 0.35);
-    else if (e.elite) (ov = s.red), (oa = 0.12 + 0.08 * Math.sin(this.t * 4));
-    if (ov) {
+    let ov = null, oa = 0, maskKey=null;
+    if (e.flash > 0) (maskKey="white",ov=s.white), (oa = e.boss ? 0.35 : 0.85);
+    else if (e.freezeT > 0) (maskKey="blue",ov=s.blue), (oa = 0.6);
+    else if (e.st === "boom") (maskKey="red",ov=s.red), (oa = 0.5 + 0.5 * Math.sin(this.t * 40));
+    else if (e.burnT > 0) (maskKey="red",ov=s.red), (oa = 0.3 + 0.25 * Math.sin(this.t * 14));
+    else if (e.slowT > 0 || e.vulnT > 0) (maskKey="blue",ov=s.blue), (oa = 0.35);
+    else if (e.elite) (maskKey="red",ov=s.red), (oa = 0.12 + 0.08 * Math.sin(this.t * 4));
+    if (s.bakuMaskId && maskKey) {
+      g.globalAlpha=oa*fade;
+      g.drawImage(bakuMask(s,fr,maskKey),0,0,s.w,s.h,dx,dy,s.w*sc,s.h*sc);
+    } else if (ov) {
       g.globalAlpha = oa * fade;
       g.drawImage(ov, fr * s.w, 0, s.w, s.h, dx, dy, s.w * sc, s.h * sc);
     }
@@ -1100,22 +1120,11 @@ export class Renderer {
         g.stroke();
       }
     } else if (z.kind === "cone") {
-      // 吞梦吐息 warning: the breath's sector, filling in as it comes
-      const k = clamp(z.t / Math.max(0.01, z.t + z.life));
-      g.globalAlpha = 0.28 + 0.3 * k;
-      g.fillStyle = z.col || "#7a30e0";
-      g.beginPath();
-      g.moveTo(z.x, z.y);
-      for (let i = 0; i <= 16; i++) {
-        const a = z.a0 - z.half + (i / 16) * z.half * 2;
-        g.lineTo(z.x + Math.cos(a) * z.r, z.y + Math.sin(a) * z.r * 0.6);
-      }
-      g.closePath();
-      g.fill();
-      g.globalAlpha = 0.95;
-      g.strokeStyle = z.col ? "#ffffff" : "#d8b0ff";
-      g.lineWidth = 2;
-      g.stroke();
+      drawBossConeWarning(g,z);
+    } else if (z.kind === "dream-mist") {
+      drawDreamMist(g,z);
+    } else if (z.kind === "dream-inhale") {
+      drawDreamInhale(g,z);
     } else if (z.kind === "mark") {
       // 熔岩迫击蜗牛's warning: a red ring with a fill closing in, and the magma glob falling onto it
       const k = clamp(z.t / Math.max(0.01, z.t + z.life));
@@ -1195,34 +1204,7 @@ export class Renderer {
         g.fillRect(Math.round(x), Math.round(y - h), 1, 2);
       }
     } else if (z.kind === "vinesweep") {
-      // 根须之心: two thorny vines swing round (same angle formula as enemies.js vineAngle)
-      const a = (z.id % 7) * 0.9 + Math.max(0, z.t - 0.6) * 2.1, wind = z.t < 0.6, fade = clamp(z.life * 3);
-      for (const arm of [a, a + Math.PI]) {
-        const ex = z.x + Math.cos(arm) * z.r, ey = z.y + Math.sin(arm) * z.r * 0.7;
-        if (wind) {
-          g.globalAlpha = 0.25 + 0.25 * Math.sin(this.t * 30);
-          g.strokeStyle = "#ff6060";
-          g.lineWidth = 10;
-          g.beginPath(); g.moveTo(z.x, z.y); g.lineTo(ex, ey); g.stroke();
-          continue;
-        }
-        g.globalAlpha = fade;
-        for (const [w, col] of [[13, "#0e2412"], [9, "#2e7232"], [3, "#7fc85a"]]) {
-          g.strokeStyle = col;
-          g.lineWidth = w;
-          g.beginPath();
-          for (let k = 0; k <= 12; k++) {
-            const u = 0.12 + (k / 12) * 0.88, wob = Math.sin(u * 9 + this.t * 8) * 5 * u, px = z.x + (ex - z.x) * u - Math.sin(arm) * wob, py = z.y + (ey - z.y) * u + Math.cos(arm) * wob;
-            k ? g.lineTo(px, py) : g.moveTo(px, py);
-          }
-          g.stroke();
-        }
-        g.fillStyle = "#d8c08a";
-        for (let k = 2; k <= 11; k += 1.5) {
-          const u = k / 12, px = z.x + (ex - z.x) * u, py = z.y + (ey - z.y) * u, s = k % 3 < 1.5 ? 1 : -1;
-          g.fillRect(Math.round(px - Math.sin(arm) * 7 * s), Math.round(py + Math.cos(arm) * 7 * s), 2, 3);
-        }
-      }
+      drawVineSweep(g,z);
     } else if (z.kind === "gazebeam") {
       // 幻觉之眼's 凝视光束: a thin red aim line, then a hot beam sweeping (angle as enemies.js gazeAngle)
       const a = (z.a0 ?? 0) + (z.dir ?? 1) * Math.min(1.8, Math.max(0, z.t - 0.7) * 0.95), ex = z.x + Math.cos(a) * z.r, ey = z.y + Math.sin(a) * z.r;

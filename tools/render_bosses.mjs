@@ -14,8 +14,8 @@ const LIST = {
   frost_witch_clone: ["frost-witch", { noShadow: true }],
   lava_worm: ["lava-worm", {}],
   thunder_judge: ["thunder-judge", {}],
-  // V5: 梦貘 (第 8 位首领) and its sleep bubbles
-  baku: ["baku", {}],
+  // Baku now has ten authored motion strips. Regenerate them exclusively with
+  // python3 tools/paint_baku_atlas.py; the previous static spot animation is archival.
   dream_orb: ["dream-orb", {}],
   // V3 monsters and the 精英巢穴 nests (one module, three map palettes)
   spider: ["spider", {}],
@@ -37,6 +37,7 @@ const LIST = {
   // walk / cast strips — animate-with-text-v3, the colossus' walk from animate-with-skeleton-v3)
 };
 const want = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(LIST);
+if(want.some(n=>n==="baku"||n.startsWith("baku_")))throw new Error("食梦兽完整动作图集：请运行 python3 tools/paint_baku_atlas.py，禁止旧静态脚本覆盖。");
 const manifest = JSON.parse(readFileSync(OUT + "critters.json", "utf8"));
 for (const name of want) {
   const [file, opts] = LIST[name];
