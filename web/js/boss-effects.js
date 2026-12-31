@@ -7,15 +7,11 @@ const RW=176,RH=52,ROOT_N=16,FW=156,FH=184,FOG_N=18,FOG_Y=208,IW=112,IH=112,INHA
 export function drawBossConeWarning(g,z){
  const a=z.a0??0,half=z.half??.6,k=clamp(z.t/Math.max(.01,z.t+z.life));
  g.save();
+ // Restore the established purple translucent telegraph + single outline.
+ // Only its geometry stays corrected: a true world-space circular sector.
  sectorPath(g,z.x,z.y,z.r,a,half);
- g.fillStyle=z.col||'#8547c9';g.globalAlpha=.17+.12*k;g.fill();
- // A continuous radial fill cues timing without changing the marked boundary.
- g.globalAlpha=.18+.10*k;g.fillStyle=z.col||'#c597ed';
- sectorPath(g,z.x,z.y,z.r*(.16+.84*k),a,half);g.fill();
- sectorPath(g,z.x,z.y,z.r,a,half);
- g.globalAlpha=.85;g.strokeStyle=z.col||'#e0b9ff';g.lineWidth=1.5;g.stroke();
- // Short, restrained pulse along the leading arc. Radius and half-angle stay exact.
- g.globalAlpha=.75;g.strokeStyle=z.col||'#f3dfff';g.lineWidth=2.5;g.beginPath();g.arc(z.x,z.y,z.r,a-half,a+half);g.stroke();
+ g.globalAlpha=.28+.3*k;g.fillStyle=z.col||'#7a30e0';g.fill();
+ g.globalAlpha=.95;g.strokeStyle=z.col?'#ffffff':'#d8b0ff';g.lineWidth=2;g.stroke();
  g.restore();
 }
 export function drawVineSweep(g,z){
