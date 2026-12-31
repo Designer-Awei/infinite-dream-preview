@@ -1,14 +1,16 @@
 # 开发与发布规则
 
-- 所有项目产物保存在 E:/Rouge-Game 内，子进程 TEMP/TMP/TMPDIR 与缓存指向项目 .cache。
-- 修复与新功能先在预览仓验证，只改用户指定范围；正式仓同步、推送或发布必须有用户当前明确确认。
-- 保留两个仓库各自身份、更新源、原生版本、签名和现有 CI/CD，不整仓覆盖。
+项目统一入口 [AGENTS.md](../../AGENTS.md)，补充：[协作与版本流转](COLLABORATION.md)、[UI 规范](UI_DESIGN.md)、[测试与验收](TESTING.md)。
+
+- 所有项目修改与产物保存在当前获授权 checkout 或用户指定的工作根目录内。Windows 可沿用 E:/Rouge-Game；Mac 或其他协作者使用自己的同级工作目录。相对路径优先，子进程 TEMP/TMP/TMPDIR 与缓存指向项目 .cache。
+- 修复、新功能及设计迭代先在预览仓验证并推送候选；人工实际试玩确认无误且负责人明确授权对应版本后，才同步正式仓。微信小游戏以已确认的正式版为上游，后续再适配、验证和按授权上传。详见 [协作与三仓流转](COLLABORATION.md)。
+- 保留三个仓库各自身份、更新源、原生版本、签名、现有 CI/CD 与微信平台差异，不整仓覆盖。并行工作须声明范围、基线，推送前核对远端 main，避免覆盖他人未提交工作；禁止强推。
 - 玩法和设计说明放在 docs/references/，约束和维护规则放在 docs/rules/。根目录仅留必要入口、配置和 worklog.jsonl。
 - 每个独立问题或需求写入根目录 worklog.jsonl，必须标明 worker。新记录使用短问题描述、短修复方案和真实验证摘要；详细过程引用文件或实际 commit。
 - 日志新增使用tools/worklog.py --append，更新使用--get取得revision后--update；默认先--dry-run。Agent不直接整文件重写JSONL。写入函数只提交数据，不自动git提交或推送。
 - 改动与日志同一个提交：改完先用 --append 写条目（不填 commit_ids，工具记为 source {"self":true}，提交哈希由历史反查），再把改动和 worklog.jsonl 一起提交、推送。同一轮对同一模块的微调合并为一条记录；同步正式版的记录从简。不改写已引用提交。
 - 工作日志不再使用 WORK_LOG.md。旧文档在 docs/references/history/ 只读归档，不继续追加，不删除原始历史。
-- 写入后运行 python tools/worklog.py --validate；按需补充专项验证。推送后即可结束，不必等待 CI/CD，也不能把已推送或构建通过写成发布成功。
+- 提交后运行 python tools/worklog.py --validate；按需补充专项验证。只要求源码提交时可在推送后说明发布待确认；要求交付可试玩/可安装版本时需要核实 Pages、APK 或微信对应上传发布状态，不把推送或构建通过写成发布成功。详细验收见 [测试规范](TESTING.md)。
 - 历史条目反映当时记录，不自动表示当前仍采用。明确撤回或替代时使用 status 与 superseded_by，保留旧条目。
 
 - 新增或调整角色范围伤害（扇形、圆形、激光、落点爆发）时，同步验证敌人、木箱、炸药桶、墙体遮挡、范围外目标与主机权威；非投射物范围技能统一优先走 Game.hitTilesIn / damageTile，不能只遍历敌人。单次命中、连锁爆炸及能量归属必须回归。

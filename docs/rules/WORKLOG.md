@@ -42,6 +42,12 @@ python tools/worklog.py --pending
 
 字段约束见worklog.schema.json，tools/worklog.py --validate还检查本地commit、条目关系、原文来源、归档哈希和历史提交覆盖。
 
+## 双人协作补充
+
+- 两人分别用 Codex 工作时，`worker` 都应如实为 Codex；`worker_basis` 可以写实际操作者的 GitHub 用户名和完成依据（不要把 Git 作者直接当 worker）。Git 作者使用自己的正常身份。
+- 推送前取最新 main；如果日志文件有并行新增，保留双方记录和 self 对应关系，按最新 journal 以写入接口补录本地未提交条目。禁止手改整份 JSONL 或用旧日志覆盖新日志。详见 [协作与三仓流转](COLLABORATION.md)。
+- `--all` 当前只包含同级预览与正式两个 Web 仓；微信仓查自身最新 Git 历史、README、qa 和上传回执，不伪造第三仓的工作日志。
+
 ## 记录粒度
 
 - 一条记录对应一个用户可感知的问题或需求，而不是一次提交。同一轮反馈里对同一模块的连续微调（间距、字号、对齐、颜色等）合并为一条，commit_ids 列出这一轮里更早的提交，最后一个提交带上这条记录。
