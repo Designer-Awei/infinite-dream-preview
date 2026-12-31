@@ -41,11 +41,14 @@ const url=process.env.PREVIEW_URL||'http://127.0.0.1:9037/';
     const receipt=p.locator('.trial-receipt');
     await receipt.waitFor({timeout:90000});assert.equal(await p.locator('.modal').count(),1);
     assert((await receipt.locator('.trial-receipt-scene').innerText()).includes('第 '+r.step+' 关'));
-    assert((await receipt.innerText()).includes('奖励已到账'));
+    assert(!(await receipt.innerText()).includes('奖励已到账'));
     const geometry=await receipt.locator('.panel').evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,right:innerWidth-r.right,bottom:innerHeight-r.bottom,scroll:el.scrollHeight-el.clientHeight}});
     assert(geometry.x>=15&&geometry.y>=15&&geometry.right>=15&&geometry.bottom>=15&&geometry.scroll<=1,JSON.stringify(geometry));
     if(r.step===10){
-     assert((await receipt.innerText()).includes(r.mastery===1?'称号解锁 · 受击抵消 15%':r.mastery===2?'称号强化 · 受击抵消 18%':'七区噩梦全通关'));
+     assert.equal(await receipt.locator('.trial-receipt-title small').innerText(),r.newTitle?'称号解锁':r.mastery>=7?'称号已拥有':'称号强化');
+     assert(!(await receipt.innerText()).includes('受击抵消'));
+     const labels=await receipt.locator('.chest-item small').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {y:r.y,h:r.height,font:getComputedStyle(e).fontSize}}));
+     assert(labels.length>=2&&labels.every(l=>Math.abs(l.y-labels[0].y)<.5&&Math.abs(l.h-labels[0].h)<.5&&l.font===labels[0].font),JSON.stringify(labels));
     }
     if(r.step===3||r.step===5||r.step===10)await p.screenshot({path:'.cache/qa/trial-receipt-'+w+'-'+r.step+'.png'});
     const before=await data();

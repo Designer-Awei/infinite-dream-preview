@@ -207,14 +207,15 @@ export function showTrialReceipt(receipt,onAcknowledge) {
     if(reward.cards)items.push(item("兑换卡",reward.cards,`<img src="${iconURL("cardgold",2)}" alt="">`,"gold"));
     if(reward.gems)items.push(item("晶石",reward.gems,chestIcon("gems"),"blue"));
   }
-  const mastery=receipt.mastery, title=mastery===7?"eternal":"nightmare",guard=Math.min(30,15+3*(mastery-1));
-  const progression=mastery?(mastery===7?(receipt.newTitle?"称号解锁 · ":"")+"七区噩梦全通关":
-    (receipt.newTitle?"称号解锁 · ":mastery>1?"称号强化 · ":"称号进度 · ")+`受击抵消 ${guard}%${guard===30?" · 效果已满":""}`):"";
+  const mastery=receipt.mastery, title=mastery===7?"eternal":"nightmare";
+  if(mastery) {
+    const label=receipt.newTitle?"称号解锁":mastery>=7?"称号已拥有":"称号强化";
+    items.push(`<div class="chest-item trial-receipt-title"><div class="trial-receipt-badge">${titleHTML(title)}</div><small>${label}</small></div>`);
+  }
   const md=showMsg("噩梦首通奖励",
     `<div class="trial-receipt-scene">${MAPS[receipt.map].name} · 第 ${receipt.step} 关</div>
      ${items.length?`<div class="chest-loot">${items.join("")}</div>`:""}
-     ${mastery?`<div class="trial-receipt-title">${titleHTML(title)}<small>${progression}</small></div>`:""}
-     <div class="trial-receipt-note">${receipt.credited?"旧版已领奖励 · 本关已抵扣":"奖励已到账"}</div>`,
+     ${receipt.credited?'<div class="trial-receipt-note">旧版已领奖励 · 本关已抵扣</div>':""}`,
     "太好了！",onAcknowledge);
   md.classList.add("trial-receipt");
   md.querySelector(".panel").setAttribute("role","dialog");
