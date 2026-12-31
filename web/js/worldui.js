@@ -10,9 +10,9 @@ import { el } from "./util.js";
 import { btn, toast, uiRoot, bgClose, showGuide } from "./ui.js";
 import { sfx } from "./audio.js";
 import { ENEMIES, CHARS } from "./data.js";
-import { teach, recommended, refreshTargets, baseMap, fogMap, FOG, dayKey, bossRespawnIn, explored, worldTeleport, placeFlag, inCombat, BIOMES, MATS, matSrc, WORKSHOP, workshopBuy, quest, claimQuest, questText, worldTrade, LOOT_NAME, worldSaveNow } from "./world.js";
+import { teach, worldLevel, refreshTargets, baseMap, fogMap, FOG, dayKey, bossRespawnIn, explored, worldTeleport, placeFlag, inCombat, BIOMES, MATS, matSrc, WORKSHOP, workshopBuy, quest, claimQuest, questText, worldTrade, LOOT_NAME, worldSaveNow } from "./world.js";
 import { drawEgg } from "./petwh.js";
-import { worldAtlas } from "./worldatlas.js";
+import { worldAtlas, drawCampMarker } from "./worldatlas.js";
 import { BUILD, BUILD_ORDER, TOWER_REGIONS, DISPATCH_BASE_RATE, slotCount, capHours, petRate, homeTick, homeSave, harvest, canDispatchMaterial, build, canBuild, petLabel, qualityOf } from "./home.js";
 import { petState, findPet } from "./petsave.js";
 import { petPortrait, PET_STAGES } from "./petdata.js";
@@ -230,11 +230,7 @@ export function showWorldMap(game, me, app) {
       g2.fillStyle = "#e8d8b0"; g2.fillRect(-1, -13, 2, 14);
       g2.fillStyle = "#ff6ab8"; g2.fillRect(1, -14, 10, 7);
     });
-    mark(m.spawn, (g2) => {
-      g2.fillStyle = "#0c0814"; g2.fillRect(-8, -4, 16, 12); g2.beginPath(); g2.moveTo(-10, -3); g2.lineTo(0, -12); g2.lineTo(10, -3); g2.fill();
-      g2.fillStyle = "#7fe0ff"; g2.fillRect(-6, -3, 12, 9); g2.beginPath(); g2.moveTo(-7, -4); g2.lineTo(0, -10); g2.lineTo(7, -4); g2.fill();
-      g2.fillStyle = "#1a3a5a"; g2.fillRect(-2, 1, 4, 5);
-    });
+    mark(m.spawn, drawCampMarker);
     if (lod >= 2) { const p = at(m.spawn); if (inView(p)) label("营地", p[0], p[1] + 17 * sc, 10, "#9ef0ff"); }
     // region names on the whole map, centred on each continent's land (a region you have not set foot in stays 未知区域);
     // drawn over the markers so they stay readable
@@ -279,7 +275,7 @@ export function showWorldMap(game, me, app) {
   md.querySelector(".wm-boss").innerHTML = regionList(m.bosses,(B) => {
     const down = ws.bossDay[B.id] === today;
     const won=canDispatchMaterial(ws.bossDay,B.region);
-    return `<div class="wm-b${down?" down":""}" data-zone="${B.region}"><i></i><span class="o1" style="color:${won?"#fff":"#ff5c68"}">${ENEMIES[B.type].name}</span><small class="o1">${BIOMES[B.region].name} · 推荐 ${recommended[B.region]} 关</small><b class="o1">${down?"已击败 ✓":won?"可挑战":"未首通"}</b></div>`;
+    return `<div class="wm-b${down?" down":""}" data-zone="${B.region}"><i></i><span class="o1" style="color:${won?"#fff":"#ff5c68"}">${ENEMIES[B.type].name}</span><small class="o1 wm-region">${BIOMES[B.region].name}</small><small class="o1 wm-level">Lv.${worldLevel(B.region)}</small><b class="o1">${down?"已击败 ✓":won?"可挑战":"未首通"}</b></div>`;
   }).join("");
   md.querySelectorAll(".wm-b").forEach(row=>row.onclick=()=>{
     const B=m.bosses[+row.dataset.zone];
@@ -660,10 +656,10 @@ const chip = (bg, name, text) => `<div class="hp-cur"><span class="chip w4" styl
 const matRow = (k, text) => `<div class="hp-cur"><span class="chip w4 wh-mat"><img class="mat-ic" src="${matSrc(k)}" alt="">${MATS[k].name}</span><span>${text}</span></div>`;
 export function showWorldHelp(app) {
   const SECS = [
-    ["探索基础", `${HH("大陆")}一片被海峡隔开的大陆群：中南数据草原（出生营地，泥沼减速）、西北显存冰原（冰面打滑）、东北算力熔炉（熔岩灼烧），走跨海长桥过去。西南遗迹沙海走沙海长桥、东边幽影森林坐幽林渡口、北边云巅浮庭从熔炉走云梯长桥过去。东南幻梦群岛在渡口站稳坐船过去，其余小岛要骑冰凰飞过去。区域推荐关数见大地图。
+    ["探索基础", `${HH("大陆")}一片被海峡隔开的大陆群：中南数据草原（出生营地，泥沼减速）、西北显存冰原（冰面打滑）、东北算力熔炉（熔岩灼烧），走跨海长桥过去。西南遗迹沙海走沙海长桥、东边幽影森林坐幽林渡口、北边云巅浮庭从熔炉走云梯长桥过去。东南幻梦群岛在渡口站稳坐船过去，其余小岛要骑冰凰飞过去。区域推荐等级见大地图。
       ${HH("外围三大陆")}${chip("#e8c060", "遗迹沙海", "流沙会减速，站着不动会下陷掉血；每 55 秒刮一阵沙暴（13 秒）：视野变暗、东风把你往西推并减速。")}${chip("#5ab890", "幽影森林", "林间幽暗，只有身边一圈看得清，萤火虫飘飞；瘴沼会减速并让你中毒掉血。")}${chip("#c8d0f0", "云巅浮庭", "地上的气流带沿箭头推着你走；每 16 秒一阵阵风（2.5 秒）把所有人往同一方向吹。")}
       ${HH("怪物")}野怪原地沉睡，靠近或打中才会追来；每只怪有看不见的仇恨范围，离开出生点太远或你跑远约 2 秒后放弃，走回原位回满血。精英怪击败后三选一技能卡（本次游玩的构筑）。
-      ${HH("区域危险")}各区随推荐关数递增生命与攻击强度。推荐关数只供参考，七区都能探索；噩梦契约仅影响关卡试炼，不影响大陆。地图红名代表未首通，白名代表可派遣，今天击败另标。前三个区域每日轮换首领，特殊精英每 10–15 分钟换点刷新，可在探索时发现。
+      ${HH("区域危险")}各区随推荐等级递增生命与攻击强度。推荐等级只供参考，七区都能探索；噩梦契约仅影响关卡试炼，不影响大陆。地图红名代表未首通，白名代表可派遣，今天击败另标。前三个区域每日轮换首领，特殊精英每 10–15 分钟换点刷新，可在探索时发现。
       ${HH("倒下与离开")}全员倒下会回营地醒来并失去三分之一金币。暂停菜单「离开大陆」结算，迷雾、开过的宝箱、材料都会保存；每次进入都从家园出发，用旗帜或传送门回到远处。`],
     ["地图与传送", `${HH("小地图")}左上角小地图显示身边一片，红色定位针是你；点开看大地图（游戏暂停）。
       ${HH("大地图")}双指捏合或滚轮缩放、拖动平移；网格 A–H × 1–8，坐标写作“C6 · 3-5”。全图只显示主要点位（营地、你、旗帜、已发现的首领、已点亮的传送门），放大后陆续显示渡口、工坊、宝箱、采集点和名字；没去过的地方盖着迷雾，只透出海岸线。

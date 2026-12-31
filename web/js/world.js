@@ -13,7 +13,7 @@ const talkHint = () => (input.touch ? "按攻击键交谈" : "按 J 交谈");
 import { THEMES, WALL, WATER, BUSH, CRATE, BARREL, F, CRATE_HP } from "./map.js";
 import { load, save, settleOnce, mineState, grantCharacterXP } from "./save.js";
 import { grantEggs, petState, addPool } from "./petsave.js";
-import { tickChest } from "./campaign.js";
+import { tickChest, regionOrder } from "./campaign.js";
 import { recordCodex, recordCurios, rollCurio } from "./codex.js";
 import { ENEMIES, MAPS, CHARS, UNLOCKS } from "./data.js";
 import { grantTitle, TITLES } from "./titles.js";
@@ -24,6 +24,9 @@ export const WORLD_W = 256, WORLD_H = 256, CHUNK = 16, WORLD_SEED = 20261122;
 const CPX = CHUNK * T; // 512 px a chunk
 // Physical indices are stable across existing fog, workshop and dispatch saves.
 export const recommended=[10,15,25,65,35,45,55];
+// Region level is a presentation label (campaign order in ten-level bands).
+// Keep the generation indices and difficulty/elite density above unchanged.
+export const worldLevel=region=>10*(regionOrder.indexOf(region)+1);
 // Legacy generation metadata is kept stable (persistent map fingerprint).
 // Actual combat HP is derived at spawn by scaleWorldEnemy.
 const danger=[
@@ -70,7 +73,7 @@ for (const [k, th] of NEW_THEMES.entries()) {
   MAPS[b.id].theme=b.theme=THEMES.length;
   THEMES.push(th);
 }
-BIOMES.forEach((b,i)=>b.lv="推荐主线 "+recommended[i]+" 关 · "+b.lv.split(" · ").slice(1).join(" · "));
+BIOMES.forEach((b,i)=>b.lv="Lv."+worldLevel(i)+" · "+b.lv.split(" · ").slice(1).join(" · "));
 // the world's rock: each region's look with stone instead of plank tops (big rock masses read as cliffs, not decks)
 const STONE = [
   { top: "#a8aaa0", topHi: "#cfd0c4", front: "#6e7068", frontLo: "#52544c" },

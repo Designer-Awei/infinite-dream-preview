@@ -5,6 +5,12 @@
 import { WALL, WATER, BUSH } from "./map.js";
 
 export const AS = 4; // atlas pixels per tile
+// Shared native camp marker for the world map and its cinematic arrival.
+export function drawCampMarker(g) {
+  g.fillStyle = "#0c0814"; g.fillRect(-8, -4, 16, 12); g.beginPath(); g.moveTo(-10, -3); g.lineTo(0, -12); g.lineTo(10, -3); g.fill();
+  g.fillStyle = "#7fe0ff"; g.fillRect(-6, -3, 12, 9); g.beginPath(); g.moveTo(-7, -4); g.lineTo(0, -10); g.lineTo(7, -4); g.fill();
+  g.fillStyle = "#1a3a5a"; g.fillRect(-2, 1, 4, 5);
+}
 const SEA = [30, 84, 172], WAVE = [52, 112, 204], SURF = [168, 240, 255], GLOW = [84, 190, 242], INK = [30, 24, 44];
 // per biome: ground (two shades), cliff (face, foot), rock (shade, lit, cap), tree (body, lit, kind), water (body, rim), path
 const PAL = [

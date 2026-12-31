@@ -1,6 +1,6 @@
 // 草原之外。只读地图图层和战斗地面，不创建游戏实例，也不运行探索逻辑。
-import { getWorld, baseMap, BIOMES } from "./world.js";
-import { worldAtlas, buildAtlas, AS } from "./worldatlas.js";
+import { getWorld, baseMap } from "./world.js";
+import { worldAtlas, buildAtlas, AS, drawCampMarker } from "./worldatlas.js";
 import { generateRoom, renderGround } from "./map.js";
 import { load, save } from "./save.js";
 import { uiRoot, btn } from "./ui.js";
@@ -66,13 +66,86 @@ function seaTile() {
   return c;
 }
 
+// Locate the real crossing, then span the bridge orthogonally to its
+// planks. Use the tile centre and measured deck width, not screen-space dots.
+function barrierGate(m,camp){
+  const bridge=[];
+  for(let i=0;i<m.road.length;i++)if(m.road[i]===3&&i/m.W<camp[1])bridge.push(i);
+  if(!bridge.length)for(let i=0;i<m.road.length;i++)if(m.road[i]>=2&&i/m.W<camp[1])bridge.push(i);
+  const dist=i=>Math.hypot(i%m.W+.5-camp[0],(i/m.W|0)+.5-camp[1]);
+  bridge.sort((a,b)=>dist(a)-dist(b));
+  if(!bridge.length)return{x:camp[0],y:camp[1],span:3,ew:false};
+  // Select the connected nearest crossing's broad central deck, rather than
+  // the first narrow shore tile. This makes the ribbon actually block passage.
+  const first=bridge[0],deck=new Set([first]),todo=[first],kind=m.road[first];
+  while(todo.length){
+    const i=todo.pop();
+    for(const j of [i-1,i+1,i-m.W,i+m.W])
+      if(!deck.has(j)&&m.road[j]===kind){deck.add(j);todo.push(j);}
+  }
+  const cells=[...deck],cx=cells.reduce((v,i)=>v+i%m.W+.5,0)/cells.length,cy=cells.reduce((v,i)=>v+(i/m.W|0)+.5,0)/cells.length;
+  const section=i=>{
+    const ew=m.bdir[i]===1,step=ew?m.W:1;
+    let l=i,r=i;
+    for(let n=0;n<5&&deck.has(l-step);n++)l-=step;
+    for(let n=0;n<5&&deck.has(r+step);n++)r+=step;
+    return{x:((l%m.W)+(r%m.W))/2+.5,y:((l/m.W|0)+(r/m.W|0))/2+.5,span:(r-l)/step+1,ew};
+  };
+  return cells.map(section).sort((a,b)=>(b.span-Math.hypot(b.x-cx,b.y-cy)*.18)-(a.span-Math.hypot(a.x-cx,a.y-cy)*.18))[0];
+}
+
+// The barrier is a single sealed ribbon across the physical crossing. Its two
+// panels withdraw from the centre to the rails; the split edge and thin runic
+// seam break down in place. No free-flying sprite cloud, random or expensive FX.
+function drawBarrier(g,t,X,Y,zoom,gate){
+  const open=ease((t-5.15)/1.65),vanish=1-ease((t-6.45)/.9);
+  if(vanish<=0)return;
+  const width=Math.max(13,(gate.span+1.15)*zoom),height=Math.max(8,zoom*2.2);
+  g.save();g.translate(Math.round(X),Math.round(Y));
+  if(gate.ew)g.rotate(Math.PI/2);
+  // Use a fixed low-res design grid and project onto the deck's dimensions.
+  g.scale(width/48,height/18);g.globalAlpha=vanish;
+  const cell=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+  for(const sign of [-1,1]){
+    g.save();g.scale(sign,1);
+    const edge=Math.round(24*open),len=24-edge;
+    if(len>0){
+      // Restrained wide light puddle built from two low-opacity pixel bands.
+      g.globalAlpha=vanish*.16;cell("#b0f4f0",edge,-12,len,24);
+      g.globalAlpha=vanish*.23;cell("#b0f4f0",edge,-10,len,20);g.globalAlpha=vanish;
+      // stepped glass surface, shadow lip and pale edge are all connected.
+      cell("#244d80",edge,-5,len,13);cell("#438cb7",edge,-7,len,11);
+      cell("#70cddd",edge,-6,len,8);cell("#a1e9ed",edge,-7,len,1.6);
+      cell("#d5fff3",edge,-8,len,1);cell("#38729d",edge,3,len,2);
+      // Fine pixel lattice visible only inside remaining panels.
+      for(let u=0;u<24;u+=6){
+        const v=Math.max(edge,u);
+        if(v<u+5){cell("#83d6e5",v,-3,u+5-v,1);if(v===u)cell("#a1e9ed",u,-2,1,3);}
+      }
+      // The advancing dissolve edge has a three-step bright fracture, attached
+      // to the ribbon instead of a spray of points.
+      if(open>.01){cell("#e3fff7",edge,-7,Math.min(1,len),4);cell("#c3f9ee",edge+1,-3,Math.min(1,Math.max(0,len-1)),5);cell("#e3fff7",edge,2,Math.min(1,len),3);}
+      else {
+        // Two pixel halves form a diamond seal above the centre seam.
+        cell("#438cb7",0,-6,3,12);cell("#d5fff3",0,-6,1,12);
+        cell("#d5fff3",1,-4,2,8);cell("#d5fff3",3,-2,2,4);
+        cell("#438cb7",0,-3,2,6);cell("#ecfff9",0,-1,1,2);
+      }
+      // Light recedes into the physical rail anchors.
+      cell("#153d64",22,-8,2,16);cell("#c1f8f3",22,-7,1,12);
+    }
+    g.restore();
+  }
+  g.restore();
+}
+
 const CG_H=320, INK="#101c3d";
 export function playCinema(app,returnLobby,replay=false) {
   const s=load().story, interrupted=s.cinema==="playing";
   if(!replay){s.cinema="playing";save();}
-  const md=el("div","modal story-cg",'<canvas class="cg-art" width="640" height="320"></canvas><div class="cg-labels" aria-hidden="true"></div><div class="cg-caption outline">草原之外</div><div class="cg-actions"></div>');
+  const md=el("div","modal story-cg",'<canvas class="cg-art" width="640" height="320"></canvas><div class="cg-caption outline">草原之外</div><div class="cg-actions"></div>');
   let cv=md.firstChild,g=cv.getContext("2d");
-  const labels=md.children[1],caption=md.children[2],actions=md.lastChild;
+  const caption=md.children[1],actions=md.lastChild;
   let raf=0,closing=false,ready=false,failed=false,still=false,lastTime=0;
   const size=(canvas=cv)=>{
     const w=Math.max(1,Math.round(CG_H*md.clientWidth/Math.max(1,md.clientHeight)));
@@ -107,12 +180,12 @@ export function playCinema(app,returnLobby,replay=false) {
   };
   md.append(skip);uiRoot().append(md);
   size();g.fillStyle=INK;g.fillRect(0,0,cv.width,CG_H);
-  let m,art,arena,blink,pattern,camp,bx,by,showResume=false;
+  let m,art,arena,blink,pattern,camp,bx,by,gate,showResume=false;
   // Keep the failure path independent of the frame renderer. It is still an opaque,
   // full-width canvas, even on a device where drawing the cutscene itself failed.
   const fallback=()=>{
     if(closing||!md.isConnected)return;
-    failed=true;labels.replaceChildren();
+    failed=true;
     const replacement=document.createElement("canvas");replacement.className="cg-art";
     size(replacement);const ctx=replacement.getContext("2d"),W=replacement.width;
     ctx.imageSmoothingEnabled=false;ctx.fillStyle="#1e54ac";ctx.fillRect(0,0,W,CG_H);
@@ -138,8 +211,6 @@ export function playCinema(app,returnLobby,replay=false) {
     }
     g.globalAlpha=1;
   };
-  let regionLabels=[];
-  const clearLabels=()=>{for(const label of regionLabels)if(label.style.opacity!=="0")label.style.opacity="0";};
   const renderWorld=(t,W)=>{
     const C=W/2,H=CG_H;
     const pull=ease((t-6.0)/4.1),sweep=ease((t-10.3)/4.1),land=ease((t-14.5)/3.0);
@@ -155,33 +226,19 @@ export function playCinema(app,returnLobby,replay=false) {
     // Same world-space wave scale/colour on every side of the actual atlas.
     g.fillStyle=pattern||"#1e54ac";g.fillRect(x*AS-C*AS/zoom-2,y*AS-144*AS/zoom-2,W*AS/zoom+4,H*AS/zoom+4);
     g.drawImage(art,0,0,256*AS,256*AS);g.restore();
-    if(t<8){
-      const split=ease((t-4.55)/3.0),alpha=1-ease((t-6.7)/1.1);
-      g.globalAlpha=alpha;
-      for(let i=0;i<66;i++){
-        const dx=(i-33)*W/60,yy=174+Math.sin(i*4)*7;
-        g.fillStyle=i%2?"#fff7c0":"#80eafe";
-        g.fillRect(Math.round(C+dx*(1+split)),Math.round(yy+split*Math.sin(i)*150),7,3);
-      }
-      g.globalAlpha=1;
-    }
-    for(const [i,b] of m.bosses.entries()){
-      const label=regionLabels[i];if(!label)continue;
-      const alpha=t<8||t>=17?0:ease((t-8-i*.28)/.4)*(1-ease((t-15.1)/1.9));
-      const X=C+(b.x/T-x)*zoom,Y=144+(b.y/T-y)*zoom;
-      if(!alpha||X<37||X>W-37||Y<13||Y>H-60){if(label.style.opacity!=="0")label.style.opacity="0";continue;}
-      // DPR-native labels sit above the subtitle's safe region (not baked into
-      // the deliberately low-resolution pixel world), with no box stacking.
-      const ly=Math.min(Y,H*.68);
-      label.style.left=(100*X/W).toFixed(3)+"%";label.style.top=(100*ly/H).toFixed(3)+"%";
-      label.style.opacity=alpha.toFixed(3);
-    }
+    if(t<8)drawBarrier(g,t,C+(bx-x)*zoom,144+(by-y)*zoom,zoom,gate);
     if(t>14.7){
-      const X=C+(camp[0]-x)*zoom,Y=144+(camp[1]-y)*zoom;
-      const reveal=ease((t-15)/1.8),p=t>=19.4?0.5:.5+.5*Math.sin(t*3);
-      g.globalAlpha=reveal;g.strokeStyle="#fff1a2";g.lineWidth=2;
-      g.beginPath();g.arc(X,Y,10+3*p,0,Math.PI*2);g.stroke();
-      g.fillStyle="#fff5c5";g.fillRect(Math.round(X-1),Math.round(Y-1),3,3);g.globalAlpha=1;
+      const X=Math.round(C+(camp[0]-x)*zoom),Y=Math.round(144+(camp[1]-y)*zoom);
+      const reveal=ease((t-15)/1.8);
+      // Match the original world-map marker; one quiet halo resolves as the
+      // camera settles, rather than another perpetual animation.
+      g.save();g.translate(X,Y);g.globalAlpha=reveal;
+      const halo=1-ease((t-16.8)/2.1);
+      if(halo>0){
+        g.globalAlpha=reveal*halo*.55;g.strokeStyle="#a8f0ff";g.lineWidth=1.5;
+        g.beginPath();g.arc(0,0,19+9*ease((t-15)/3.9),0,Math.PI*2);g.stroke();
+      }
+      g.globalAlpha=reveal;g.scale(1.65,1.65);drawCampMarker(g);g.restore();
     }
   };
   const paint=t=>{
@@ -189,7 +246,7 @@ export function playCinema(app,returnLobby,replay=false) {
     g.globalAlpha=1;g.fillStyle=INK;g.fillRect(0,0,W,CG_H);
     // Dip through opaque darkness between shots, never alpha-blend unrelated
     // art over the lobby. The story cut always fills every pixel of the screen.
-    if(t<4.25){clearLabels();renderArena(t,W);}else renderWorld(t,W);
+    if(t<4.25)renderArena(t,W);else renderWorld(t,W);
     const dip=t<4.25?ease((t-3.72)/.53):1-ease((t-4.25)/.58);
     const intro=1-ease(t/.22), veil=Math.max(dip,intro);
     if(veil>0){g.globalAlpha=veil;g.fillStyle=INK;g.fillRect(0,0,W,CG_H);g.globalAlpha=1;}
@@ -227,11 +284,8 @@ export function playCinema(app,returnLobby,replay=false) {
       blink=eyeStrip(A.critters.eyeball);await buildAtlas(m);art=worldAtlas(m).art;
       if(closing||!md.isConnected)return;if(!art)return fallback();
       camp=[m.spawn.x/T,m.spawn.y/T];
-      const bridge=[];
-      for(let i=0;i<m.road.length;i++)if(m.road[i]>=2&&i/m.W<camp[1])bridge.push([i%m.W,i/m.W|0]);
-      [bx,by]=bridge.sort((a,b)=>Math.hypot(a[0]-camp[0],a[1]-camp[1])-Math.hypot(b[0]-camp[0],b[1]-camp[1]))[0]||camp;
-      pattern=g.createPattern(seaTile(),"repeat");
-      regionLabels=m.bosses.map(b=>{const label=el("span","cg-region",BIOMES[b.region].name);label.style.opacity="0";labels.append(label);return label;});ready=true;
+      gate=barrierGate(m,camp);[bx,by]=[gate.x,gate.y];
+      pattern=g.createPattern(seaTile(),"repeat");ready=true;
       if(interrupted&&!replay){showResume=true;lastTime=19.4;paint(lastTime);caption.textContent="草原之外";actions.append(btn("继续播放","",run));}
       else run();
     }catch{fallback();}

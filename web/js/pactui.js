@@ -6,13 +6,24 @@ import { el } from "./util.js";
 import { sfx } from "./audio.js";
 import { uiRoot, bgClose, toast } from "./ui.js";
 
-const rules = q => q.max > 1 ? q.id==="hp" ? "敌人生命 +75%" : q.id==="bullet" ? "敌方子弹速度 +40%" : q.desc : q.desc;
+// Presentation only: group three enemy-stat modifiers without touching their
+// independent entries in PACTS, the full-state switch, or reward calculations.
+const enemyStats = [["hp","生命"],["speed","移速"],["bullet","弹速"]];
+const enemyIds = new Set(enemyStats.map(([id])=>id));
+const statRule = ([id,label])=>{
+  const q=PACTS.find(q=>q.id===id);
+  return `${label}+${Number(q.desc.match(/\+(\d+)%/)[1])*q.max}%`;
+};
+const rows = [
+  {name:"敌方强化",desc:enemyStats.map(statRule).join(" · ")},
+  ...PACTS.filter(q=>!enemyIds.has(q.id)),
+];
 export function showPacts(id,active,onClose) {
   if(document.querySelector(".pact-md"))return;
   const m=load();
   const md=el("div","modal pact-md");
   md.innerHTML = `<section class="pact-p" role="dialog" aria-modal="true" aria-label="噩梦契约"><header class="pact-head"><h2 class="outline">噩梦契约</h2><span class="pact-lv">所有契约 · 满难度</span><button class="pact-switch" role="switch" aria-label="开启噩梦试炼"><span class="pact-state outline"></span><i aria-hidden="true"></i></button></header>
-    <div class="pact-body"><div class="pact-list">${PACTS.map(q=>`<div class="pact-row"><div class="pr-t"><b>${q.name}</b><small>${rules(q)}</small></div><div class="pr-pips"><i></i></div></div>`).join("")}</div><section class="pact-side"><div class="pact-sum"><b class="ps-t o1">本局晶石 ×${(1+.08*PACT_MAX).toFixed(2)}</b><span class="ps-s">开启后全部生效</span></div><p class="pact-explain">通关对应场景主线后可挑战噩梦。每区十关，首通以下关卡自动获得奖励。</p><div class="pact-ms"></div></section></div></section>`;
+    <div class="pact-body"><div class="pact-list">${rows.map(q=>`<div class="pact-row"><div class="pr-t"><b>${q.name}</b><small>${q.desc}</small></div><div class="pr-pips"><i></i></div></div>`).join("")}</div><section class="pact-side"><div class="pact-sum"><b class="ps-t o1">本局晶石 ×${(1+.08*PACT_MAX).toFixed(2)}</b><span class="ps-s">开启后全部生效</span></div><p class="pact-explain">通关对应场景主线后可挑战噩梦。每区十关，首通以下关卡自动获得奖励。</p><div class="pact-ms"></div></section></div></section>`;
   const toggle=md.querySelector(".pact-switch");
   const draw=()=>{
     md.classList.toggle("on",active);

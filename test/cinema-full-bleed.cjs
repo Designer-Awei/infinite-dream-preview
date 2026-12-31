@@ -32,10 +32,10 @@ async function scenario(browser,width,height,cpu,record=false){
    await page.locator('.cg-caption').filter({hasText:'幻觉之眼闭上了。'}).waitFor({timeout:90000});const startSecs=(Date.now()-wall)/1000;
    if(record)console.log('VIDEO_START',startSecs);
    // Time-based screenshots cover each phase, actual frames without time mocks.
-   const phases=[[1,'eye'],[3.45,'closed'],[4.65,'bridge'],[10.3,'pan-north'],[14.0,'pan-south'],[16.7,'camp'],[19,'end']];
+   const phases=[[1,'eye'],[3.45,'closed'],[4.95,'bridge'],[5.8,'barrier-opening'],[7.25,'bridge-clear'],[10.3,'pan-north'],[14.0,'pan-south'],[16.7,'camp'],[19,'end']];
    const elapsed=()=>page.evaluate(()=>performance.now()-cgStats.first);
    for(const [t,name] of phases){const ms=await elapsed();await sleep(Math.max(0,t*1000-ms));
-      const labelsClear=await page.evaluate(()=>{const cap=document.querySelector('.cg-caption').getBoundingClientRect();return [...document.querySelectorAll('.cg-region')].filter(e=>+e.style.opacity>.1).every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<cap.top;});});assert(labelsClear,'region label crosses caption or viewport');
+      assert(await page.locator('.cg-labels,.cg-region').count()===0,'no geographical labels in CG');
       if(!record&&(width===804||name==='pan-north'||name==='end'))await page.screenshot({path:path.join(out,`${tag}-${name}.png`)});
    }
    await page.getByRole('button',{name:'继续主线'}).waitFor({timeout:90000});
