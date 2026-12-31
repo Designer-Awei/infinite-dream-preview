@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {load,save} from "../web/js/save.js";
+import {saveManager} from "../web/js/savemanager.js";
+import {TITLES,checkTitles,titleState,equipTitle,applyTitle} from "../web/js/titles.js";
+const records=new Map();globalThis.localStorage={getItem:k=>records.get(k)??null,setItem:(k,v)=>records.set(k,String(v)),removeItem:k=>records.delete(k)};
+const m=load();m.story.high=29;assert.deepEqual(TITLES.walker.prog(),[29,30]);assert(!checkTitles().includes("walker"));assert(!titleState().own.walker);
+m.story.high=30;assert(checkTitles().includes("walker"));assert(titleState().own.walker);assert(equipTitle("walker"));assert(!checkTitles().includes("walker"));
+const p={st:{},maxShield:5};applyTitle(p,"walker",true);assert.equal(p.maxShield,6);
+m.story.high=0;save();saveManager.hooks.invalidate();assert.equal(titleState().eq,"walker");assert(titleState().own.walker);
+assert.equal(TITLES.walker.name,"梦境行者");assert(!Object.values(TITLES).some(t=>t.how.includes("无尽回廊")));
+assert(TITLES.world_walker.how.includes("各 60"));assert(TITLES.world_frontier.how.includes("各 80"));
+console.log("PASS mainline 29/30, legacy ownership/equip/shield, no obsolete endless unlock, workshop costs");

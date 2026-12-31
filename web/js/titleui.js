@@ -50,11 +50,10 @@ export function showTitles(tab = "adv", onClose = null) {
         <div class="tr-t"><b>${T2.fxText}</b>${got ? `<small>已获得 · ${T2.how}</small>` : `<div class="tr-bar"><i style="width:${Math.min(100, (have / need) * 100)}%"></i><em>${T2.how} · ${Math.min(have, need)}/${need}</em></div>`}</div>`);
       row.dataset.id = id;
       row.onclick = () => ((sel = id), sfx("click"), showSel());
-      // the right-hand switch: 佩戴 / 卸下 (locked rows keep the same empty slot so every row is the same height)
+      // The right-hand switch is only present on owned rows; locked rows use the space for the full progress condition.
       if (got) row.appendChild(t.eq === id
         ? btn("卸下", "gray small tr-b", () => ((sel = id), equipTitle(null), draw(), onClose && onClose(true)))
         : btn("佩戴", "small tr-b", () => ((sel = id), equipTitle(id), draw(), onClose && onClose(true))));
-      else row.appendChild(el("span", "tr-b tr-empty"));
       list.appendChild(row);
     }
     showSel();

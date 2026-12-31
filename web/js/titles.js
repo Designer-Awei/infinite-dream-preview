@@ -30,7 +30,7 @@ export const TITLES = {
   boss_hunter: { name: "首领猎手", r: "e", tab: "adv", how: "累计击败首领 30 次", prog: () => [st().bossKills || 0, 30], fx: { boss: 0.1 }, fxText: "对首领伤害 +10%" },
   reactor: { name: "元素指挥家", r: "e", tab: "adv", how: "累计触发元素反应 2000 次", prog: () => [st().reactions || 0, 2000], fx: { react: 0.15 }, fxText: "元素反应伤害 +15%" },
   phantom: { name: "幻影舞者", r: "l", tab: "adv", how: "累计完美闪避 100 次", prog: () => [st().perfect || 0, 100], fx: { dash: 0.2, pd: 1 }, fxText: "冷却-20%，完美闪避+1秒" },
-  walker: { name: "回廊行者", r: "l", tab: "adv", how: "无尽回廊打到第 30 层", prog: () => [st().endlessBest || 0, 30], fx: { shield: 1 }, fxText: "护盾上限 +1" },
+  walker: { name: "梦境行者", r: "l", tab: "adv", how: "主线通关第 30 关", prog: () => [load().story?.high || 0, 30], fx: { shield: 1 }, fxText: "护盾上限 +1" },
   nightmare: { name: "噩梦主宰", r: "x", col: "#ff4a4a", bg: "#3a0a12", still: true, tab: "adv", how: "任一场景噩梦第 10 关通关", prog: () => [Number(hasNightmare()), 1], fx: { guard: 0.15 }, get fxText(){return "受击抵消 "+guardPercent(load())+"%"+(mastered(load())>=6?" · 效果已满":" · 每区 +3%，最高 30%");} },
   eternal: { name:"永夜行者", r:"x", tab:"adv", how:"七个场景的噩梦第 10 关全部通关", prog:()=>[mastered(load()),7], fx:{}, fxText:"强者，无需多言", col:"#ffe8ff", bg:"#25183c" },
   digger: { name: "见习矿工", r: "c", tab: "mine", how: "梦境矿场下潜 10 次", prog: () => [mineState().dives || 0, 10], fx: { mag: 0.15 }, fxText: "拾取范围 +15%" },
@@ -47,8 +47,8 @@ export const TITLES = {
   // 梦境大陆 titles: granted by world.js (exploration milestones, the camp workshop)
   world_explorer: { name: "大陆探险家", r: "e", tab: "world", how: "梦境大陆探索度达到 50%", prog: () => [0, 1], fx: { speed: 0.04 }, fxText: "移速 +4%" },
   world_cartographer: { name: "大陆制图师", r: "l", tab: "world", how: "梦境大陆探索度达到 100%", prog: () => [0, 1], fx: { speed: 0.05, mag: 0.2 }, fxText: "移速 +5%，拾取范围 +20%" },
-  world_walker: { name: "大陆旅者", r: "l", tab: "world", how: "梦境大陆营地工坊兑换（四种材料各 20）", prog: () => [0, 1], fx: { dmg: 0.05 }, fxText: "伤害 +5%" },
-  world_frontier: { name: "秘境开拓者", r: "l", tab: "world", how: "梦境大陆营地工坊兑换（遗晶、影菇、云羽各 20）", prog: () => [0, 1], fx: { dmg: 0.03, speed: 0.03 }, fxText: "伤害 +3%，移速 +3%" },
+  world_walker: { name: "大陆旅者", r: "l", tab: "world", how: "营地工坊兑换（四种材料各 60）", prog: () => [0, 1], fx: { dmg: 0.05 }, fxText: "伤害 +5%" },
+  world_frontier: { name: "秘境开拓者", r: "l", tab: "world", how: "营地工坊兑换（遗晶、影菇、云羽各 80）", prog: () => [0, 1], fx: { dmg: 0.03, speed: 0.03 }, fxText: "伤害 +3%，移速 +3%" },
   stash_king: { name: "积攒之王", r: "x", tab: "shop", stash: 50, how: "扭蛋机「积攒」兑换 50 点", prog: () => [0, 1], fx: { dmg: 0.08, crit: 0.05 }, fxText: "伤害 +8%，暴击率 +5%" },
 };
 export const TITLE_ORDER = Object.keys(TITLES);
