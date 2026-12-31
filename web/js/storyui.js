@@ -13,6 +13,7 @@ import { eggImage } from "./petwh.js";
 import { CUR } from "./mineui.js";
 import { sfx } from "./audio.js";
 import { drawThumb } from "./codex.js";
+import { playChestClaimFx, cancelChestClaimFx } from "./chestfx.js";
 
 function sheet(name,cls,onClose) {
   const md=el("div","modal story-md");
@@ -313,22 +314,6 @@ function rewardList(loot,c) {
       <div class="chest-prize ${k==="gems"?"blue":k==="stars"?"gold":"rare"}">${chestIcon(k)}<b class="o1">${n}</b></div>
       <small>${chestName(k)}</small></div>`).join("");
 }
-function turnLid(sprite,from,to,msPerFrame){
-  const steps=Math.abs(to-from);
-  if(!steps)return;
-  sprite.animate([from,to].map(n=>({backgroundPositionX:n*6.25+"%"})),
-    {duration:steps*msPerFrame,easing:"steps("+steps+",end)"});
-}
-// Receipt uses the shared yellow reward toast, not a second modal.
-function showChestReceipt(receipt) {
-  const items=[["gems",receipt.gems],["stars",receipt.stars],...Object.entries(receipt.loot)].filter(([,n])=>n>0);
-  uiRoot().querySelector(".chest-receipt-toast")?.remove();
-  const node=toast('<span class="cr-head">领取成功</span><div class="cr-items">'+items.map(([k,n])=>
-    '<span class="cr-item">'+chestIcon(k)+'<span>'+chestName(k)+' +'+n+'</span></span>').join("")+'</div>',items.length>3?3400:2400);
-  node.classList.add("chest-receipt-toast");
-  node.setAttribute("role","status");
-}
-
 export function mountChest(island,onClaim) {
   const locked=load().story.high<2;
   const button=el(locked?"span":"button","dream-chest",chestArt());
@@ -349,15 +334,10 @@ export function mountChest(island,onClaim) {
   button.onclick=()=>{
     if(document.querySelector(".chest-sheet"))return;
     sfx("click");
-    let receipt=null,lidAngle=0;
+    cancelChestClaimFx();
+    let receipt=null;
     const {md,body,foot,close}=sheet("梦境宝箱","chest-sheet",()=>{
-      if(!receipt)return;
-      onClaim(receipt);
-      const sprite=document.querySelector("button.dream-chest:not(.ready) .chest-sprite");
-      if(!sprite||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-      if(lidAngle)turnLid(sprite,lidAngle,0,29);
-      // Start the next idle at rest so the first closed frame joins cleanly.
-      for(const anim of sprite.getAnimations())if(anim.animationName==="chest-idle")anim.currentTime=0;
+      if(receipt)onClaim(receipt);
     });
     const help=btn("?","small mh-help",()=>showChestRules(md));
     help.title="稀有奖励说明";help.setAttribute("aria-label",help.title);md.querySelector("header").append(help);
@@ -378,15 +358,16 @@ export function mountChest(island,onClaim) {
       if(!profileCurrent())return toast("存档已更换，请重新打开游戏");
       const c=accrue();
       if(!canClaim(c))return;
+      const from=load().tokens;
       try{receipt=settleOnce(()=>takeChest(load()));}
       catch{return toast("存储空间不足，奖励仍在箱中");}
       claim.disabled=true;
-      document.querySelector(".tok").textContent=load().tokens;
-      lidAngle=Math.round(parseFloat(getComputedStyle(stage.firstElementChild).backgroundPositionX)/6.25)||0;
+      const to=load().tokens;
       button.classList.remove("ready","full");
       sfx("pickup");
       close();
-      showChestReceipt(receipt);
+      const rich=[receipt.gems,receipt.stars,...Object.values(receipt.loot)].filter(n=>n>0).length>3;
+      playChestClaimFx(button,from,to,rich);
     });
     foot.append(timer,claim);
     watchChest(md,()=>{
