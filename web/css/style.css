@@ -3818,3 +3818,51 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
   .lb .lb-info {gap:5px;padding-block:8px}
   .lb .li-skills {gap:3px}
 }
+
+
+/* Gacha adopts exactly the lobby's physical and visual safe zones.
+   Align the visible machine base, stash and pull panels on one baseline. */
+.gacha2 {
+  --g-sl:env(safe-area-inset-left,0px);--g-sr:env(safe-area-inset-right,0px);
+  --g-os:calc(100vw - var(--g-sl) - var(--g-sr));
+  --g-l:max(3vw,calc(var(--g-sl) + var(--g-os) * .02));
+  --g-r:max(3vw,calc(var(--g-sr) + var(--g-os) * .02));
+  --g-b:max(5vh,calc(env(safe-area-inset-bottom,0px) + 2vh));
+  --g-usable:calc(100vw - var(--g-l) - var(--g-r));
+  --g-min-top:max(58px,16vh,calc(env(safe-area-inset-top,0px) + 50px));
+  --gw:min(calc(var(--g-usable) * .37),calc((100vh - var(--g-b) - var(--g-min-top)) * .78));
+  --g-height:calc(var(--gw) / .78);
+  --gt:calc(100vh - var(--g-b) - var(--g-height));
+  --g-stash:clamp(35px,7.3vw,58px);
+  --sg:clamp(8px,1.5vw,15px);
+}
+.gacha2 .topbar {left:var(--g-l);right:var(--g-r);top:max(8px,env(safe-area-inset-top))}
+.gacha2 .gm {left:calc(var(--g-l) - var(--gw) * .08);top:var(--gt);width:var(--gw);height:var(--g-height)}
+.gacha2 .stashbar {top:var(--gt);height:var(--g-height);left:calc(var(--g-l) + var(--gw) * .84 + var(--sg));width:var(--g-stash);box-shadow:none}
+.gacha2.has-stash .gp {top:var(--gt);height:var(--g-height);left:calc(var(--g-l) + var(--gw) * .84 + var(--sg) * 2 + var(--g-stash));right:var(--g-r)}
+.gacha2 .gp-banner,.gacha2 .pull-btn {box-shadow:none}
+.gacha2 .gm-base {box-shadow:inset 0 3px 0 rgba(255,255,255,.4)}
+.gacha2 .stashbar .sb-t {display:none}
+@media(max-width:600px){.gacha2{--g-stash:35px;--sg:8px;--gw:min(calc(var(--g-usable) * .32),calc((100vh - var(--g-b) - var(--g-min-top)) * .78))}.gacha2 .gp {gap:5px}.gacha2 .gp-banner{padding:6px}.gacha2 .gp-btns{gap:6px}.gacha2 .gp-feat{gap:3px}.gacha2 .gp-title{font-size:12px}}
+
+/* One hinge trajectory with no independent easing per keyframe. The lid
+   reaches 65 degrees in one motion while the reward cards crossfade in. */
+.pull-ov.flash::after {display:none!important}
+.pv-cap.open .top {animation:lidDomeContinuous .68s linear forwards}
+.pv-cap.open .lin {animation:lidInsideContinuous .68s linear forwards}
+@keyframes lidDomeContinuous {
+  0% {transform:translateY(0%) scaleY(1)}
+  25% {transform:translateY(-28%) scaleY(.985)}
+  50% {transform:translateY(-85%) scaleY(.843)}
+  75% {transform:translateY(-129%) scaleY(.575)}
+  100% {transform:translateY(-144%) scaleY(.423)}
+}
+@keyframes lidInsideContinuous {
+  0% {transform:translateY(0%) scaleY(0)}
+  25% {transform:translateY(-14%) scaleY(.176)}
+  50% {transform:translateY(-42.5%) scaleY(.537)}
+  75% {transform:translateY(-64.5%) scaleY(.816)}
+  100% {transform:translateY(-72%) scaleY(.906)}
+}
+.pv-stage.gone{opacity:0;transform:none;transition:opacity .22s}
+.pv-cap.open::after{opacity:.63}

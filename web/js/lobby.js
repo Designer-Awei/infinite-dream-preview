@@ -1022,7 +1022,7 @@ function stashFraction(n) {
 }
 function stashBarContent(n, animated=false) {
   return `<div class="sb-h outline">积攒</div><div class="sb-tube"><i class="sb-fill" style="height:${stashFraction(n)*100}%"></i>
-    <b class="sb-t ur" style="bottom:30%"><em>5</em></b><b class="sb-t hur" style="bottom:55%"><em>20</em></b><b class="sb-t" style="bottom:100%"><em>50</em></b></div><div class="sb-n outline">${animated?`<span class="sp-old">${n}<small>/∞</small></span><span class="sp-next">${n+1}<small>/∞</small></span>`:`${n}<small>/∞</small>`}</div>`;
+</div><div class="sb-n outline">${animated?`<span class="sp-old">${n}<small>/∞</small></span><span class="sp-next">${n+1}<small>/∞</small></span>`:`${n}<small>/∞</small>`}</div>`;
 }
 function stashPreview(n) {
   return `<div class="sc sc-stash-preview" style="--stash-before:${stashFraction(n)*100}%;--stash-after:${stashFraction(n+1)*100}%">
@@ -1468,9 +1468,9 @@ function pullSequence(screen, res) {
     ov.classList.add("ready");
     if (!skip)
       await new Promise((r) => {
-        const go = () => (ov.removeEventListener("click", go), r());
+        const go = () => {clearInterval(t);ov.removeEventListener("click", go);r();};
         ov.addEventListener("click", go);
-        const t = setInterval(() => skip && (clearInterval(t), r()), 100);
+        const t = setInterval(() => skip && go(), 100);
       });
     ov.classList.remove("ready");
     // 3. open in place: it trembles (longer and with sparks for SR/SSR), the seam glows, then the halves part up/down
@@ -1481,9 +1481,9 @@ function pullSequence(screen, res) {
     }
     cap.classList.remove("shake");
     cap.classList.add("open");
-    ov.classList.add("flash");
     sfx("pickup");
-    await sleep(skip ? 0 : 700);
+    // Fade into the cards while the single continuous hinge motion completes.
+    await sleep(skip ? 0 : 640);
     q(".pv-stage", ov).classList.add("gone");
     // 4. cards
     const wrap = q(".pv-cards", ov);
@@ -1505,8 +1505,6 @@ function pullSequence(screen, res) {
       if (!skip) {
         if (r.r === "SSR") {
           sfx("ssr");
-          ov.classList.add("flash");
-          setTimeout(() => ov.classList.remove("flash"), 260);
           await sleep(700);
         } else if (r.r === "SR") {
           sfx("card");
