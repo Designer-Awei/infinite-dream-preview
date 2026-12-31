@@ -26,7 +26,7 @@ const cpu=Number(process.env.CPU_RATE||16);
   const chest=width===804?await sample():null;
   await tap('.chest-sheet .mh-help');await p.getByText('稀有奖励',{exact:true}).last().waitFor({timeout:20000});
   await p.locator('.story-md').last().getByText('关闭',{exact:true}).tap();await p.locator('.chest-sheet').getByText('关闭',{exact:true}).tap();
-  await tap('.t-gacha');await p.waitForSelector('.gacha2');await check('.gacha2 .outline,.gacha2 .o1,.gacha2 .logo span,.gacha2 .pull-btn small');
+  await tap('.t-gacha');await p.waitForSelector('.gacha2');assert.equal(await p.locator('.gacha2 .logo span').textContent(),'算力扭蛋');assert.equal(await p.locator('.gacha2 .gm-label').count(),0);const pity=await p.locator('.gp-pity .pb').evaluateAll(es=>es.map(e=>[e.querySelector('.pb-label span:last-child').getBoundingClientRect().left,e.querySelector('.st').getBoundingClientRect().left,e.querySelector('.st').getBoundingClientRect().right]));assert.deepEqual(pity[0],pity[1]);assert.equal(await p.locator('.gacha2 .logo span').evaluate(e=>getComputedStyle(e).webkitTextStrokeWidth),'2px');await check('.gacha2 .outline,.gacha2 .o1,.gacha2 .logo span,.gacha2 .pull-btn small');
   const copy=await p.locator('.gacha2 .vc-n').evaluateAll(es=>es.map(e=>[getComputedStyle(e).textShadow,parseFloat(getComputedStyle(e).webkitTextStrokeWidth)]));assert(copy.every(x=>x[0]==='none'&&x[1]===0));
   const gacha=width===804?await sample():null;assert.deepEqual(errors,[]);
   const row={width,height,cpu,lobby,chest,gacha};results.push(row);console.log('PASS',JSON.stringify(row));await p.close()

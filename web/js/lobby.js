@@ -1017,11 +1017,11 @@ export function showGacha() {
   }
   const s = el("div", "screen gacha2");
   s.innerHTML = `<div class="sparkles"></div>
-  <div class="topbar"><button class="btn gray small back-btn">◀ 返回</button><div class="logo outline">扭蛋机<span>算力抽卡</span></div><div class="spacer"></div><button class="pill o1 curpill" data-cur="gem"><i class="cur gem"></i><span class="tok">${m.tokens}</span></button></div>
+  <div class="topbar"><button class="btn gray small back-btn">◀ 返回</button><div class="logo outline">扭蛋机<span>算力扭蛋</span></div><div class="spacer"></div><button class="pill o1 curpill" data-cur="gem"><i class="cur gem"></i><span class="tok">${m.tokens}</span></button></div>
   <div class="gm">
     <div class="gm-dome"><div class="gm-shine"></div></div>
     <div class="gm-neck"></div>
-    <div class="gm-base"><div class="gm-label outline">算力扭蛋</div><div class="gm-slot"></div><div class="gm-crank"><i></i></div><div class="gm-chute"></div></div>
+    <div class="gm-base"><div class="gm-slot"></div><div class="gm-crank"><i></i></div><div class="gm-chute"></div></div>
   </div>
   <div class="gp">
     <div class="gp-banner"><div class="gp-head"><div class="gp-title outline">常驻扭蛋</div><button class="gp-poolbtn o1"><img src="${iconURL("pool", 2)}" alt=""><span>卡池预览</span></button></div><div class="gp-feat"></div><div class="gp-tip o1">点击卡片预览效果</div></div>
@@ -1086,8 +1086,8 @@ export function showGacha() {
     s.classList.add("has-stash");
   }
   const pity = q(".gp-pity", s);
-  pity.innerHTML = `<div class="pb"><span>SSR 保底</span><div class="st"><i style="width:${(m.pity / GACHA.pity) * 100}%;background:linear-gradient(90deg,#ffe36a,#ff9a2e)"></i></div><span>${m.pity}/${GACHA.pity}</span></div>
-    <div class="pb"><span>SR 保底</span><div class="st"><i style="width:${Math.min(10, m.pity10) * 10}%;background:linear-gradient(90deg,#e0b0ff,#a060ff)"></i></div><span>${Math.min(10, m.pity10)}/10</span></div>
+  pity.innerHTML = `<div class="pb"><span class="pb-label"><span>SSR</span><span>保底</span></span><div class="st"><i style="width:${(m.pity / GACHA.pity) * 100}%;background:linear-gradient(90deg,#ffe36a,#ff9a2e)"></i></div><span>${m.pity}/${GACHA.pity}</span></div>
+    <div class="pb"><span class="pb-label"><span>SR</span><span>保底</span></span><div class="st"><i style="width:${Math.min(10, m.pity10) * 10}%;background:linear-gradient(90deg,#e0b0ff,#a060ff)"></i></div><span>${Math.min(10, m.pity10)}/10</span></div>
     <div class="rates">概率 <b style="color:#ffd84a">SSR 3%</b> · <b style="color:#d6a8ff">SR 14%</b> · <b style="color:#8ac8ff">R 33%</b> · N 50%<span class="rf"> ｜ 满级的重复天赋返还晶石</span></div>`;
   const b = q(".gp-btns", s);
   const b1 = btn(`<span>单抽</span><small>${GACHA.cost1}<i class="cur gem"></i></small>`, "blue pull-btn", () => doPull(1));
