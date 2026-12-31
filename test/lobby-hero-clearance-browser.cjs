@@ -1,8 +1,8 @@
-// Real rendered alpha-pixel clearance with a simulated 2.5% physical left notch, plus 2% usable-width padding.
+// Real rendered alpha-pixel clearance with balanced 6% gutters and additional clearance beyond a real notch.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'../.cache/qa/node_modules/playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=process.env.PREVIEW_URL||'http://127.0.0.1:9041/'; const out=process.env.QA_OUT||'.cache/qa/hero-clearance-safe';
 assert(['localhost','127.0.0.1'].includes(new URL(url).hostname));fs.mkdirSync(out,{recursive:true});
-const notch=process.env.QA_NOTCH_SIDE||'left',physicalLeft=notch==='left'?.025:0,physicalRight=notch==='right'?.025:0,usable=1-physicalLeft-physicalRight;
+const notch=process.env.QA_NOTCH_SIDE||'left',physicalLeft=notch==='left'?.045:0,physicalRight=notch==='right'?.045:0,usable=1-physicalLeft-physicalRight,left=Math.max(.06,physicalLeft+usable*.02),right=Math.max(.06,physicalRight+usable*.02),normalized=(1-left-right)/.96;
 const dimensions=process.env.QA_VIEWPORT?[process.env.QA_VIEWPORT.split('x').map(Number)]:[[804,360],[568,320],[480,320],[1024,768]];
 (async()=>{const b=await chromium.launch({channel:'chrome',args:['--mute-audio']});try{
 for(const [width,height] of dimensions){
@@ -17,7 +17,7 @@ const m=await p.evaluate(usable=>{const panel=document.querySelector('.lb-info')
 let s;if(el instanceof HTMLCanvasElement)s=el;else{s=document.createElement('canvas');s.width=el.naturalWidth;s.height=el.naturalHeight;s.getContext('2d').drawImage(el,0,0)}
 const a=s.getContext('2d').getImageData(0,0,s.width,s.height).data;let min=s.width;for(let y=0;y<s.height;y++){const sy=r.top+(y+.5)*r.height/s.height;if(sy<panel.top||sy>panel.bottom)continue;for(let x=0;x<s.width;x++){if(a[(y*s.width+x)*4+3]>100){min=Math.min(min,x);break}}}
 const brand=document.querySelector('.lb-brand').getBoundingClientRect(),logo=document.querySelector('.lb-brand .logo').getBoundingClientRect(),title=document.querySelector('.ttl-entry').getBoundingClientRect();return {logoDelta:logo.left-panel.left,titleDelta:title.right-panel.right,titleGap:title.left-logo.right,brandDelta:brand.right-panel.right,leftInset:panel.left/innerWidth,panelFraction:panel.width/(innerWidth*usable),rightInset:(document.querySelector('.lobby.lb').getBoundingClientRect().right-document.querySelector('.lb-right').getBoundingClientRect().right)/innerWidth,rightDelta:document.querySelector('.topbar').getBoundingClientRect().right-document.querySelector('.lb-right').getBoundingClientRect().right,hero:document.querySelector('.lb-name').textContent,gap:r.left+min*r.width/s.width-panel.right,raw:r.left-panel.right,canvas:[s.width,s.height],width:panel.width};
-},usable);console.log(width,height,i,JSON.stringify(m));assert(m.gap>=4&&Math.abs(m.logoDelta)<.1&&Math.abs(m.titleDelta)<.5&&Math.abs(m.brandDelta)<.1&&m.titleGap>=0&&Math.abs(m.rightInset-(physicalRight+usable*.02))<.0005&&Math.abs(m.leftInset-(physicalLeft+usable*.02))<.0005&&Math.abs(m.panelFraction-.295)<.001&&Math.abs(m.rightDelta)<.1,JSON.stringify(m));const label=await p.locator('.li-chips .role').textContent();assert.equal(label.length,4);if(i===0)await p.screenshot({path:out+'/'+width+'x'+height+'.png'});
+},usable);console.log(width,height,i,JSON.stringify(m));assert(m.gap>=4&&Math.abs(m.logoDelta)<.1&&Math.abs(m.titleDelta)<.5&&Math.abs(m.brandDelta)<.1&&m.titleGap>=0&&Math.abs(m.rightInset-right)<.0005&&Math.abs(m.leftInset-left)<.0005&&Math.abs(m.panelFraction-(normalized/usable)*.295)<.001&&Math.abs(m.rightDelta)<.1,JSON.stringify(m));const label=await p.locator('.li-chips .role').textContent();assert.equal(label.length,4);if(i===0)await p.screenshot({path:out+'/'+width+'x'+height+'.png'});
 }
 await c.close();
 }

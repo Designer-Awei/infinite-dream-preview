@@ -230,20 +230,27 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
   --ec:#3aa8ff; --eg:#7fd0ff;
   --lb-safe-left:env(safe-area-inset-left,0px);
   --lb-safe-right:env(safe-area-inset-right,0px);
-  --lb-safe-width:calc(100vw - var(--lb-safe-left) - var(--lb-safe-right));
-  --lb-pad:calc(var(--lb-safe-width) * .02);
-  --lb-left-edge:calc(var(--lb-safe-left) + var(--lb-pad));
-  --lb-right-edge:calc(var(--lb-safe-right) + var(--lb-pad));
+  --lb-os-width:calc(100vw - var(--lb-safe-left) - var(--lb-safe-right));
+  /* Balanced visual gutters: a device's OS inset is a minimum obstruction,
+     not a second full cosmetic margin. Keep the 2% buffer beyond real cutouts. */
+  --lb-pad:calc(var(--lb-os-width) * .02);
+  --lb-left-edge:max(6vw,calc(var(--lb-safe-left) + var(--lb-pad)));
+  --lb-right-edge:max(6vw,calc(var(--lb-safe-right) + var(--lb-pad)));
+  --lb-bottom-edge:max(5vh,calc(env(safe-area-inset-bottom,0px) + 2vh));
+  --lb-content-width:calc(100vw - var(--lb-left-edge) - var(--lb-right-edge));
+  /* Normalize to the original design's 96% interior so both columns and
+     compact font scale shrink together rather than crowding the hero. */
+  --lb-safe-width:calc(var(--lb-content-width) / .96);
   --lb-panel-width:calc(var(--lb-safe-width) * .295);
   --lb-right-width:calc(var(--lb-safe-width) * .28);
-  --hero-axis:calc(var(--lb-safe-left) + var(--lb-safe-width) * .51 - clamp(0px, var(--lb-safe-width) * .09 - 15vh, 4.5vh));
-  --lb-hero-clear-width:max(80px,calc(2 * (var(--hero-axis) - var(--lb-left-edge) - var(--lb-panel-width) - 6px)));
+  --hero-axis:calc(var(--lb-left-edge) + var(--lb-content-width) * .5104167 - clamp(0px, var(--lb-safe-width) * .09 - 15vh, 4.5vh));
+  --lb-hero-clear-width:max(80px,min(calc(2 * (var(--hero-axis) - var(--lb-left-edge) - var(--lb-panel-width) - 6px)),calc(2 * (100vw - var(--lb-right-edge) - var(--lb-right-width) - var(--hero-axis) - 6px))));
 }
 /* Keep the one visible rotating background and halo centered on the character. */
 .lobby.lb::before { left: calc(var(--hero-axis) - 100%); right: auto; width: 200%; }
 .lb-glow { position: absolute; left: var(--hero-axis); top: 55%; width: 70vmin; height: 70vmin; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--eg) 55%, transparent), transparent 70%); opacity: .55; transition: background .4s; pointer-events: none; }
 .lb .topbar {left:var(--lb-left-edge);right:var(--lb-right-edge)}
-.lb-left { position: absolute; left: var(--lb-left-edge); top: 12%; width: var(--lb-panel-width); bottom: 3%; display: flex; flex-direction: column; gap: 8px; z-index: 3; }
+.lb-left { position: absolute; left: var(--lb-left-edge); top: 12%; width: var(--lb-panel-width); bottom: var(--lb-bottom-edge); display: flex; flex-direction: column; gap: 8px; z-index: 3; }
 .lb-info { background: linear-gradient(180deg, rgba(20,12,50,.78), rgba(20,12,50,.6)); border: 3px solid var(--ink); border-radius: 16px; padding: 10px 12px; box-shadow: 0 5px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,.12); flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
 .lb-info.refresh { animation: infoIn .35s ease-out; }
 @keyframes infoIn { from { opacity: 0; transform: translateX(-14px); } }
@@ -264,7 +271,7 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
 .sk-tx { font-size: 11.5px; line-height: 1.4; color: #e8e4ff; }
 .sk-tx b { display: block; font-weight: normal; color: var(--y1); font-size: 13px; }
 .li-lore { font-size: 11.5px; color: #c8c0e8; }
-.lb-center { position: absolute; left: calc(var(--hero-axis) - var(--lb-safe-width) * .18); width:calc(var(--lb-safe-width) * .36); top: 9%; bottom: 3%; z-index: 2; pointer-events: none; }
+.lb-center { position: absolute; left: calc(var(--hero-axis) - var(--lb-safe-width) * .18); width:calc(var(--lb-safe-width) * .36); top: 9%; bottom: var(--lb-bottom-edge); z-index: 2; pointer-events: none; }
 .lb-rays { position: absolute; left: 50%; top: 52%; width: 90vmin; height: 90vmin; transform: translate(-50%, -50%); background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--eg) 22%, transparent) 0 7deg, transparent 7deg 18deg); border-radius: 50%; -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 72%); mask: radial-gradient(closest-side, #000 20%, transparent 72%); animation: spin 40s linear infinite; }
 .lb-island { position: absolute; left: 50%; bottom: 0; width: min(100%, 64vh, var(--lb-hero-clear-width)); transform: translateX(-50%); }
 .lb-island canvas { width: 100%; image-rendering: pixelated; display: block; filter: drop-shadow(0 10px 0 rgba(0,0,0,.25)); }
@@ -278,7 +285,7 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
 @keyframes hop { 30% { transform: translateX(-50%) translateY(-12%) scale(.95, 1.06); } 60% { transform: translateX(-50%) translateY(0) scale(1.08, .92); } }
 .lb-name { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); font-size: clamp(16px, 2vw, 24px); white-space: nowrap; text-align: center; }
 .lb-name small { display: block; font-size: 12px; color: var(--y1); }
-.lb-right { position: absolute; right: var(--lb-right-edge); top: 12%; bottom: 3%; width: var(--lb-right-width); display: flex; flex-direction: column; justify-content: space-between; z-index: 3; }
+.lb-right { position: absolute; right: var(--lb-right-edge); top: 12%; bottom: var(--lb-bottom-edge); width: var(--lb-right-width); display: flex; flex-direction: column; justify-content: space-between; z-index: 3; }
 .lb-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .lb-tile { position: relative; font-family: inherit; color: #fff; border: 3px solid var(--ink); border-radius: 14px; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; box-shadow: 0 5px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,.45); transition: transform .08s; padding: 4px; }
 .lb-tile:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
@@ -457,7 +464,7 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
   .pv-cards.ten .rc-front .rd { display: none; }
 }
 /* roster lives under the info card */
-.lb .lb-left { bottom: 3%; }
+.lb .lb-left { bottom: var(--lb-bottom-edge); }
 
 .lb .rcard { height: auto; min-height: 0; }
 .lb .rcard img { height: 92%; bottom: 10%; }
@@ -613,7 +620,7 @@ body.touchmode .c-key { display: none; }
 /* gacha pull: same slow, steady rotation as the lobby background */
 .pv-rays { animation: spinC 60s linear infinite; opacity: .8; }
 /* ---- lobby left column: fixed split so switching girls never changes the info card height */
-.lb .lb-left { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; bottom: 3%; }
+.lb .lb-left { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; bottom: var(--lb-bottom-edge); }
 .lb .lb-info { flex: none; height: 100%; max-height: none; min-height: 0; overflow: hidden; }
 
 .lb .li-skills { gap: 4px; }
@@ -3682,7 +3689,7 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
   .lb .topbar .btn {flex:none;width:calc(34 * var(--lu));height:calc(34 * var(--lu));padding:0!important;border-width:calc(2.5 * var(--lu));border-radius:calc(9 * var(--lu));font-size:calc(17 * var(--lu))!important}
   .lb .topbar .btn > span {font-size:calc(17 * var(--lu))!important}
   .lb .topbar .btn svg {width:calc(21 * var(--lu));height:calc(21 * var(--lu))}
-  .lb .lb-left,.lb .lb-right {top:calc(max(calc(8 * var(--lu)),env(safe-area-inset-top)) + var(--tbH) + 7 * var(--lu));bottom:3%}
+  .lb .lb-left,.lb .lb-right {top:calc(max(calc(8 * var(--lu)),env(safe-area-inset-top)) + var(--tbH) + 7 * var(--lu));bottom:var(--lb-bottom-edge)}
   .lb .lb-left {left:var(--lb-left-edge);gap:calc(9 * var(--lu))}
   .lb .lb-right {right:var(--lb-right-edge);gap:calc(8 * var(--lu))}
   .lb .lb-info {padding:calc(8 * var(--lu));gap:calc(6 * var(--lu));border-width:calc(3 * var(--lu));border-radius:calc(15 * var(--lu))}
@@ -3780,3 +3787,26 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
 
 /* Preserve the original smooth slot machine and clean two-player silhouettes. */
 .lb .t-gacha .ti img,.lb .t-net .ti img {image-rendering:auto}
+
+
+/* Wide phones use the same comfortable gutters without clipping short labels.
+   Preserve the existing compact-landscape unit rules on tablets. */
+@media (orientation:landscape) and (min-aspect-ratio:181/100) {
+  .lb .li-head {column-gap:clamp(3px,calc(var(--lb-panel-width) / 55),6px)}
+  .lb .li-nrow .li-name {font-size:clamp(14px,calc(var(--lb-panel-width) / 11.5),30px)}
+  .lb .li-level {font-size:clamp(10px,calc(var(--lb-panel-width) / 15.5),20px)}
+  .lb .li-chips {gap:clamp(2px,calc(var(--lb-panel-width) / 55),6px)}
+  .lb .li-chips .chip,.lb .li-chips .li-more {
+    font-size:clamp(9px,calc(var(--lb-panel-width) / 19.5),12px);
+    padding-inline:clamp(2px,calc(var(--lb-panel-width) / 55),6px);
+  }
+  .lb .li-chips .el-chip img {width:clamp(10px,calc(var(--lb-panel-width) / 16),14px);height:auto}
+  .lb .li-chips .role {white-space:nowrap}
+  .lb .lb-goal.slim {--gf:clamp(9px,calc(var(--lb-right-width) / 20),14px);gap:4px;padding-inline:6px}
+  .lb .lb-goal.slim.unlock-note {--gf:clamp(8px,calc(var(--lb-right-width) / 20),14px)}
+}
+
+@media (orientation:landscape) and (min-aspect-ratio:181/100) and (min-height:421px) and (max-height:500px) {
+  .lb .lb-info {gap:5px;padding-block:8px}
+  .lb .li-skills {gap:3px}
+}
