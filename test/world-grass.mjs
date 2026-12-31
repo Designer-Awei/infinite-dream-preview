@@ -33,9 +33,11 @@ for(const seed of [WORLD_SEED,17,388]){
   const m=buildWorld(seed);
   const {total,thin,banks,paths,streams,groups}=audit(m);
   if(seed===WORLD_SEED){
-    const fixed=digest([m.t.map(v=>v===BUSH?F:v),m.road,m.mud,m.chests,m.nodes,m.spawners,m.pockets,m.ferries,m.bosses,m.waypoints]);
-    // Fingerprint before the foliage pass, including all persistent location IDs.
-    assert.equal(fixed,"c94876a186ea2b23");
+    const fixed=digest([m.t.map(v=>v===BUSH?F:v),m.road,m.mud,m.chests,m.nodes,m.spawners,m.pockets,m.ferries,m.bosses.map(({type,...b})=>b),m.waypoints]);
+    // Fingerprint before the foliage pass, including persistent location IDs.
+    // Exclude daily rotating boss types; 314 baseline and density candidate
+    // have identical geometry and legacy spawners on both rotation dates.
+    assert.equal(fixed,"4d5ce8352f89a6c8");
     assert(total>=2300 && total<=3700 && banks>=125 && streams>20 && paths>=8);
   }
   assert.equal(thin,0);

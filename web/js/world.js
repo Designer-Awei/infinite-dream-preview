@@ -194,6 +194,75 @@ function plantWorldGrass(m) {
   }
 }
 
+// Add normal residents AFTER terrain/foliage and persistent landmarks are
+// generated. The original spawners are also the saved elite hunt paths, so
+// never modify their positions, order or slot IDs for a density change.
+function moreResidents(m) {
+  const {W,H,seed}=m, reserved=new Uint8Array(W*H), used=new Set();
+  const rect=(x0,y0,x1,y1)=>{
+    for(let y=Math.max(0,y0);y<=Math.min(H-1,y1);y++)
+      reserved.fill(1,y*W+Math.max(0,x0),y*W+Math.min(W,x1+1));
+  };
+  const around=(o,rx,ry=rx)=>{const x=Math.floor(o.x/T),y=Math.floor(o.y/T);rect(x-rx,y-ry,x+rx,y+ry)};
+  const [hx0,hy0,hx1,hy1]=m.home.rect;
+  rect(hx0-12,hy0-12,hx1+12,hy1+8);
+  around(m.spawn,16);around(m.shop,4);
+  for(const o of m.bosses)around(o,9,7);
+  for(const o of m.waypoints)around(o,3);
+  for(const f of m.ferries){around(f.a,5);around(f.b,5)}
+  for(const o of m.pockets)around(o,6);
+  for(const o of [...m.chests,...m.nodes])around(o,1);
+  for(const s of m.spawners)for(const r of s.list)used.add(Math.floor(r.y/T)*W+Math.floor(r.x/T));
+  const slots=new Map(), groups=Array.from({length:BIOMES.length},()=>[]);
+  for(const s of m.spawners){
+    const list=s.list.slice();slots.set(s.key,list);
+    const counts=new Map();
+    for(const r of s.list)counts.set(r.region,(counts.get(r.region)||0)+1);
+    for(const [region,n] of counts){
+      const candidates=[];
+      for(let y=s.cy*CHUNK+1;y<(s.cy+1)*CHUNK-1;y++)
+        for(let x=s.cx*CHUNK+1;x<(s.cx+1)*CHUNK-1;x++){
+          const i=y*W+x;
+          if(reserved[i]||used.has(i)||m.biome[i]!==region||!m.reach[i]||m.t[i]!==F||m.road[i]||m.mud[i])continue;
+          candidates.push({x,y,i,rank:hash(x,y,seed+761)});
+        }
+      candidates.sort((a,b)=>a.rank-b.rank);
+      groups[region].push({region,n,s,list,candidates,added:0});
+    }
+  }
+  const add=(g)=>{
+    // Prefer one clear tile between new residents and existing ones; on a
+    // constrained island, a distinct walkable tile is the safe fallback.
+    const far=c=>[-1,0,1].every(dy=>[-1,0,1].every(dx=>!used.has(c.i+dy*W+dx)));
+    let index=g.candidates.findIndex(c=>!used.has(c.i)&&far(c));
+    if(index<0)index=g.candidates.findIndex(c=>!used.has(c.i));
+    if(index<0)return false;
+    const c=g.candidates.splice(index,1)[0],pool=BIOMES[g.region].pool;
+    used.add(c.i);g.added++;
+    g.list.push({type:pool[Math.floor(hash(c.x,c.y,seed+762)*pool.length)],x:c.x*T+T/2,y:c.y*T+T/2,elite:false,region:g.region,mul:danger[g.region][0],extra:true});
+    return true;
+  };
+  for(const regionGroups of groups){
+    const total=regionGroups.reduce((n,g)=>n+g.n,0),target=Math.ceil(total/2);
+    let added=0;
+    // Spread the extra 50% throughout the existing occupied chunks, rather
+    // than creating crowded isolated groups or boosting unrelated elites.
+    let cumulative=0;
+    for(const g of regionGroups){
+      const quota=Math.ceil((cumulative+g.n)/2)-Math.ceil(cumulative/2);
+      cumulative+=g.n;
+      for(let j=0;j<quota&&add(g);j++)added++;
+    }
+    // Fallback when a narrow island chunk has no safe additional tile.
+    while(added<target){
+      let changed=false;
+      for(const g of regionGroups)if(added<target&&add(g)){added++;changed=true}
+      if(!changed)break;
+    }
+  }
+  return slots;
+}
+
 export function buildWorld(seed) {
   const W = WORLD_W, H = WORLD_H, N = W * H;
   const m = { W, H, kind: "world", world: true, seed, theme: 0, hazard: "mud", t: new Uint8Array(N), mud: new Uint8Array(N), biome: new Uint8Array(N), road: new Uint8Array(N), bdir: new Uint8Array(N),
@@ -604,6 +673,7 @@ export function buildWorld(seed) {
     }
   }
   plantWorldGrass(m);
+  m.residentSlots=moreResidents(m);
   return m;
 }
 
@@ -1670,20 +1740,24 @@ function residents(g, ws, m, alive) {
     for (const p of alive) d = Math.min(d, Math.hypot(p.x - mx, p.y - my));
     let st = ws.chunks.get(s.key);
     if (d > 980 || st?.active) continue;
-    if (!st) ws.chunks.set(s.key, (st = { alive: s.list.map(() => true), active: false, clearedAt: -1 }));
+    const slots=m.residentSlots?.get(s.key)||s.list;
+    if (!st) ws.chunks.set(s.key, (st = { alive: slots.map(() => true), active: false, clearedAt: -1 }));
     if (st.clearedAt >= 0) {
       if (g.time - st.clearedAt < RESPAWN) continue;
       st.alive.fill(true);
       st.clearedAt = -1;
     }
     st.active = true;
-    for (const r of s.list) {
-      if (!st.alive[r.k]) continue;
+    for (let i=0;i<slots.length;i++) {
+      const r=slots[i];
+      // A sparse legacy k after camp/pocket filtering must not index alive[].
+      // Keep runtime slots dense and prevent duplicate survivors on re-entry.
+      if (!st.alive[i] || g.enemies.some(e=>e.chunk===s.key&&e.slot===i&&!e.dead)) continue;
       const e = g.spawnEnemy(r.type, r.x, r.y, r.elite, 0);
       scaleWorldEnemy(e,r.region);
       e.region=r.region; e.home = { x: r.x, y: r.y };
       e.chunk = s.key;
-      e.slot = r.k;
+      e.slot = i;
       e.aggro = 0;
     }
   }

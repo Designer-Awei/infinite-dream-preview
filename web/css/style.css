@@ -2760,15 +2760,16 @@ body.touchmode .pet-ride-btn small { display:none; }
 .ttl-row .tr-t b { font-weight: normal; font-size: 13px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ttl-row:not(.got) .tr-t b { color: #b8b0d0; }
 .ttl-row .tr-t small { font-size: 10px; color: #b8b0e0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ttl-row .tr-bar { position: relative; height: 18px; border: 2px solid var(--ink); border-radius: 5px; background: #2a1e44; overflow: hidden; }
-.ttl-row .tr-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #6ac8ff, #c27bff); }
+.ttl-row .tr-bar { position: relative; height: 18px; border: 2px solid var(--ink); border-radius: 999px; background: #2a1e44; overflow: hidden; }
+.ttl-row .tr-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, #6ac8ff, #c27bff); }
 /* The 13px bar gave outlined text only 9px of interior height, clipping
    its strokes. Reclaim the unowned row's empty button slot, reserve a
    two-line bar on narrow screens, and center the complete condition. */
-.ttl-row .tr-bar em { position:absolute; inset:0; display:grid; place-items:center; font-style:normal; font-size:9px; line-height:1.1; padding:1px 3px; text-align:center; white-space:normal; overflow-wrap:anywhere; color:#fff; -webkit-text-stroke:2px #0c0814; paint-order:stroke fill; }
-@media(max-width:740px){.ttl-row .tr-bar{height:26px}.ttl-row .tr-plate{width:clamp(99px,19vw,132px)}.ttl-row{gap:7px;padding-inline:6px}}
+.ttl-row .tr-bar em { position:absolute; inset:0; display:grid; place-items:center; font-style:normal; font-size:10.5px; line-height:1.1; padding:1px 5px; text-align:center; white-space:normal; overflow-wrap:anywhere; color:#fff; -webkit-text-stroke:2px #0c0814; paint-order:stroke fill; }
+@media(max-width:740px){.ttl-row .tr-bar{height:29px}.ttl-row .tr-bar em{font-size:10px}.ttl-row .tr-plate{width:clamp(99px,19vw,132px)}.ttl-row{gap:7px;padding-inline:6px}}
 
-.ttl-row .tr-b { flex: none; width: 64px; min-width: 64px; padding-left: 0 !important; padding-right: 0 !important; }
+.ttl-row .tr-b { flex: none; width: 64px; min-width: 64px; padding-left: 0 !important; padding-right: 0 !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.6), inset 0 -4px 0 rgba(0,0,0,.15); }
+.ttl-row .tr-b:active, .ttl-row .tr-b.press { transform:translateY(2px); box-shadow: inset 0 2px 0 rgba(255,255,255,.6); }
 .ttl-row .tr-b:not(.gray) { text-shadow: none; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
 /* 获得称号 pop-up */
 .ttl-new { display: flex; align-items: center; justify-content: center; }
@@ -3557,8 +3558,8 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
   .ttl-row .tr-b { width:54px;min-width:54px;font-size:12px }
   .ttl-row .tr-t b { white-space:normal;font-size:11px;line-height:1.15;overflow-wrap:anywhere;overflow:visible }
   .ttl-row .tr-t small { white-space:normal;font-size:9px;line-height:1.15;overflow-wrap:anywhere;overflow:visible }
-  .ttl-row:not(.got) { height:58px }
-  .ttl-row .tr-bar { height:25px;min-height:25px }
+  .ttl-row:not(.got) { height:62px }
+  .ttl-row .tr-bar { height:29px;min-height:29px }
   .hm-build .ws-cost { width:clamp(88px,24vw,150px);flex-wrap:wrap;gap:3px }
   .hm-build .ws-cost .ws-mat { padding:1px 3px }
 }

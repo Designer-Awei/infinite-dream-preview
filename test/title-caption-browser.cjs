@@ -24,9 +24,9 @@ assert(['localhost','127.0.0.1'].includes(new URL(url).hostname));fs.mkdirSync(o
       const b=el.getBoundingClientRect(),e=el.querySelector('em'),ra=document.createRange();
       ra.selectNodeContents(e);const rects=[...ra.getClientRects()].filter(r=>r.width>0&&r.height>0);
       const minX=Math.min(...rects.map(r=>r.left)),maxX=Math.max(...rects.map(r=>r.right)),minY=Math.min(...rects.map(r=>r.top)),maxY=Math.max(...rects.map(r=>r.bottom));
-      return {text:e.textContent,lines:new Set(rects.map(r=>r.top.toFixed(1))).size,margin:Math.min(minX-b.left,b.right-maxX,minY-b.top,b.bottom-maxY),barH:b.height};
+      return {text:e.textContent,lines:new Set(rects.map(r=>r.top.toFixed(1))).size,margin:Math.min(minX-b.left,b.right-maxX,minY-b.top,b.bottom-maxY),barH:b.height,radius:parseFloat(getComputedStyle(el).borderTopLeftRadius),fillRadius:parseFloat(getComputedStyle(el.querySelector("i")).borderTopRightRadius),font:parseFloat(getComputedStyle(e).fontSize)};
      }));
-     if(!baseline&&bar.length){assert(bar[0].lines<=2&&bar[0].margin>=2,JSON.stringify({width,id,bar}));}
+     if(!baseline&&bar.length){assert(bar[0].lines<=2&&bar[0].margin>=2&&bar[0].radius>=bar[0].barH/2&&bar[0].fillRadius>=bar[0].barH/2&&bar[0].font>=10,JSON.stringify({width,id,bar}));}
      rows.push({id,...r,bar:bar[0]});
      if(width===804&&['nightmare','walker'].includes(id))await p.screenshot({path:out+'/'+(baseline?'before':'after')+'-'+id+'.png'});
     }
@@ -39,6 +39,22 @@ assert(['localhost','127.0.0.1'].includes(new URL(url).hostname));fs.mkdirSync(o
    assert(rows.every(r=>r.lines<=2&&r.overflow<=.75&&Math.abs(r.center)<=2.5));
    assert(rows.every(r=>Math.abs(r.height-rows[0].height)<.5&&Math.abs(r.top-rows[0].top)<.5&&r.figure.join(',')===rows[0].figure.join(',')));
    assert(fixed.length>=1||width>=1000);
+  }
+  if(!baseline){
+    await p.locator('.ttl-tab[data-k=adv]').click();
+    const eq=p.locator('.ttl-row[data-id=novice] .tr-b'),other=p.locator('.ttl-row[data-id=slayer] .tr-b');
+    assert.equal((await eq.innerText()).trim(),'卸下');assert.equal((await other.innerText()).trim(),'佩戴');
+    for(const button of [eq,other]){
+      const shadow=await button.evaluate(n=>getComputedStyle(n).boxShadow);
+      assert.equal((shadow.match(/inset/g)||[]).length,2,shadow);
+      await button.evaluate(n=>n.classList.add('press'));
+      const pressed=await button.evaluate(n=>getComputedStyle(n).boxShadow);
+      assert.equal((pressed.match(/inset/g)||[]).length,1,pressed);
+      await button.evaluate(n=>n.classList.remove('press'));
+    }
+    await eq.click();assert.equal((await eq.innerText()).trim(),'佩戴');
+    await other.click();assert.equal((await other.innerText()).trim(),'卸下');
+    await p.screenshot({path:out+'/buttons-'+width+'.png'});
   }
   assert.deepEqual(errors,[]);await c.close();
  }
