@@ -119,13 +119,13 @@ export const NPCS = {
   bloodpact: { name: "血契商人", bye: "契约已成……愿你承受得住。" },
 };
 
-// 老虎机: each pull costs coins and stops three reels; weights per reel (of 10)
+// Slot symbols preserve their original order for the reel artwork.
 export const SLOT_SYMS = [
-  { id: "cherry", name: "樱桃", w: 3 },
-  { id: "seven", name: "7", w: 1 },
-  { id: "star", name: "星星", w: 2 },
-  { id: "heart", name: "爱心", w: 2 },
-  { id: "skull", name: "骷髅", w: 2 },
+  { id: "cherry", name: "樱桃" },
+  { id: "seven", name: "7" },
+  { id: "star", name: "星星" },
+  { id: "heart", name: "爱心" },
+  { id: "skull", name: "骷髅" },
 ];
 /** what three reels pay: { kind, text, coins, card?, heal?, maxHp?, hurt?, curse? } (coins may be negative) */
 export function slotPayout(reels) {
@@ -143,6 +143,40 @@ export function slotPayout(reels) {
   if (two === "heart") return { kind: "small", text: "两颗爱心，回复 1 点生命", coins: 0, heal: 1 };
   if (two === "skull") return { kind: "curse", text: "两个骷髅，再被吞掉 15 金币", coins: -15 };
   return { kind: "miss", text: "落空了……", coins: 0 };
+}
+
+// Fixed outcome probabilities (percent, total 100). The reels merely reveal
+// the preselected result. 0 matched means all three must be different, since
+// the existing two-symbol combinations also have payouts.
+export const SLOT_OUTCOMES = [
+  { id: "miss", w: 30, count: 0 },
+  { id: "cherry2", w: 11, count: 2, sym: 0 },
+  { id: "seven2", w: 5, count: 2, sym: 1 },
+  { id: "star2", w: 10, count: 2, sym: 2 },
+  { id: "heart2", w: 12, count: 2, sym: 3 },
+  { id: "skull2", w: 8, count: 2, sym: 4 },
+  { id: "cherry3", w: 8, count: 3, sym: 0 },
+  { id: "seven3", w: 2, count: 3, sym: 1 },
+  { id: "star3", w: 5, count: 3, sym: 2 },
+  { id: "heart3", w: 4, count: 3, sym: 3 },
+  { id: "skull3", w: 5, count: 3, sym: 4 },
+];
+/** Draw one result immediately, then construct a compatible display. */
+export function drawSlotOutcome(random = Math.random) {
+  let n = Math.floor(random() * 100);
+  const outcome = SLOT_OUTCOMES.find(o => (n -= o.w) < 0);
+  const others = SLOT_SYMS.map((_, i) => i).filter(i => i !== outcome.sym);
+  const pick = pool => pool.splice(Math.floor(random() * pool.length), 1)[0];
+  const reels = outcome.count === 3 ? [outcome.sym, outcome.sym, outcome.sym]
+    : outcome.count === 2 ? [outcome.sym, outcome.sym, pick(others)]
+    : [pick(others), pick(others), pick(others)];
+  // Only the reel arrangement is shuffled; this cannot change the chosen pay.
+  const pay = slotPayout(reels);
+  for (let i = reels.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [reels[i], reels[j]] = [reels[j], reels[i]];
+  }
+  return { outcome: outcome.id, reels, pay };
 }
 
 // 诅咒宝箱 fates (weights of 100): 加成 an in-run boon, 淬灵露 an out-of-run pet item (into the 宠物仓库 at the

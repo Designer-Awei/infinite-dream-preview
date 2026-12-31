@@ -192,7 +192,7 @@ function drawReel(g, s, off = 0, s2 = null) {
 function slotDialog(game, md, ev, hooks) {
   const box = md.querySelector(".ev-opts"), nv = game.npc, S = ev.slot;
   const area = el("div", "ev-dice ev-slot");
-  area.innerHTML = `<div class="dice-round o1"></div><div class="slot-reels">${"<canvas width='10' height='10'></canvas>".repeat(3)}</div><div class="dice-res outline">777 大奖 · 三连有奖</div><div class="dice-sub o1">两个相同小奖 · 骷髅有风险</div>`;
+  area.innerHTML = `<div class="dice-round o1"></div><div class="slot-reels">${"<canvas width='10' height='10'></canvas>".repeat(3)}</div><div class="dice-res outline">777 大奖 · 两连或三连触发</div><div class="dice-sub o1">30% 落空 · 骷髅有风险</div>`;
   box.before(area);
   md.querySelector(".event-panel").classList.add("dice-mode");
   const reels = [...area.querySelectorAll(".slot-reels canvas")].map((c) => c.getContext("2d")), $ = (q) => area.querySelector(q);
@@ -211,7 +211,7 @@ function slotDialog(game, md, ev, hooks) {
   };
   const pull = () => {
     if (busy) return;
-    const r = hooks.spin();
+    const r = nv.spin || hooks.spin();
     if (!r) return;
     busy = true;
     box.querySelectorAll(".btn").forEach((b) => (b.disabled = true));
@@ -239,13 +239,14 @@ function slotDialog(game, md, ev, hooks) {
       $(".dice-res").textContent = r.reels.map((i) => SLOT_SYMS[i].name).join(" · ");
       $(".dice-res").style.color = good ? "#ffe14a" : "#ff8a8a";
       $(".dice-sub").textContent = q.text;
-      hooks.settleSlot();
+      hooks.settleSlot(r);
       busy = false;
       buttons();
     };
     requestAnimationFrame(tick);
   };
   buttons();
+  if (nv.spin) pull(); // resume a locked result if the dialog was interrupted
 }
 
 // ---------------------------------------------------------------- 奇遇商人's goods

@@ -4,7 +4,7 @@ import {blade,canDive} from "./qwen.js";
 import { T, BAL, AFFIXES, CURSES, CURSE_MAX, CHARS, CHAR_ORDER, ELEM, ELEM_KEYS, REACTIONS, reactionKey, ENEMIES, RUN, ITEMS, ITEM_WEIGHTS, CARDS, fusionCards, EVOLUTIONS, evoReady, RARITY, REWARD, MAPS, endlessRoom, PVP_MODES, PACTS } from "./data.js";
 import { stage } from "./campaign.js";
 import { applyTitle } from "./titles.js";
-import { makeRoute, nodeRoom, EVENTS, CHALLENGES, NODE, PORTAL_PAL, NPCS, SLOT_SYMS, slotPayout, CHEST_FATES, CHEST_BOONS, MIMIC_DEW } from "./route.js";
+import { makeRoute, nodeRoom, EVENTS, CHALLENGES, NODE, PORTAL_PAL, NPCS, drawSlotOutcome, slotPayout, CHEST_FATES, CHEST_BOONS, MIMIC_DEW } from "./route.js";
 import { clamp, dist, dist2, angTo, R, rng, nid, TAU } from "./util.js";
 import { generateRoom, trimRoomGrass, renderGround, F as FLOOR, tileAt, mudAt, moveCircle, los, flowField, flowDir, WALL, WATER, BUSH, CRATE, BARREL, propHitsAlong, DRAGON_WALL_HP } from "./map.js";
 import { sfx } from "./audio.js";
@@ -1760,20 +1760,16 @@ export class Game {
   spinSlot(pid) {
     const p = this.player(pid), nv = this.npc, ev = this.room && EVENTS[this.room.event], sl = ev?.slot;
     if (!p || !nv || !sl || (nv.spins || 0) >= sl.spins || p.coins < sl.cost || nv.spin) return null;
-    const tot = SLOT_SYMS.reduce((a, q) => a + q.w, 0), pick = () => {
-      let r = Math.random() * tot;
-      return SLOT_SYMS.findIndex((q) => (r -= q.w) < 0);
-    };
+    const r = nv.forceReels ? { reels: [...nv.forceReels], pay: slotPayout(nv.forceReels) } : drawSlotOutcome();
     p.coins -= sl.cost;
     nv.spins = (nv.spins || 0) + 1;
-    const reels = nv.forceReels || [pick(), pick(), pick()];
-    nv.spin = { reels, pay: slotPayout(reels) };
+    nv.spin = r;
     this.onUi("hud");
     return nv.spin;
   }
-  settleSlot(pid) {
+  settleSlot(pid, expected) {
     const p = this.player(pid), nv = this.npc, r = nv && nv.spin;
-    if (!p || !r) return;
+    if (!p || !r || (expected && r !== expected)) return;
     nv.spin = null;
     const q = r.pay;
     if (q.coins) p.coins = Math.max(0, p.coins + q.coins);

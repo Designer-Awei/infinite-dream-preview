@@ -322,7 +322,7 @@ export const app = {
         spin: () => (this.game === g ? g.spinSlot(me.id) : null),
         deal: (id) => (this.game === g ? g.bloodDeal(me.id, id) : null),
         openChest: () => (this.game === g ? g.openCurseChest(me.id) : null),
-        settleSlot: () => this.game === g && g.settleSlot(me.id),
+        settleSlot: (r) => this.game === g && g.settleSlot(me.id, r),
         // 奇遇商人: what the account holds, and a purchase paid from it (金铲 / 晶石), goods straight into the account
         wallet: () => ({ eggs:open(load(),"eggs"), au: mineState().shovels.au || 0, gem: load().tokens || 0 }),
         bought: () => (this.game === g && g.npc?.bought) || [],
