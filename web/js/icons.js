@@ -352,13 +352,26 @@ const DRAW = {
   // ---- cards & talents
   // 血契与诅咒
   pain_power(p) {
-    // a blade dripping blood
-    p.line(5, 15, 16, 4, "#c8202e", 2);
-    p.line(6, 15, 16, 5, "#7a0a18", 1);
-    p.poly([[15, 3], [18, 2], [17, 5]], RED.hi);
-    p.line(3, 11, 8, 16, "#3a1020", 2);
-    p.line(2, 18, 5, 15, "#5a1828", 2);
-    p.rect(10, 12, 2, 3, RED.base); p.rect(10, 15, 2, 2, RED.light); p.rect(14, 9, 1, 3, RED.base);
+    // Crimson dagger: a compact faceted blade, ruby ridge, antique gold
+    // crossguard and wrapped dark grip. Same pixel scale/ink as every card.
+    p.poly([[7,11],[10,14],[15,9],[18,2],[12,4]], (x,y) =>
+      x+y<19 ? "#f34b61" : x+y<21 ? "#c91e3f" : "#871534");
+    p.poly([[8,11],[12,5],[18,2],[13,7],[10,12]], "#e73149");
+    p.line(9,10,15,4,"#ff8b94");
+    p.set(16,3,"#ffd7d1"); p.set(17,2,"#fff2e7");
+    p.line(11,12,14,9,"#71152f");
+    // Grip angled along the blade, with two warm metal bindings.
+    p.line(3,17,8,12,"#44223a",3);
+    p.line(4,16,7,13,"#8b3950",1);
+    p.line(4,14,6,16,"#bf6c5b");
+    p.line(6,12,8,14,"#9e4b43");
+    p.poly([[1,17],[3,15],[5,17],[3,19],[1,19]],"#a3733e");
+    p.set(2,17,"#ffdda0");p.set(3,18,"#963145");
+    // A deliberate swept guard, rather than stray drops/lines.
+    p.poly([[4,9],[6,9],[12,15],[12,17],[10,16],[4,11]],"#a05b3a");
+    p.line(5,10,11,16,"#f3c175");
+    p.set(5,9,"#fff0ad");p.set(11,16,"#d38a59");
+    p.rect(8,12,2,2,"#e63b56");p.set(8,12,"#ffb6ae");
   },
   curse_res(p) {
     // a violet eye in a cursed sigil ring

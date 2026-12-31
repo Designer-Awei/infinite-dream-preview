@@ -5,11 +5,11 @@ import { stage } from "./campaign.js";
 import { applyTitle } from "./titles.js";
 import { makeRoute, nodeRoom, EVENTS, CHALLENGES, NODE, PORTAL_PAL, NPCS, SLOT_SYMS, slotPayout, CHEST_FATES, CHEST_BOONS, MIMIC_DEW } from "./route.js";
 import { clamp, dist, dist2, angTo, R, rng, nid, TAU } from "./util.js";
-import { generateRoom, trimRoomGrass, renderGround, F as FLOOR, tileAt, mudAt, moveCircle, los, flowField, flowDir, WALL, WATER, BUSH, CRATE, BARREL, BLOCKS_SHOT, DRAGON_WALL_HP } from "./map.js";
+import { generateRoom, trimRoomGrass, renderGround, F as FLOOR, tileAt, mudAt, moveCircle, los, flowField, flowDir, WALL, WATER, BUSH, CRATE, BARREL, propHitsAlong, DRAGON_WALL_HP } from "./map.js";
 import { sfx } from "./audio.js";
 import { castSkill, castUlt, fireAttack, onBulletHit } from "./skills.js";
 import { updateEnemy, spawnBossAdds } from "./enemies.js";
-import { rollCurio, rareOf, CURIOS } from "./codex.js";
+import { rollCurio, rareOf, treasureRareOf, treasureCurioMap, CURIOS } from "./codex.js";
 import { levelBonuses } from "./progression.js";
 import { attachPet, resetPet, updatePets, toggleMount, releaseEmptyBlink, mountedUltBlocked } from "./pets.js";
 import { flyingMount, visualTilesIn } from './petcombat.js';
@@ -415,9 +415,13 @@ export class Game {
       picks.forEach((s, i) => this.spawnEnemy(type, s.x, s.y, i === 0, 0.9 + i * 0.2));
       this.banner = { text: "精英巢穴", sub: "摧毁全部巢穴 · 清场开箱必有 SR 以上", t: 2.4 };
     }
-    // now and then the map's rare monster joins the first wave of a combat room (twice per chapter / ten endless floors)
-    const rare = !this.pvp && this.host && this.wave === 0 && this.room.kind === "combat" && this.raresSeen < 2 && rareOf(this.roomMap(this.roomIdx).id);
-    if (rare && (this.room.treasure || rr() < (this.endless ? 0.05 : 0.08))) {
+    // Ordinary rare encounters retain their original regional pool and cap.
+    // Gold doors always have one wandering rare guardian, even after the cap.
+    const rareAllowed=!this.pvp&&this.host&&this.wave===0&&this.room.kind==="combat";
+    const treasure=this.room.treasure;
+    const ordinal=this.route?.path.slice(0,this.roomIdx+1).filter((idx,step)=>this.route.cols[step]?.[idx]?.kind==="treasure").length||1;
+    const rare=rareAllowed&&(treasure?treasureRareOf(this.seed,ordinal-1):this.raresSeen<2&&rareOf(this.roomMap(this.roomIdx).id));
+    if (rare && (treasure || rr() < (this.endless ? 0.05 : 0.08))) {
       const s = spots[list.length % spots.length] || this.map.center;
       this.spawnEnemy(rare, s.x, s.y, false, 1);
       this.raresSeen++;
@@ -931,7 +935,8 @@ export class Game {
     if(!e.special && !e.worldBoss)this.killedTypes[e.type] = (this.killedTypes[e.type] || 0) + 1;
     // a rare monster's 藏品 (one of its map's set not owned yet, when there is one)
     if (e.def.rare && this.host) {
-      this.dropCurio(e.def.rare, e.x, e.y);
+      const mapId=this.room?.treasure?treasureCurioMap(this.roomMap(this.roomIdx).id,e.def.rare):e.def.rare;
+      this.dropCurio(mapId, e.x, e.y);
     }
   }
   dropCurio(mapId, x, y) {
@@ -964,28 +969,22 @@ export class Game {
       this.knock(o, x, y, 240);
     }
     if (playerDmg) for (const q of this.alivePlayers()) if (dist(q.x, q.y, x, y) < r + q.r) this.hurt(q, playerDmg, { x, y, groundHazard:true });
-    // chain to barrels/crates
-    const m = this.map;
-    for (let ty = Math.floor((y - r) / T); ty <= Math.floor((y + r) / T); ty++)
-      for (let tx = Math.floor((x - r) / T); tx <= Math.floor((x + r) / T); tx++) {
-        const i = ty * m.W + tx;
-        if (m.crates[i] && dist(x, y, tx * T + 16, ty * T + 16) < r + 12) this.damageTile(i, 40, p, source);
-      }
+    // chain to barrels/crates using the visible body, same as other area hits.
+    this.hitTilesIn(x, y, r, 40, p, undefined, { source });
   }
   /** area attacks that are not bullets (breath cones, shock rings) also hit crates and barrels.
    *  cone: optional [angle, halfWidth] — only tiles whose centre lies inside that cone count */
   hitTilesIn(x, y, r, dmg, p, cone, { visible, source } = {}) {
     if (!this.host) return;
     const m = this.map;
-    for (let ty = Math.floor((y - r) / T); ty <= Math.floor((y + r) / T); ty++)
-      for (let tx = Math.floor((x - r) / T); tx <= Math.floor((x + r) / T); tx++) {
-        if (tx < 0 || ty < 0 || tx >= m.W || ty >= m.H) continue;
-        const i = ty * m.W + tx, cx = tx * T + 16, cy = ty * T + 16;
-        if (!m.crates?.[i] || m.crates[i].dead || dist(x, y, cx, cy) > r + 12) continue;
-        if (cone && Math.abs(((angTo(x, y, cx, cy) - cone[0] + Math.PI * 3) % TAU) - Math.PI) > cone[1]) continue;
-        if (visible && !visible(cx, cy)) continue;
-        this.damageTile(i, dmg, p, source);
-      }
+    for (const {i} of propHitsAlong(m,x,y,x,y,r)) {
+      const cx=(i%m.W)*T+16,cy=Math.floor(i/m.W)*T+16;
+      if (!m.crates?.[i] || m.crates[i].dead) continue;
+      // Cone and explicit line-of-sight use their existing ground aim rule.
+      if (cone && Math.abs(((angTo(x, y, cx, cy) - cone[0] + Math.PI * 3) % TAU) - Math.PI) > cone[1]) continue;
+      if (visible && !visible(cx, cy)) continue;
+      this.damageTile(i, dmg, p, source);
+    }
   }
   burnBush(i,p){
     const m=this.map,x=i%m.W,y=Math.floor(i/m.W);
@@ -1258,6 +1257,7 @@ export class Game {
   }
   updateBullets(dt0) {
     const m = this.map;
+    let hasProps=false;for(const i in m.crates)if(!m.crates[i].dead){hasProps=true;break;}
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i], dt = this.witchT > 0 && b.side === "e" ? dt0 * 0.3 : dt0;
       b.t += dt;
@@ -1279,6 +1279,7 @@ export class Game {
         continue;
       }
       if(b.kind==='pet_dragon'&&b.big){if(this.stepDragonFireball(b,dt))this.bullets.splice(i,1);continue;}
+      const prevX=b.x,prevY=b.y;
       if (b.guide) {
         // 凤凰骑乘: on along the aim line at its speed, the sideways gap (mouth vs. mount centre) easing to nothing
         const gd = b.guide, ux = Math.cos(gd.a), uy = Math.sin(gd.a), rx = b.x - gd.x, ry = b.y - gd.y;
@@ -1292,14 +1293,21 @@ export class Game {
         b.y += b.vy * dt;
       }
       let gone = b.life <= 0;
-      const gy = b.y + (b.h || 0); // collide with walls at ground level (bullets fly at chest height)
+      const gy = b.y + (b.h || 0); // walls retain their original ground-level rule.
       const t = tileAt(m, b.x, gy);
-      if (!gone && BLOCKS_SHOT(t) && !b.wave) {
+      const prop=hasProps&&!gone&&!b.wave?propHitsAlong(m,prevX,prevY,b.x,b.y,b.r)[0]:null;
+      // If one update reaches both a crate and a wall, keep the earlier
+      // visual hit, but never allow shooting a prop through a ground wall.
+      const hitProp=prop&&(t!==WALL||tileAt(m,prevX+(b.x-prevX)*prop.u,prevY+(b.y-prevY)*prop.u+(b.h||0))!==WALL);
+      if (!gone && (t===WALL || hitProp) && !b.wave) {
         gone = true;
+        // Projectiles touch the rendered prop body (including the raised
+        // top), not the tile under their ground shadow.
+        if(hitProp){b.x=prevX+(b.x-prevX)*prop.u;b.y=prevY+(b.y-prevY)*prop.u;}
         if (this.host && b.side === "p") {
           const ti = Math.floor(gy / T) * m.W + Math.floor(b.x / T);
           if(b.kind==='pet_dragon'&&b.big)this.dragonFireballImpact(b);
-          else if (m.crates[ti]) this.damageTile(ti, b.dmg, this.player(b.owner));
+          else if (hitProp) this.damageTile(prop.i, b.dmg, this.player(b.owner));
           else if(t===WALL&&b.kind==='pet_dragon')this.damageWall(ti,b.dmg,this.player(b.owner));
         }
         if (b.side === "p" && b.kind !== "fire") this.fx.spawn("impacts/hit-spark", b.x - b.vx * 0.012, b.y - b.vy * 0.012, { angle: Math.atan2(b.vy, b.vx) + Math.PI, palette: ELEM[b.elem]?.ramp?.slice(1, 8), light: 0.6, opts: { height: 0 } });

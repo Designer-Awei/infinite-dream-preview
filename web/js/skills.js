@@ -2,7 +2,7 @@ import {unfold,summit} from "./qwen.js";
 // The girls' kits: normal attacks, small skills (K) and ultimates (L), plus fusion bullets.
 import { CHARS, ELEM } from "./data.js";
 import { dist, angTo, TAU } from "./util.js";
-import { BLOCKS_SHOT, WALL, tileAt, moveCircle } from "./map.js";
+import { propHitsAlong, WALL, tileAt, moveCircle } from "./map.js";
 import { mountedAttack, mountedUlt, overheadY } from "./pets.js";
 
 const MUZZLE = 20; // bullets leave from chest height
@@ -29,29 +29,29 @@ export function fireAttack(g, p, a, target) {
   // GPT ult: piercing dragon beam (hitscan)
   if (p.cid === "gpt" && p.buff.ultOn > 0) {
     const len = c.atk.range * s.range * 1.1, x0 = p.x, y0 = p.y - MUZZLE;
-    let x1 = x0 + Math.cos(a) * len, y1 = y0 + Math.sin(a) * len;
-    // full pierce: crates and barrels on the path all take the hit and the beam goes on; only a wall stops it
-    const crossed = new Set();
-    for (let d = 8; d < len; d += 4) {
-      const x = x0 + Math.cos(a) * d, y = y0 + Math.sin(a) * d, t = tileAt(g.map, x, y);
-      if (t === WALL) {
-        x1 = x;
-        y1 = y;
-        break;
+    // The transformed normal attack inherits the same spread and per-ray
+    // damage coefficient, including awakening's additional trajectories.
+    for (let i = 0; i < n; i++) {
+      const aa = a + (i - (n - 1) / 2) * 0.13;
+      const dx = Math.cos(aa), dy = Math.sin(aa), damage = c.atk.dmg * 1.6 * k;
+      let x1 = x0 + dx * len, y1 = y0 + dy * len;
+      // Each ray's own wall stops it, then hit every visible prop along that ray.
+      for (let d = 8; d < len; d += 4) {
+        const x = x0 + dx * d, y = y0 + dy * d, t = tileAt(g.map, x, y);
+        if (t === WALL) {
+          x1 = x;
+          y1 = y;
+          break;
+        }
       }
-      const ti = Math.floor(y / 32) * g.map.W + Math.floor(x / 32);
-      if (BLOCKS_SHOT(t) && !crossed.has(ti)) {
-        crossed.add(ti);
-        if (g.host && g.map.crates[ti]) g.damageTile(ti, c.atk.dmg * 1.6 * k, p);
-      }
-    }
-    g.line(x0, y0, x1, y1, "#e8dcff", 4, 0.12, "beam");
-    for (const e of g.enemies) {
-      if (e.dead || e.spawnT > 0) continue;
-      if (segDist(e.x, e.y - e.r, x0, y0, x1, y1) < e.r + 6) {
-        let dmg = c.atk.dmg * 1.6 * k;
-        if (e.marks.dragon > g.time) dmg += 6;
-        if (g.host) g.hit(e, dmg, { p, elem });
+      if(g.host)for(const {i:ti} of propHitsAlong(g.map,x0,y0,x1,y1,2))g.damageTile(ti,damage,p);
+      g.line(x0, y0, x1, y1, "#e8dcff", 4, 0.12, "beam");
+      for (const e of g.enemies) {
+        if (e.dead || e.spawnT > 0) continue;
+        if (segDist(e.x, e.y - e.r, x0, y0, x1, y1) < e.r + 6) {
+          const dmg = damage + (e.marks.dragon > g.time ? 6 : 0);
+          if (g.host) g.hit(e, dmg, { p, elem });
+        }
       }
     }
     g.sound("shoot_dragon", 0.05);
@@ -361,6 +361,7 @@ export function castUlt(g, p, a, target) {
     case "claude": {
       const cx = p.x, cy = p.y;
       for (const e of g.enemiesNear(cx, cy, 100)) g.hit(e, 20, { p, elem: "sun" });
+      g.hitTilesIn(cx, cy, 100, 20, p);
       const domain=g.addZone({
         kind: "domain", x: cx, y: cy, r: 104, life: 6, side: "p", owner: p.id,
         update: (z, dt) => {
@@ -374,6 +375,9 @@ export function castUlt(g, p, a, target) {
           z.tick += dt;
           if (z.tick < 0.6) return;
           z.tick = 0;
+          // Props in the current domain get the periodic damage even if no
+          // enemy is available for its targeted sunbeam.
+          g.hitTilesIn(z.x, z.y, z.r, 8, p);
           const es = g.enemiesNear(z.x, z.y, z.r);
           if (!es.length) return;
           const e = es[(Math.random() * es.length) | 0];

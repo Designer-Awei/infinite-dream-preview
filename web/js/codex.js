@@ -1,3 +1,4 @@
+import { rng } from "./util.js";
 // 怪物图鉴 + 梦境藏品: every monster you've met (silhouette until then), how many you've beaten, where it lives and
 // what it does; the rare monster of each map drops one of that map's 藏品.
 import { COLLECTION } from "./collection.js";
@@ -100,6 +101,16 @@ export function recordCurios(ids = []) {
 }
 /** the rare monster of a map */
 export const rareOf = (mapId) => Object.keys(ENEMIES).find((k) => ENEMIES[k].rare === mapId);
+// A gold-door room is a special encounter: reuse the three authored rare
+// monsters, then cycle a seeded permutation so consecutive treasure rooms
+// in a run do not repeat. Ordinary fights remain region-specific.
+const treasureRares=Object.keys(ENEMIES).filter(k=>ENEMIES[k].rare);
+export function treasureRareOf(seed,ordinal=0){
+  return rng(seed+731).shuffle([...treasureRares])[ordinal%treasureRares.length];
+}
+export function treasureCurioMap(mapId,rareMap){
+  return Object.values(CURIOS).some(c=>c.map===mapId)?mapId:rareMap;
+}
 /** a 藏品 of that map for a rare kill: one not owned yet when there is one */
 export function rollCurio(mapId, owned = load().curios || {}, pending = []) {
   const ids = Object.keys(CURIOS).filter((k) => CURIOS[k].map === mapId);

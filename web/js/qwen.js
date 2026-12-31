@@ -1,5 +1,5 @@
-import { CHARS, T } from "./data.js";
-import { los, tileAt, BLOCKS_SHOT, WALL, CRATE, BARREL } from "./map.js";
+import { CHARS } from "./data.js";
+import { los, tileAt, propHitsAlong, WALL } from "./map.js";
 const alive = (e) => e && !e.dead && !e.downed && !e.hidden && !(e.spawnT > 0);
 const point = (e) => [e.x, e.y - (e.kind === "player" ? 16 : e.r)];
 const foes = (g, p) => (g.pvp ? g.players.filter((o) => o !== p) : g.enemies);
@@ -49,17 +49,17 @@ export function blade(g, b, dt) {
     const nx = b.x + (b.vx * dt) / steps,
       ny = b.y + (b.vy * dt) / steps;
     const tile = tileAt(g.map, nx, ny + b.h);
-    if (b.back && g.host && (tile === CRATE || tile === BARREL)) {
-      const ti = Math.floor((ny + b.h) / T) * g.map.W + Math.floor(nx / T);
-      // Grid indices may coincide with entity IDs. Each returning blade owns its own set.
+    const props=propHitsAlong(g.map,b.x,b.y,nx,ny,b.r);
+    if (b.back && g.host) {
+      // Each returning blade damages each visible prop once.
       b.tileHits ??= new Set();
-      if (!b.tileHits.has(ti)) {
+      for(const {i:ti} of props)if(!b.tileHits.has(ti)){
         b.tileHits.add(ti);
         g.damageTile(ti, b.dmg * 0.75, p);
       }
-    } else if (!b.back && BLOCKS_SHOT(tile)) {
-      const ti = Math.floor((ny + b.h) / T) * g.map.W + Math.floor(nx / T);
-      if (g.host && g.map.crates[ti]) g.damageTile(ti, b.dmg, p);
+    } else if (!b.back && (tile===WALL||props.length)) {
+      const hit=props[0];
+      if (g.host && hit && (tile!==WALL || tileAt(g.map,b.x+(nx-b.x)*hit.u,b.y+(ny-b.y)*hit.u+b.h)!==WALL)) g.damageTile(hit.i, b.dmg, p);
       b.back = true;
       b.hits.clear();
       continue;

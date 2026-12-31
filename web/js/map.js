@@ -11,6 +11,54 @@ export const CRATE_HP = 30, DRAGON_WALL_HP = CRATE_HP * 2;
 export const SOLID = (t) => t === WALL || t === WATER || t === CRATE || t === BARREL;
 export const BLOCKS_SHOT = (t) => t === WALL || t === CRATE || t === BARREL;
 const LIFT = 14; // block height in px (3/4 view)
+// Prop artwork and attack collision share these projected coordinates. The
+// walkable tile grid remains unchanged (feet/ground physics).
+export const PROP_LIFT = 8;
+const CRATE_ART = Object.freeze({ x:2, y:2, w:28, h:35 });
+export function propRect(tx, ty, t) {
+  const x=tx*T,y=ty*T-PROP_LIFT;
+  if(t===CRATE)return [x+CRATE_ART.x,y+CRATE_ART.y,x+CRATE_ART.x+CRATE_ART.w,y+CRATE_ART.y+CRATE_ART.h];
+  if(t===BARREL)return [x+3.5,y+2,x+28.5,y+38];
+  return null;
+}
+// Exact segment entry for a circle swept against a rectangle. Intersect the
+// expanded slab once; only a grazing rounded corner needs a second test.
+function rectEntry(ax,ay,dx,dy,l,t,r,b){
+  let lo=0,hi=1;
+  if(dx===0){if(ax<l||ax>r)return Infinity;}
+  else {const a=(l-ax)/dx,c=(r-ax)/dx;lo=Math.max(lo,Math.min(a,c));hi=Math.min(hi,Math.max(a,c));}
+  if(dy===0){if(ay<t||ay>b)return Infinity;}
+  else {const a=(t-ay)/dy,c=(b-ay)/dy;lo=Math.max(lo,Math.min(a,c));hi=Math.min(hi,Math.max(a,c));}
+  return lo<=hi?lo:Infinity;
+}
+function circleEntry(ax,ay,dx,dy,cx,cy,r){
+  const x=ax-cx,y=ay-cy,c=x*x+y*y-r*r;
+  if(c<=0)return 0;
+  const a=dx*dx+dy*dy;
+  if(!a)return Infinity;
+  const b=x*dx+y*dy,disc=b*b-a*c;
+  if(disc<0||b>=0)return Infinity;
+  const u=(-b-Math.sqrt(disc))/a;
+  return u>=0&&u<=1?u:Infinity;
+}
+export function propHitsAlong(m,ax,ay,bx,by,r=0){
+  const hits=[],dx=bx-ax,dy=by-ay;
+  const x0=Math.max(0,Math.floor((Math.min(ax,bx)-r)/T)),x1=Math.min(m.W-1,Math.floor((Math.max(ax,bx)+r)/T));
+  const y0=Math.max(0,Math.floor((Math.min(ay,by)-r)/T)),y1=Math.min(m.H-1,Math.floor((Math.max(ay,by)+r+PROP_LIFT)/T));
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
+    const i=ty*m.W+tx,t=m.t[i];
+    if((t!==CRATE&&t!==BARREL)||m.crates?.[i]?.dead)continue;
+    const [l,top,rr,bottom]=propRect(tx,ty,t);
+    let u=rectEntry(ax,ay,dx,dy,l-r,top-r,rr+r,bottom+r);
+    if(u===Infinity)continue;
+    if(r>0){
+      const x=ax+dx*u,y=ay+dy*u,cx=Math.max(l,Math.min(x,rr)),cy=Math.max(top,Math.min(y,bottom));
+      if((x-cx)**2+(y-cy)**2>r*r+1e-9)u=circleEntry(ax,ay,dx,dy,cx,cy,r);
+    }
+    if(u!==Infinity)hits.push({i,t,u});
+  }
+  return hits.length>1?hits.sort((a,b)=>a.u-b.u||a.i-b.i):hits;
+}
 
 export const THEMES = [
   { // 数据草原
@@ -386,7 +434,7 @@ export function crateSprite(kind) {
   if (cache.has(key)) return cache.get(key);
   const c = cv(T, T + 10), g = c.getContext("2d");
   if (kind === "crate") {
-    px(g, 2, 2, 28, 35, "#643628");
+    px(g, CRATE_ART.x, CRATE_ART.y, CRATE_ART.w, CRATE_ART.h, "#643628");
     px(g, 4, 4, 24, 14, "#ffca77");
     px(g, 6, 6, 20, 9, "#c57b3c");
     px(g, 6, 7, 20, 7, "#e69e51");

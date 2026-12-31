@@ -3,7 +3,7 @@ import { drawGrassRow, GrassMotion } from "./foliage.js";
 // Draws the world: ground, y-sorted blocks/bushes/characters, pixelfx layers, bullets, overlays.
 import { T, VIEW_W, VIEW_H, CHARS, ELEM, ITEMS, ENEMIES, RS, AFFIXES } from "./data.js";
 import { A, silhouette } from "./assets.js";
-import { WALL, WATER, BUSH, CRATE, BARREL, wallSprite, wallMask, crateSprite, bushSprite, bushMask, drawSpikes, tileAt, THEMES, LIFT, renderGround, DRAGON_WALL_HP } from "./map.js";
+import { WALL, WATER, BUSH, CRATE, BARREL, wallSprite, wallMask, crateSprite, bushSprite, bushMask, drawSpikes, tileAt, THEMES, LIFT, PROP_LIFT, renderGround, DRAGON_WALL_HP } from "./map.js";
 import { clamp, TAU, dist } from "./util.js";
 import { input } from "./input.js";
 import { hex, createFrame, painterFor } from "../pixelfx/core/index.js";
@@ -311,7 +311,7 @@ export class Renderer {
         case 2: {
           const c = m.crates[d.ty * m.W + d.x];
           const s = crateSprite(d.t === CRATE ? "crate" : "barrel");
-          g.drawImage(s, d.x * T, d.ty * T - 8);
+          g.drawImage(s, d.x * T, d.ty * T - PROP_LIFT);
           if (c && c.flash > 0) {
             g.globalAlpha = 0.6;
             g.fillStyle = "#fff";
