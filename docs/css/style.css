@@ -225,11 +225,12 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
 @keyframes capOpen { to { transform: scale(2.6); opacity: 0; filter: brightness(3); } }
 
 /* ================= lobby v2 (Brawl Stars style home) ================= */
-.lb { --ec: #3aa8ff; --eg: #7fd0ff; --hero-axis: calc(51% - clamp(0px, 9vw - 15vh, 4.5vh)); --lb-left-edge: max(12px, env(safe-area-inset-left)); --lb-hero-clear-width: max(80px, calc(43vw - 2 * clamp(0px, 9vw - 15vh, 4.5vh) - 2 * var(--lb-left-edge) - 12px)); }
+.lb { --ec: #3aa8ff; --eg: #7fd0ff; --hero-axis: calc(51% - clamp(0px, 9vw - 15vh, 4.5vh)); --lb-left-edge: max(12px, env(safe-area-inset-left)); --lb-panel-width: 29.5vw; --lb-hero-clear-width: max(80px, calc(43vw - 2 * clamp(0px, 9vw - 15vh, 4.5vh) - 2 * var(--lb-left-edge) - 12px)); }
 /* Keep the one visible rotating background and halo centered on the character. */
 .lobby.lb::before { left: calc(var(--hero-axis) - 100%); right: auto; width: 200%; }
 .lb-glow { position: absolute; left: var(--hero-axis); top: 55%; width: 70vmin; height: 70vmin; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--eg) 55%, transparent), transparent 70%); opacity: .55; transition: background .4s; pointer-events: none; }
-.lb-left { position: absolute; left: var(--lb-left-edge); top: 12%; width: 29.5%; bottom: 3%; display: flex; flex-direction: column; gap: 8px; z-index: 3; }
+.lb .topbar {left:var(--lb-left-edge)}
+.lb-left { position: absolute; left: var(--lb-left-edge); top: 12%; width: var(--lb-panel-width); bottom: 3%; display: flex; flex-direction: column; gap: 8px; z-index: 3; }
 .lb-info { background: linear-gradient(180deg, rgba(20,12,50,.78), rgba(20,12,50,.6)); border: 3px solid var(--ink); border-radius: 16px; padding: 10px 12px; box-shadow: 0 5px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,.12); flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
 .lb-info.refresh { animation: infoIn .35s ease-out; }
 @keyframes infoIn { from { opacity: 0; transform: translateX(-14px); } }
@@ -2704,7 +2705,7 @@ body.touchmode .pet-ride-btn small { display:none; }
 @keyframes ttlPulse { 50% { box-shadow: 0 0 0 2px #0c0814, 0 0 10px rgba(90,168,255,.7); } }
 @keyframes ttlHue { to { filter: hue-rotate(360deg); } }
 /* lobby entry beside the logo */
-.lb-brand { display:flex; align-items:center; justify-content:space-between; flex:0 0 31vw; gap:9px; }
+.lb-brand { display:flex; align-items:center; justify-content:space-between; flex:0 0 var(--lb-panel-width); gap:9px; min-width:0; }
 .lb .name-pill { min-width:0; }
 .lb .pname { max-width:15vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .ttl-entry { height:40px; display:flex; align-items:center; padding:0; border:0; background:none; cursor:pointer; }
@@ -3655,8 +3656,8 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
     --ui-stroke-title: clamp(calc(1.8 * var(--lu)),.16em,calc(3.3 * var(--lu)));
     --hero-axis: calc(51% - clamp(0px,9vw - 15vh,4.5vh));
   }
-  .lb .topbar {top:max(calc(8 * var(--lu)),env(safe-area-inset-top));left:max(calc(12 * var(--lu)),env(safe-area-inset-left));right:max(calc(12 * var(--lu)),env(safe-area-inset-right));gap:calc(7 * var(--lu))}
-  .lb .lb-brand {gap:calc(6 * var(--lu));flex:0 0 31vw;min-width:0}
+  .lb .topbar {top:max(calc(8 * var(--lu)),env(safe-area-inset-top));left:var(--lb-left-edge);right:max(calc(12 * var(--lu)),env(safe-area-inset-right));gap:calc(7 * var(--lu))}
+  .lb .lb-brand {gap:calc(6 * var(--lu));flex:0 0 var(--lb-panel-width);min-width:0}
   .lb .topbar .logo {font-size:calc(23 * var(--lu));white-space:nowrap}
   .lb .topbar .logo span {font-size:calc(11 * var(--lu))}
   .lb .ttl-entry {height:calc(34 * var(--lu));min-width:0;flex:none}
