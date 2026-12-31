@@ -18,11 +18,11 @@ def command(*args):
     return subprocess.check_output([sys.executable, str(ROOT / 'tools/worklog.py'), *args], encoding='utf-8')
 
 
-reports = [worklog.validate(WORKSPACE / name) for name in worklog.REPOSITORIES]
-rows = [row for name in worklog.REPOSITORIES for row in worklog.load(WORKSPACE / name)]
+reports = [worklog.validate(worklog.find_repo(WORKSPACE, name, ROOT)) for name in worklog.REPOSITORIES]
+rows = [row for name in worklog.REPOSITORIES for row in worklog.load(worklog.find_repo(WORKSPACE, name, ROOT))]
 assert len({r['id'] for r in rows}) == len(rows)
 for name in worklog.REPOSITORIES:
-    policy = json.loads((WORKSPACE / name / 'docs/rules/worker-policy.json').read_text(encoding='utf-8'))
+    policy = json.loads((worklog.find_repo(WORKSPACE, name, ROOT) / 'docs/rules/worker-policy.json').read_text(encoding='utf-8'))
     for row in rows:
         if row['repository'] != name or row['date'] >= '2026-11-06':
             continue
@@ -35,7 +35,7 @@ fox = [json.loads(line) for line in command('世界比例独立', '--module', 'p
 assert fox and any('f659337' in ''.join(row['commit_ids']) for row in fox), 'Keyword omitted by summary clipping'
 claude = [json.loads(line) for line in command('--all', '--worker', 'Claude', '--limit', '5').splitlines()]
 assert claude and all(r['worker'] == 'Claude' for r in claude)
-old_log = next(row for row in rows if row['kind'] == 'log_commit' and row['repository'] == ROOT.name)
+old_log = next(row for row in rows if row['kind'] == 'log_commit' and row['repository'] == worklog.repo_id(ROOT))
 assert old_log['id'] in command('--commit', old_log['commit_ids'][0][:12], '--full')
 assert any(r['status'] == 'reverted' and r['superseded_by'] for r in rows)
 

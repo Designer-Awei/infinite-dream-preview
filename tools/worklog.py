@@ -37,6 +37,35 @@ def git(root, *args):
     return subprocess.check_output([GIT, *args], cwd=root).decode('utf-8').strip()
 
 
+def repo_id(root):
+    """Canonical journal identity; an alternate checkout name must have the exact project origin."""
+    root = Path(root).resolve()
+    if root.name in REPOSITORIES:
+        return root.name
+    require(Path(git(root, 'rev-parse', '--show-toplevel')).resolve() == root, 'Not a project checkout root')
+    remote = git(root, 'remote', 'get-url', 'origin').removesuffix('.git')
+    for name in REPOSITORIES:
+        if remote in (f'https://github.com/Designer-Awei/{name}', f'git@github.com:Designer-Awei/{name}', f'ssh://git@github.com/Designer-Awei/{name}'):
+            return name
+    raise ValueError('Invalid journal repository origin')
+
+
+def find_repo(parent, name, current=None):
+    require(name in REPOSITORIES, 'Invalid repository')
+    if current is not None and repo_id(current) == name:
+        return Path(current).resolve()
+    parent = Path(parent).resolve()
+    canonical = parent / name
+    if (canonical / '.git').exists() and (canonical / JOURNAL).is_file():
+        return canonical
+    # The established Mac formal checkout uses a space in its folder name.
+    alias = parent / 'infinite dream'
+    if name == 'infinite-dream' and (alias / '.git').exists() and (alias / JOURNAL).is_file():
+        require(repo_id(alias) == name, 'Unexpected formal checkout origin')
+        return alias
+    return canonical
+
+
 def load(root):
     result = []
     for number, line in enumerate((root / JOURNAL).read_text(encoding='utf-8').splitlines(), 1):
@@ -69,11 +98,11 @@ def select(rows, args):
             continue
         if args.id and row['id'] != args.id:
             continue
-        if args.commit and not any(h.startswith(args.commit) for h in commits_of(ROOT.parent / row['repository'], row)):
+        if args.commit and not any(h.startswith(args.commit) for h in commits_of(find_repo(ROOT.parent, row['repository'], ROOT), row)):
             continue
         haystack = json.dumps(row, ensure_ascii=False).casefold()
         if not all(word in haystack for word in needles):
-            root = ROOT.parent / row['repository']
+            root = find_repo(ROOT.parent, row['repository'], ROOT)
             haystack += detail(root, row).casefold()
             for reference in row['validation']['refs']:
                 haystack += read_reference(root, reference, row['id']).casefold()
@@ -140,13 +169,14 @@ def validate(root, rows=None):
     ids = {row['id'] for row in rows}
     require(len(ids) == len(rows), 'Duplicate record IDs')
     commits = set(git(root, 'rev-list', '--all').splitlines())
-    repository_commits = {root.name: commits}
+    name = repo_id(root)
+    repository_commits = {name: commits}
     by_id = {row['id']: row for row in rows}
     for row in rows:
         require(set(row) == REQUIRED, f'{row["id"]}: wrong fields')
         require(isinstance(row['id'], str) and re.fullmatch(r'[A-Za-z0-9_.-]{1,160}', row['id']), 'Invalid record ID')
         date.fromisoformat(row['date'])
-        require(row['repository'] == root.name, 'Entry belongs to another repository')
+        require(row['repository'] == name, 'Entry belongs to another repository')
         require(row['worker'] in WORKERS and row['kind'] in KINDS, 'Invalid worker or kind')
         require(row['status'] in STATUSES and row['release_status'] in RELEASES, 'Invalid status')
         for key in ('title', 'solution', 'module', 'worker_basis'):
@@ -161,7 +191,7 @@ def validate(root, rows=None):
         for related in row['related_commits']:
             require(set(related) == {'repository', 'id'} and related['repository'] in REPOSITORIES, 'Invalid related commit')
             require(isinstance(related['id'], str) and re.fullmatch('[0-9a-f]{40}', related['id']), 'Related commit needs full hash')
-            other = root.parent / related['repository']
+            other = find_repo(root.parent, related['repository'], root)
             if (other / '.git').exists():
                 if related['repository'] not in repository_commits:
                     repository_commits[related['repository']] = set(git(other, 'rev-list', '--all').splitlines())
@@ -208,7 +238,7 @@ def validate(root, rows=None):
     archive = root / report['archive']
     require(hashlib.sha256(archive.read_bytes()).hexdigest() == report['archive_sha256'], 'Source archive changed')
     require(not (root / 'WORK_LOG.md').exists(), 'Old root journal remains active')
-    return {'repository': root.name, 'records': len(rows), 'historical_commits': len(old_commits),
+    return {'repository': name, 'records': len(rows), 'historical_commits': len(old_commits),
             'workers': dict(Counter(r['worker'] for r in rows)), 'source_archive_intact': True}
 
 
@@ -234,10 +264,11 @@ def build_entry(root, fields):
     if not fields['commit_ids'] or fields.get('source') == SELF:
         # single-commit mode: the entry goes into the same commit as the change; its hash is resolved from history
         at = datetime.now(timezone(timedelta(hours=8)))
+        name = repo_id(root)
         for h in fields['commit_ids']:
             require(isinstance(h, str) and re.fullmatch('[0-9a-f]{40}', h), 'Use the complete commit hash')
-        row = {'id': f'{root.name}-self-{at.strftime("%Y%m%d%H%M%S")}-{uuid.uuid4().hex[:8]}', 'date': at.date().isoformat(),
-               'repository': root.name, 'worker_basis': 'explicit_write_api', 'kind': 'change',
+        row = {'id': f'{name}-self-{at.strftime("%Y%m%d%H%M%S")}-{uuid.uuid4().hex[:8]}', 'date': at.date().isoformat(),
+               'repository': name, 'worker_basis': 'explicit_write_api', 'kind': 'change',
                'problem': None, 'related_commits': [], 'status': 'committed',
                'validation': {'status': 'not_recorded', 'summary': '', 'refs': []},
                'release_status': 'unknown', 'superseded_by': [], 'source': dict(SELF),
@@ -249,8 +280,9 @@ def build_entry(root, fields):
     require(isinstance(primary, str) and re.fullmatch('[0-9a-f]{40}', primary), 'Use the complete commit hash')
     require(primary in git(root, 'rev-list', '--all').splitlines(), 'Commit does not exist in this repository')
     at = datetime.fromisoformat(git(root, 'show', '-s', '--format=%aI', primary)).astimezone(timezone(timedelta(hours=8)))
-    row = {'id': f'{root.name}-{primary[:12]}-{uuid.uuid4().hex[:8]}', 'date': at.date().isoformat(),
-           'repository': root.name, 'worker_basis': 'explicit_write_api', 'kind': 'change',
+    name = repo_id(root)
+    row = {'id': f'{name}-{primary[:12]}-{uuid.uuid4().hex[:8]}', 'date': at.date().isoformat(),
+           'repository': name, 'worker_basis': 'explicit_write_api', 'kind': 'change',
            'problem': None, 'related_commits': [], 'status': 'committed',
            'validation': {'status': 'not_recorded', 'summary': '', 'refs': []},
            'release_status': 'unknown', 'superseded_by': [], 'source': {'git': primary},
@@ -263,7 +295,7 @@ def build_entry(root, fields):
 def write_lock(root):
     root = root.resolve()
     path = root / JOURNAL
-    require(root.name in REPOSITORIES and path.resolve().parent == root and not path.is_symlink(), 'Invalid journal target')
+    require(repo_id(root) in REPOSITORIES and path.resolve().parent == root and not path.is_symlink(), 'Invalid journal target')
     cache = root.parent / '.cache' / 'worklog-writes'
     cache.mkdir(parents=True, exist_ok=True)
     require(cache.resolve().is_relative_to(root.parent), 'Write cache escapes project')
@@ -373,7 +405,7 @@ def main(argv=None):
     if args.get or args.append or args.update:
         if args.all or args.query or args.validate or args.stats or args.pending:
             parser.error('Read/write one explicit repository; do not combine with a cross-repository query')
-        root = ROOT.parent / (args.repo or ROOT.name)
+        root = find_repo(ROOT.parent, args.repo or repo_id(ROOT), ROOT)
         if args.get:
             print(json.dumps(get_entry(root, args.get), ensure_ascii=False))
             return
@@ -393,12 +425,12 @@ def main(argv=None):
     for value in (args.since, args.until):
         if value:
             date.fromisoformat(value)
-    names = REPOSITORIES if args.all else (args.repo or ROOT.name,)
-    roots = [ROOT.parent / name for name in names if (ROOT.parent / name / JOURNAL).exists()]
+    names = REPOSITORIES if args.all else (args.repo or repo_id(ROOT),)
+    roots = [r for name in names if ((r := find_repo(ROOT.parent, name, ROOT)) / JOURNAL).is_file()]
     if not roots:
         parser.error('No project journal found')
     if args.repo:
-        roots = [root for root in roots if root.name == args.repo]
+        roots = [root for root in roots if repo_id(root) == args.repo]
     for root in roots:
         if args.validate:
             print(json.dumps(validate(root), ensure_ascii=False))
@@ -419,10 +451,10 @@ def main(argv=None):
         return
     fields = args.fields.split(',') if args.fields else BRIEF
     for row in select(rows, args):
-        shown = dict(row, commit_ids=commits_of(ROOT.parent / row['repository'], row))
+        shown = dict(row, commit_ids=commits_of(find_repo(ROOT.parent, row['repository'], ROOT), row))
         result = shown if args.full else {key: shown[key] for key in fields}
         if args.detail:
-            result['detail'] = detail(ROOT.parent / row['repository'], row)
+            result['detail'] = detail(find_repo(ROOT.parent, row['repository'], ROOT), row)
         print(json.dumps(result, ensure_ascii=False, separators=(',', ':')))
 
 
