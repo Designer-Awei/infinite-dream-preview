@@ -14,7 +14,13 @@ function validateStory(s){
     !ids(s.keep)||!ids(s.pool)||!ids(s.notices)||!isObject(s.tips)||!isObject(s.history)||
     !Array.isArray(s.compensation)||!s.compensation.every(ids)||!counts(s.shovels)||
     !isObject(s.paid)||!Object.values(s.paid).every(levels)||!levels(s.credit)||
-    (s.materials!=null&&!counts(s.materials)))fail('STRUCTURE','主线进度无效');
+    (s.materials!=null&&!counts(s.materials))||
+    (s.trialHigh!=null&&(!counts(s.trialHigh)||Object.values(s.trialHigh).some(n=>n>10)))||
+    (s.trialEnabled!=null&&typeof s.trialEnabled!=="boolean")||
+    (s.trialMap!=null&&typeof s.trialMap!=="string")||
+    (s.buildZone!=null&&(!Number.isInteger(s.buildZone)||s.buildZone<0||s.buildZone>6)))fail('STRUCTURE','主线进度无效');
+  // Permit the previous 4h rare remainder on import; tickChest settles the
+  // now-due 3h interval once while retaining loot and accrued balances.
   if(s.chest!=null){
     const c=s.chest;
     if(!isObject(c)||!counts(c.loot)||!['at','stored','rare','gems','stars','rolls'].every(k=>Number.isSafeInteger(c[k])&&c[k]>=0)||

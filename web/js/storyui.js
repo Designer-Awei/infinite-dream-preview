@@ -1,8 +1,8 @@
 import { mapPreview } from "./lobby.js";
-import { MAPS, MAP_ORDER, pactLevel } from "./data.js";
+import { MAPS, MAP_ORDER, PACT_MAX } from "./data.js";
 import { load, save, settleOnce, profileCurrent } from "./save.js";
 import { loadRun, offerResume } from "./runsave.js";
-import { stage, stages, current, capacity, cardInfo, recipe, expanded, cost, used, milestones, regionOrder, thresholds, CHEST_LIMIT, ROLL_INTERVAL, chestOdds, chestRate, nextChestUpdate, tickChest, quantity, takeChest } from "./campaign.js";
+import { stage, stages, current, capacity, cardInfo, recipe, expanded, cost, used, milestones, trialProgress, trialAvailable, nextTrial, TRIAL_REWARDS, currentZone, regionOrder, thresholds, CHEST_LIMIT, ROLL_INTERVAL, chestOdds, chestRate, nextChestUpdate, tickChest, quantity, takeChest } from "./campaign.js";
 import { eligibleRegions, MATS, matSrc, BIOMES } from "./world.js";
 import { btn, toast, uiRoot, cardIcon } from "./ui.js";
 import { el } from "./util.js";
@@ -107,39 +107,41 @@ export function launchStage(app,n) {
 }
 export function showScene(app,id,n,trial=false) {
   const m=load(),s=m.story, zone=MAP_ORDER.indexOf(id), base=zone*10;
-  const cleared=Math.max(0, Math.min(10,s.high-base));
+  const cleared=trial?trialProgress(m,id):Math.max(0,Math.min(10,s.high-base));
   const {body,foot,close}=sheet(MAPS[id].name+" · "+(trial?"噩梦试炼":"主线 "+(zone+1)+"/7"),"scene-sheet");
   const draw=k=>{
-    const d=stage(k), old=k<=s.high, locked=trial?cleared<10:k>current(m);
-    const saved=loadRun(old);
+    const d=stage(k), step=k-base, old=trial?step<=cleared:k<=s.high, locked=trial?!trialAvailable(m,id)||step>nextTrial(m,id):k>current(m);
+    const saved=trial?null:loadRun(old);
     const here=saved && (!old||saved.cfg.opt.stage===k);
     const left=el("div","scene-map",'<img alt="" src="'+mapPreview(id)+'">');
     const right=el("div","scene-detail");
     body.replaceChildren(left,right);
+    const choices=el("div","level-grid");
+    left.append(el("span","scene-progress","已通关 "+cleared+"/10"),choices);
+    for(const q of stages(id)){
+      const unlocked=trial?trialAvailable(m,id)&&q.step<=nextTrial(m,id):q.n<=current(m);
+      const clear=trial?q.step<=cleared:q.n<=s.high;
+      const state=clear?"已通关":unlocked?"当前":"未开放";
+      const label=trial?q.step:q.n;
+      const cell=el("button","level-choice"+(clear?" clear":unlocked?" current":" locked"),label);
+      cell.setAttribute("aria-label","第 "+label+" 关 "+state);
+      cell.setAttribute("aria-pressed",String(q.n===k));
+      cell.onclick=()=>{sfx("click");draw(q.n);};
+      choices.append(cell);
+    }
+    const known=m.codex?.[d.boss], info=el("div","stage-info");
+    const portrait=el("canvas","boss-thumb");portrait.width=160;portrait.height=134;
+    drawThumb(portrait,d.boss,0,!known?.seen);
+    const boss=el("button","stage-boss",d.name+"　<span>图鉴 ▶</span>");
+    boss.onclick=()=>{sfx("click");import("./codex.js").then(C=>C.showCodex(d.boss));};
+    const title=el("div","");
+    title.append(boss,el("div","",known?.kills?"已击败":known?.seen?"已遭遇":"未遭遇"));
+    info.append(portrait,title);
     if(trial){
-      left.append(el("span","outline","本次 "+pactLevel(m.pact)+" 级"));
-      right.append(el("b","", "最高纪录　"+(m.pactBest[id]?m.pactBest[id]+" 级":"未挑战")),
-        el("div","", "战斗晶石 ×"+(1+.08*pactLevel(m.pact)).toFixed(2)),
-        el("p","","七房独立挑战，主线构筑和进度保留。"));
-    }else{
-      const choices=el("div","level-grid");
-      left.append(el("span","scene-progress","已通关 "+cleared+"/10"),choices);
-      for(const q of stages(id)){
-        const state=q.n<=s.high?"已通关":q.n===current(m)?"当前":"未开放";
-        const cell=el("button","level-choice"+(q.n<=s.high?" clear":q.n===current(m)?" current":" locked"),q.n);
-        cell.setAttribute("aria-label","第 "+q.n+" 关 "+state);
-        cell.setAttribute("aria-pressed",String(q.n===k));
-        cell.onclick=()=>{sfx("click");draw(q.n);};
-        choices.append(cell);
-      }
-      const known=m.codex?.[d.boss], info=el("div","stage-info");
-      const portrait=el("canvas","boss-thumb");portrait.width=160;portrait.height=134;
-      drawThumb(portrait,d.boss,0,!known?.seen);
-      const boss=el("button","stage-boss",d.name+"　<span>图鉴 ▶</span>");
-      boss.onclick=()=>{sfx("click");import("./codex.js").then(C=>C.showCodex(d.boss));};
-      const title=el("div","");
-      title.append(boss,el("div","",known?.kills?"已击败":known?.seen?"已遭遇":"未遭遇"));
-      info.append(portrait,title);
+      const reward=TRIAL_REWARDS.find(r=>r.step===step);
+      right.append(info,el("div","stage-hint","全部契约生效 · "+d.hint),
+        el("div","stage-rate trial-rate","<span>战斗晶石 ×"+(1+.08*PACT_MAX).toFixed(2)+"</span><span>"+(reward?(s.paid[id]||[]).includes(reward.lv)?"奖励已领":"首通："+(reward.step===10?"5000 晶石 · 称号进度":reward.name):"本关无额外首通奖励")+"</span>"));
+    } else {
       const row=(title,n)=>{
         const [g,st]=chestRate(n);
         return "<span>"+title+"</span><span>"+CUR.gem()+" "+g+"</span><span>"+CUR.star()+" "+st+"</span>";
@@ -149,16 +151,16 @@ export function showScene(app,id,n,trial=false) {
     }
     foot.replaceChildren();
     if(!trial)foot.append(el("span","stage-note",here?"已保存进度":old?"回刷保留主线进度":milestones[k]?.replaceAll("已","")||""));
-    if(!trial){
+    if(!trial && zone===currentZone(m)){
       const label=()=>{const p=load();return "构筑 "+used(p.story.keep)+"/"+capacity(p);};
       const build=btn(label(),"blue",()=>showBuild(null,()=>{build.textContent=label();}));
       foot.append(build);
     }
     if(here&&!trial&&!saved.victory)foot.append(btn("整关重打","gray",()=>confirmRestart(app,saved,k)));
-    const action=btn(locked?"需通关第 "+(trial?base+10:k-1)+" 关":trial?"开始试炼":here?saved.victory?"领取结算":saved.retry?"首领再战":"继续第 "+(saved.game.roomIdx+1)+" 房":old?"回刷第 "+k+" 关":"开始第 "+k+" 关","",()=>{
+    const action=btn(locked?(trial&&!trialAvailable(m,id)?"需通关主线第 "+(base+10)+" 关":"需通关第 "+(trial?step-1:k-1)+" 关"):trial?(old?"回刷第 "+step+" 关":"噩梦第 "+step+" 关"):here?saved.victory?"领取结算":saved.retry?"首领再战":"继续第 "+(saved.game.roomIdx+1)+" 房":old?"回刷第 "+k+" 关":"开始第 "+k+" 关","",()=>{
       if(!body.isConnected)return;
       close();
-      if(trial)app.startSolo({map:id,trial:true,pact:m.pact});
+      if(trial)app.startSolo({map:id,trial:true,trialStep:step});
       else launchStage(app,k);
     });
     const hero=document.querySelector(".lobby")?.dataset.cid;

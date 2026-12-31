@@ -24,9 +24,12 @@ export function setPetPreview(c,{id,stage,clip,skin}={}){
 }
 function draw(now){
   frame=0;
-  const warehouse=document.querySelector(".wh-modal"), reveal=warehouse?.querySelector(".wh-hatch");
+  const warehouse=document.querySelector(".wh-modal"), reveal=warehouse?.querySelector(".wh-hatch"), detail=document.querySelector(".pet-info-md");
   for(const v of live){
-    if(!v.c.isConnected){live.delete(v);continue;}if(document.hidden||!A.pets||(warehouse&&!warehouse.contains(v.c))||(reveal&&!reveal.contains(v.c)))continue;
+    if(!v.c.isConnected){live.delete(v);continue;}
+    // Lobby/portrait animations are fully covered while the actual skill
+    // stage is open. Don't recolour or rasterize an invisible 256px actor.
+    if(document.hidden||!A.pets||(detail&&(!detail.contains(v.c)||v.c.closest(".pp-view.demo")))||(warehouse&&!warehouse.contains(v.c))||(reveal&&!reveal.contains(v.c)))continue;
     const age=Math.max(0,now-v.start)/1000,phase=age%11,clip=v.clip==='lobby'?(phase>=9&&phase<10.333?'cast':'idle'):v.clip;
     const clipAge=v.clip==='lobby'&&phase>=9?(phase<10.333?phase-9:phase-10.333):age;
     const {meta}=A.pets,key=`${v.id}-${v.stage}`,list=meta.clips[key]?.[clip+'_e'];if(!list)continue;

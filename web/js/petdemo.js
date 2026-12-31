@@ -1,7 +1,7 @@
 // 梦境宠物技能演示：真实的 Game / Renderer / 特效跑一个小场景（跟随态普攻、大招；骑乘态普攻、大招），
 // 镜头固定、按场景裁出一块世界区域放大到演示画布，所以特效不会改变宠物的位置或大小。静音、循环，
 // 画布离开页面后自动停止。
-import { VIEW_W, VIEW_H, RS, CHARS } from "./data.js";
+import { CHARS } from "./data.js";
 import { Game } from "./game.js";
 import { Renderer } from "./render.js";
 import { FxLayer } from "./fx.js";
@@ -25,21 +25,55 @@ export function mountPetDemo(box, opt) {
   const view = document.createElement("canvas");
   view.className = "pp-demo-cv";
   box.replaceChildren(view);
-  const work = document.createElement("canvas");
-  work.width = VIEW_W * RS;
-  work.height = VIEW_H * RS;
-  const fxl = new FxLayer(VIEW_W, VIEW_H);
-  const rnd = new Renderer(work, fxl);
-  let cfg = { ...opt }, g = null, p = null, t = 0, last = performance.now(), dur = 4, stopped = false, home = [], center = { x: 0, y: 0 };
+  // Render directly into the presentation canvas. World-pixel FX still use
+  // small, cropped buffers; only the final composition is at native device pixels.
+  // Never sample the main game's adaptive RS=1 framebuffer for a preview.
+  const rnd = new Renderer(view, null);
+  let fxl = null, viewport = null, sizeDirty = true, roomTemplate = null;
+  const fxBySize = new Map();
+  const seed = 7 + Math.floor(Math.random() * 1000);
+  // Keep the meadow stable across loops. Each Game still owns mutable tiles,
+  // obstacles, projectiles and enemies; never mutate the saved template.
+  const copyMap = map => ({ ...map, t: map.t.slice(), mud: map.mud.slice(),
+    crates: Object.fromEntries(Object.entries(map.crates).map(([i,c])=>[i,{...c}])) });
+  let cfg = { ...opt }, g = null, p = null, t = 0, last = 0, due = 0, raf = 0, dur = 4, stopped = false, home = [], center = { x: 0, y: 0 };
+  const measure = () => {
+    const r = box.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    const cw = scene().ride ? 330 : 250, ch = Math.max(2, Math.round(cw * r.height / r.width));
+    // At DPR3 this gives the rider 256+ destination pixels where the card is
+    // large enough. Cap at 3 only above the project's actual 3x handset target.
+    const k = Math.min(3, window.devicePixelRatio || 1);
+    const w = Math.max(2, Math.round(r.width * k)), h = Math.max(2, Math.round(r.height * k));
+    if (view.width !== w || view.height !== h) { view.width = w; view.height = h; }
+    if (!fxl || cw !== viewport.w || ch !== viewport.h) {
+      // New dimensions are only allocated on a resize / different scene type.
+      // Rebuild the deterministic demonstration on that rare resize rather
+      // than letting the old FX painter continue against incompatible buffers.
+      fxl?.clearAll();
+      const key = `${cw}x${ch}`;
+      fxl = fxBySize.get(key) || new FxLayer(cw, ch);
+      fxBySize.delete(key); fxBySize.set(key, fxl);
+      if (fxBySize.size > 2) fxBySize.delete(fxBySize.keys().next().value);
+      rnd.fx = fxl;
+      g = p = null;
+    }
+    viewport = { w: cw, h: ch, scaleX: w / cw, scaleY: h / ch };
+    sizeDirty = false;
+    return true;
+  };
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { sizeDirty = true; }) : null;
+  ro?.observe(box);
   const scene = () => SCENES[cfg.act] || SCENES.atk;
   const build = () => {
     const S = scene(), id = cfg.id, stage = S.ride ? 3 : cfg.stage;
     const cid = Object.hasOwn(CHARS, cfg.cid || "") ? cfg.cid : "deepseek";
-    g = new Game({ mode: "solo", seed: 7 + Math.floor(Math.random() * 1000), fx: fxl, opt: { map: "grass" } });
+    g = new Game({ mode: "solo", seed, fx: fxl, opt: { map: "grass" } });
     fxl.clearAll && fxl.clearAll();
     p = g.addPlayer({ id: 1, cid, name: "", local: true, kit: { tal: {}, eq: {}, cards: [], pet: { id, stage, skin: cfg.skin || null } } });
     g.roomIdx = 0;
-    g.loadRoom(0, { kind: "boss" });
+    g.loadRoom(0, { kind: "boss" }, roomTemplate ? { map: copyMap(roomTemplate.map), ground: roomTemplate.ground } : null);
+    if (!roomTemplate) roomTemplate = { map: copyMap(g.map), ground: g.ground };
     g.banner = null;
     g.enemies.length = 0;
     g.updateFlow = () => {}; // no waves, no room clear: the demo owns its foes
@@ -93,27 +127,26 @@ export function mountPetDemo(box, opt) {
     }
   };
   const draw = (dt = 0) => {
-    const ctx = view.getContext("2d"), W = view.width, H = view.height;
-    const S = scene(), cw = S.ride ? 330 : 250, ch = Math.round((cw * H) / W);
-    // fixed camera: the crop is centred on the scene, a little above the ground line so tall sprites fit
+    const S = scene();
     const cx = center.x + (S.ride ? -8 : 10), cy = center.y + (S.ride ? 8 : -16);
-    rnd.cam.x = Math.round(cx - VIEW_W / 2);
-    rnd.cam.y = Math.round(cy - VIEW_H / 2);
-    rnd.draw(g, p, dt); // dt drives the renderer clock: the phoenix storms / blizzard ribbons are drawn from it
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, W, H);
-    ctx.drawImage(work, ((VIEW_W - cw) / 2) * RS, ((VIEW_H - ch) / 2) * RS, cw * RS, ch * RS, 0, 0, W, H);
+    rnd.cam.x = Math.round(cx - viewport.w / 2);
+    rnd.cam.y = Math.round(cy - viewport.h / 2);
+    rnd.draw(g, p, dt, viewport);
   };
-  const fit = () => {
-    const r = box.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.max(2, Math.round(r.width * k)), h = Math.max(2, Math.round(r.height * k));
-    if (view.width !== w || view.height !== h) (view.width = w), (view.height = h);
-  };
+  // This card is a small authored animation, not interactive combat. Keep
+  // the real simulation/FX / poses, paint at 30Hz and don't duplicate frames
+  // on a 60/120Hz display. The clock still advances by elapsed wall time.
+  const INTERVAL = 1000 / 30;
+  const schedule = () => { if (!raf && !stopped) raf = requestAnimationFrame(frame); };
   const frame = (now) => {
-    if (stopped || !view.isConnected) return;
-    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)) * (cfg.speed || 1); // rAF time can precede the mount time; speed: tests slow it down
+    raf = 0;
+    if (stopped || !view.isConnected) { ro?.disconnect(); return; }
+    if (document.hidden) { last = due = 0; schedule(); return; }
+    if (now + 1 < due) { schedule(); return; }
+    const dt = Math.max(0, Math.min(0.05, (last ? now - last : INTERVAL) / 1000)) * (cfg.speed || 1);
     last = now;
-    if (document.hidden) return requestAnimationFrame(frame);
+    due = due ? Math.max(due + INTERVAL, now + INTERVAL - 16) : now + INTERVAL;
+    if ((sizeDirty || !ro) && !measure()) { schedule(); return; }
     setSfxMute(true);
     try {
       t += dt;
@@ -132,7 +165,6 @@ export function mountPetDemo(box, opt) {
       g.slowmo = 0;
       p.hurtT = 0; // no red hurt wash over the demo
       fxl.update(dt);
-      fit();
       draw(dt);
     } catch (e) {
       console.warn("pet demo", cfg, e);
@@ -140,25 +172,26 @@ export function mountPetDemo(box, opt) {
     } finally {
       setSfxMute(false);
     }
-    requestAnimationFrame(frame);
+    schedule();
   };
-  setSfxMute(true);
-  try {
-    fit();
-    build();
-  } finally {
-    setSfxMute(false);
-  }
-  requestAnimationFrame(frame);
-  box.__demo = () => ({ g, p, cfg }); // for tests
+  schedule();
+  box.__demo = () => ({ g, p, cfg, viewport, fx: fxl }); // for tests
+  const pause = () => {
+    stopped = true; last = due = 0;
+    ro?.disconnect();
+    if (raf) cancelAnimationFrame(raf); raf = 0;
+  };
   return {
     set(next) {
       cfg = { ...cfg, ...next };
-      setSfxMute(true);
-      try { build(); } finally { setSfxMute(false); }
-      if (stopped) (stopped = false), (last = performance.now()), requestAnimationFrame(frame);
+      stopped = false;
+      ro?.observe(box);
+      sizeDirty = true;
+      g = p = null;
+      last = due = 0;
+      schedule();
     },
-    pause() { stopped = true; },
-    stop() { stopped = true; },
+    pause,
+    stop() { pause(); ro?.disconnect(); for (const fx of fxBySize.values()) fx.clearAll(); fxBySize.clear(); rnd.fx = fxl = g = p = roomTemplate = null; },
   };
 }

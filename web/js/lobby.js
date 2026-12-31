@@ -23,7 +23,7 @@ import { showTitles, announceTitles } from "./titleui.js";
 import { showDaily } from "./dailyui.js";
 import { dailyOf, checkedToday, streakNow } from "./daily.js";
 import { showMsg, btn, toast, clear, showNet, showHelp, showUnlock, uiRoot } from "./ui.js";
-import { open as available, condition, current, stage, used } from "./campaign.js";
+import { open as available, condition, current, stage, used, trialAvailable, trialProgress, nextTrial } from "./campaign.js";
 import { mountChest, launchStage, showScene } from "./storyui.js";
 import { app, playMode, mapUnlocked } from "./main.js";
 import { worldPreview, worldExplored, loadWorldSave, MATS } from "./world.js";
@@ -113,7 +113,8 @@ export function showLobby() {
   entered = true;
   s.map=playMode().map;
   s.tab="adv";
-  s.trial=false;
+  s.trial=!!m.story.trialEnabled && available(m,"trial");
+  if(s.trial) s.map=trialAvailable(m,m.story.trialMap)?m.story.trialMap:MAP_ORDER[Math.floor(m.story.high/10)-1];
   const pullBadge = () => gachaDone() ? 0 : Math.min(99,Math.floor(m.tokens/GACHA.cost1));
   s.innerHTML = `<div class="sparkles"></div><div class="lb-glow"></div>
   <div class="topbar">
@@ -206,7 +207,7 @@ export function showLobby() {
   const pb = btn(`<span class="pt">${saved ? "继续冒险" : "开始冒险"}</span>`, "big play-btn" + (saved ? " resume" : ""), () => {
     if(s.tab==="daily")return showDaily(()=>app.startDaily(),mapPreview);
     if(s.tab==="world")return app.startSolo({world:true,map:"grass"});
-    if(s.trial)return app.startSolo({map:s.map,trial:true,pact:m.pact});
+    if(s.trial)return trialProgress(m,s.map)===10?showScene(app,s.map,null,true):app.startSolo({map:s.map,trial:true,trialStep:nextTrial(m,s.map)});
     if(saved&&!saved.cfg.opt?.stage)return offerResume(app);
     if(s.map!==playMode().map || m.story.high===70)return showScene(app,s.map);
     launchStage(app,current(m));
@@ -400,8 +401,8 @@ function heroAnim(s, id) {
     h.classList.add("anim");
     const frame = (now) => {
       if (h.__anim !== st || !cv.isConnected) return;
-      // The warehouse is opaque and full-screen; do not animate the hero underneath it.
-      if (document.hidden || document.querySelector(".wh-modal, .lobby-help, .story-md:has(.scene-sheet, .build-sheet)")) { requestAnimationFrame(frame); return; }
+      // The warehouse/skill detail is opaque; do not animate the hero underneath it.
+      if (document.hidden || document.querySelector(".wh-modal, .pet-info-md, .lobby-help, .story-md:has(.scene-sheet, .build-sheet)")) { requestAnimationFrame(frame); return; }
       if (st.clip === "idle" && now >= st.next && !document.hidden && !h.dataset.busy) heroReact(s, false);
       const fan = id === "qwen" && st.clip === "wave";
       const fps = fan ? 11 : LB_FPS[st.clip];
@@ -711,10 +712,10 @@ function renderModes(s) {
     }
     if (id === "world")
       return `<div class="mcard pv world" data-id="world"><img class="mc-map" src="${worldPreview()}" alt="" draggable="false"><span class="mc-k">大陆</span><div class="mc-info"><b class="mc-t">梦境大陆</b><span class="mc-foot">探索 ${worldExplored()}%</span></div></div>`;
-    const d=MAPS[id], end=(z+1)*10, best=m.pactBest[id]||0;
-    const foot=s.trial ? (!ok?"需过 "+end:best?"最高 "+best:"未挑战") :
+    const d=MAPS[id], end=(z+1)*10, progress=trialProgress(m,id);
+    const foot=s.trial ? (!ok?"需过 "+end:"已通关 "+progress+"/10") :
       !ok?"未解锁":m.story.high>=end?(end===70?"全部通关":"已通关"):"第 "+current(m)+" 关";
-    return `<div class="mcard pv${ok?"":" lock"}${s.trial?" trial-card":""}" style="--trial:${ok?tint(lv):"#999"};--best:${tint(best)}" data-id="${id}" data-level="${lv}"><img class="mc-map" src="${mapPreview(id)}" alt="" draggable="false"><span class="mc-k">${s.trial?"试炼 "+lv:"主线 "+(z+1)+"/7"}</span><div class="mc-info"><b class="mc-t">${d.name}</b><span class="mc-foot">${foot}</span></div></div>`;
+    return `<div class="mcard pv${ok?"":" lock"}${s.trial?" trial-card":""}" style="--trial:${ok?tint(lv):"#999"};--best:${tint(progress===10?19:0)}" data-id="${id}" data-level="${lv}"><img class="mc-map" src="${mapPreview(id)}" alt="" draggable="false"><span class="mc-k">${s.trial?"噩梦 "+(z+1)+"/7":"主线 "+(z+1)+"/7"}</span><div class="mc-info"><b class="mc-t">${d.name}</b><span class="mc-foot">${foot}</span></div></div>`;
   }).join("");
   // the group tabs (equal widths); three position hints regardless of scene count
   dots.className = "lm-dots lm-tabs";
@@ -759,8 +760,8 @@ function renderModes(s) {
   };
   // the notice bar's 每日梦境 shortcut slides the carousel to a mode card
   const setMode = (id) => {
-    s.tab=groupOf(id);s.trial=false;
-    s.map=s.tab==="adv"?id:playMode().map;
+    s.tab=groupOf(id);s.trial=s.tab==="adv"&&!!m.story.trialEnabled&&available(m,"trial");
+    s.map=s.trial?(trialAvailable(m,m.story.trialMap)?m.story.trialMap:MAP_ORDER[Math.floor(m.story.high/10)-1]):s.tab==="adv"?id:playMode().map;
   };
   s._modeGo = (id) => {
     // Previewing a mode is independent of its launch gate.
@@ -891,13 +892,13 @@ function updatePlay(s, cid) {
   const d=adv && !s.trial && s.map===playMode().map && loadRun();
   pb.disabled=!ok||(!hero&&!d);
   pb.classList.toggle("resume",!!d);
-  q(".pt",pb).textContent=!ok?"未解锁":d?.retry?"首领再战":d?"继续冒险":!hero?"未解锁":s.tab==="daily"?"每日梦境":s.tab==="world"?"进入大陆":s.trial?"开始试炼":m.story.high>=(z+1)*10?"选择关卡":m.story.high?"继续冒险":"开始冒险";
+  q(".pt",pb).textContent=!ok?"未解锁":d?.retry?"首领再战":d?"继续冒险":!hero?"未解锁":s.tab==="daily"?"每日梦境":s.tab==="world"?"进入大陆":s.trial?(trialProgress(m,s.map)===10?"选择关卡":"试炼 "+nextTrial(m,s.map)+"/10"):m.story.high>=(z+1)*10?"选择关卡":m.story.high?"继续冒险":"开始冒险";
   const pk=q(".pact-chip",s);
   pk.hidden=!(guide||available(m,"trial"));
   pk.style.display=pk.hidden?"none":"";
   pk.classList.toggle("guide",guide);
   pk.classList.toggle("on",s.trial);
-  pk.innerHTML=guide?'<span class="pc-ico">📖</span><span class="pc-t outline">说明</span>':'<span class="pc-t outline">噩梦</span>'+(s.trial?'<span class="pc-n outline">'+pactLevel(m.pact)+'</span>':'');
+  pk.innerHTML=guide?'<span class="pc-ico">📖</span><span class="pc-t outline">说明</span>':'<span class="pc-t outline">噩梦</span>'+(s.trial?'<span class="pc-state outline">开启</span>':'');
 }
 
 function showSettings() {

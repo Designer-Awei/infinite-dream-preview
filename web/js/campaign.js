@@ -1,5 +1,5 @@
 // 主线和试炼按地图 ID 存档。大陆的群岛是旧索引 3，不能用主线序号读写材料。
-import { MAP_ORDER, MAPS, PACT_MILESTONES, ENEMIES, CARDS, EVOLUTIONS, fusionCards } from "./data.js";
+import { MAP_ORDER, MAPS, PACTS, PACT_MILESTONES, ENEMIES, CARDS, EVOLUTIONS, fusionCards } from "./data.js";
 
 export const worldIndex = id => ["grass","ice","lava","isle","desert","forest","cloud"].indexOf(id);
 export const regionOrder = MAP_ORDER.map(worldIndex);
@@ -28,7 +28,15 @@ export function stage(n) {
     phases: step < 4 ? 1 : step < 8 ? 2 : 3 };
 }
 export const stages = id => Array.from({length:10}, (_,i) => stage(10*MAP_ORDER.indexOf(id)+i+1));
-export const mastered = m => MAP_ORDER.filter(id => m.pactBest?.[id] >= 19).length;
+// New trials progress through the same ten scene stages, not difficulty levels.
+export const TRIAL_STEPS = [1,3,5,7,10];
+export const TRIAL_REWARDS = PACT_MILESTONES.map((r,i)=>({...r,step:TRIAL_STEPS[i]}));
+export const fullPact = () => Object.fromEntries(PACTS.map(q=>[q.id,q.max]));
+export const trialProgress = (m,id) => Math.max(0,Math.min(10,m.story?.trialHigh?.[id]||0));
+export const trialAvailable = (m,id) => MAP_ORDER.includes(id) && open(m,"trial") && m.story.high >= (MAP_ORDER.indexOf(id)+1)*10;
+export const mastered = m => MAP_ORDER.filter(id => trialProgress(m,id)===10).length;
+export const nextTrial = (m,id) => Math.min(10,trialProgress(m,id)+1);
+export const currentZone = m => Math.floor((current(m)-1)/10);
 export const guardPercent = m => Math.min(30, 15 + 3*Math.max(0,mastered(m)-1));
 
 export function noteEgg(m, kind, source) {
@@ -52,12 +60,12 @@ function putEgg(m, kind, count, source) {
   m.pets.eggs[kind] += count;
   noteEgg(m,kind,source);
 }
-// Single main-store transaction. Old global claims are consumed at most once, in story order.
-export function trialReward(m, id, level) {
+// Preserve old claim IDs as reward identifiers. This keeps old save exports,
+// compensation credits and already-earned titles/assets intact without new claims.
+function grantTrialMilestones(m,id,high) {
   const s=m.story, rows=[], paid=s.paid[id] ??= [];
-  m.pactBest[id]=Math.max(level, m.pactBest[id]||0);
-  for (const r of PACT_MILESTONES) {
-    if (r.lv>m.pactBest[id] || paid.includes(r.lv)) continue;
+  for(const r of TRIAL_REWARDS) {
+    if (r.step>high || paid.includes(r.lv)) continue;
     paid.push(r.lv);
     const credit=s.credit.indexOf(r.lv);
     if (credit>=0) s.credit.splice(credit,1);
@@ -66,20 +74,56 @@ export function trialReward(m, id, level) {
       if (r.cards) (m.mine??={}).cards=(m.mine.cards||0)+r.cards;
       for (const [kind,n] of r.eggs||[]) putEgg(m,kind,n,"试炼");
     }
-    rows.push([MAPS[id].name+" "+r.lv+" 级",credit>=0?"旧奖抵扣":r.name]);
+    rows.push([MAPS[id].name+" 噩梦第 "+r.step+" 关",credit>=0?"旧奖抵扣":r.step===10?"5000 晶石":r.name]);
   }
   if (mastered(m)) {
     const own=(m.titles??={}).own??={};
     own.nightmare??=Date.now();
     if (mastered(m)===7) own.eternal??=Date.now();
-    if (rows.length && level===19) rows.push(["噩梦主宰",guardPercent(m)+"%"+(mastered(m)>=6?" · 效果已满":"")]);
+    if (rows.length && high===10) rows.push([mastered(m)===7?"永夜行者":"噩梦主宰",mastered(m)===7?"七区噩梦试炼全通关":guardPercent(m)+"%"+(mastered(m)>=6?" · 效果已满":"")]);
   }
   return rows;
 }
+export function completeTrialStage(m,id,step) {
+  if(!trialAvailable(m,id)||!Number.isInteger(step)||step!==trialProgress(m,id)+1||step>10)return [];
+  m.story.trialHigh[id]=step;
+  return grantTrialMilestones(m,id,step);
+}
+// Only legacy checkpoints and pre-story compensation still use a difficulty
+// record. Translate it to the last corresponding milestone; never mint it twice.
+export function trialReward(m,id,level) {
+  if(!MAP_ORDER.includes(id))return [];
+  m.pactBest??={};
+  m.pactBest[id]=Math.max(level,m.pactBest[id]||0);
+  const high=Math.max(trialProgress(m,id),...TRIAL_REWARDS.filter(r=>r.lv<=m.pactBest[id]).map(r=>r.step));
+  (m.story.trialHigh??={})[id]=high;
+  return grantTrialMilestones(m,id,high);
+}
+function migrateTrial(m) {
+  const s=m.story;
+  if(!s.trialHigh) {
+    s.trialHigh={};
+    for(const id of MAP_ORDER) {
+      const old=m.pactBest?.[id]||0, paid=s.paid[id]||[];
+      const high=Math.max(0,...TRIAL_REWARDS.filter(r=>paid.includes(r.lv)||old>=r.lv).map(r=>r.step));
+      if(high)s.trialHigh[id]=high;
+      // A legacy high watermark means these were already granted (or offset).
+      // Preserve it as a claimed milestone, not a second payout.
+      if(high) s.paid[id]=TRIAL_REWARDS.filter(r=>r.step<=high).map(r=>r.lv);
+    }
+    s.trialEnabled=false;
+  }
+  if(s.trialEnabled) m.pact=fullPact();
+  if(s.buildZone==null) {
+    s.buildZone=currentZone(m);
+    if(s.high>0 && s.high<70 && s.high%10===0) s.keep=[],s.pool=[],s.pending=false;
+  }
+}
 export function initializeStory(m, legacy) {
-  if (m.story?.v===1) { syncPets(m); return; }
+  if (m.story?.v===1) { migrateTrial(m); syncPets(m); return; }
   const s=m.story={v:1,legacy,high:0,history:{},keep:[],pool:[],shovels:{},notices:[],tips:{},paid:{},
-    credit:[...new Set(Array.isArray(m.pactClaim)?m.pactClaim:[])], warehouse:legacy, compensation:[]};
+    credit:[...new Set(Array.isArray(m.pactClaim)?m.pactClaim:[])], warehouse:legacy, compensation:[],
+    trialHigh:{},trialEnabled:false,buildZone:0};
   m.pactBest??={};
   syncPets(m);
   for (const id of MAP_ORDER.slice(0,3)) if (m.pactBest[id])
@@ -131,7 +175,7 @@ export function recipe(cards) {
 }
 
 const HOUR=3600000;
-export const CHEST_LIMIT=24*HOUR, ROLL_INTERVAL=4*HOUR;
+export const CHEST_LIMIT=24*HOUR, ROLL_INTERVAL=3*HOUR;
 // One roll, no reweighting. Locked intervals consume their share as a miss.
 // Both the drawer and the explanation use these same percentage intervals.
 const drops=[
@@ -149,14 +193,17 @@ export function chestOdds(m,regions) {
   return {rows,miss};
 }
 const rates=[[1,0,0],[2,12,.5],[5,18,.75],[10,25,1],[20,35,1.25],[30,45,1.5],[50,55,2],[70,61,2.2]];
-export function rate(n) {
+function baseRate(n) {
   if(n<2) return [0,0];
   const i=rates.findIndex(r=>r[0]>=n), a=rates[i-1], b=rates[i];
   return [1,2].map(k=>a[k]+(b[k]-a[k])*(n-a[0])/(b[0]-a[0]));
 }
 // Hundredths per hour, shared with the stage and chest previews.
-const rateUnits=n=>rate(n).map(v=>Math.round(v*100));
+// Scale the previous *rounded* rates exactly (gems ×5, stars ×10), including
+// fractional interpolations; all stage previews and accrual share these units.
+const rateUnits=n=>baseRate(n).map((v,i)=>Math.round(v*100)*(i===0?5:10));
 export const chestRate=n=>rateUnits(n).map(v=>v/100);
+export const rate=chestRate;
 export function tickChest(m,now=Date.now(),regions=[],rand=Math.random) {
   const s=m.story;
   if(s.high<2) return null;
@@ -166,6 +213,9 @@ export function tickChest(m,now=Date.now(),regions=[],rand=Math.random) {
   const [gems,stars]=rateUnits(s.high);
   // Fixed hundredths of a unit per hour, stored as integer hundredth-milliseconds.
   c.stored+=dt; c.rare+=dt;
+  // Existing balances are already earned at their original rates; never
+  // multiply them retroactively. An old 3–4h rare remainder is not clamped:
+  // settle the now-due roll on the first tick, even at a full chest (dt=0).
   c.gems+=dt*gems; c.stars+=dt*stars;
   if(c.rare<ROLL_INTERVAL)return c;
   // The open dialog ticks every second. Read the world save only on a roll.
@@ -214,7 +264,10 @@ export function advance(m,n,cards,mine,regions,now=Date.now()) {
   tickChest(m,now,regions);
   s.high=n;
   tickChest(m,now,regions);
-  remember(m,cards);
+  const newZone=currentZone(m);
+  if(n<70 && n%10===0) {
+    s.keep=[];s.pool=[];s.pending=false;s.buildZone=newZone;
+  } else {s.buildZone=newZone;remember(m,cards);}
   const rows=[];
   if(n===3){
     for(const [k,v] of Object.entries(s.shovels))mine.shovels[k]+=v;

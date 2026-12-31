@@ -3,7 +3,7 @@ import { VIEW_H, VIEW_W, setViewW, CHARS, REWARD, ELEM, RS, setRS, MAPS, MAP_ORD
 import { loadAll, A } from "./assets.js";
 import { loadFx, FxLayer } from "./fx.js";
 import { Renderer } from "./render.js";
-import { advance, stage, current, capacity, used, expanded, trialReward, open, condition } from "./campaign.js";
+import { advance, stage, current, capacity, used, expanded, trialReward, completeTrialStage, trialProgress, trialAvailable, nextTrial, fullPact, open, condition } from "./campaign.js";
 import { settleOnce } from "./save.js";
 import { loadRun, closeRun, cleanReceipt } from "./runsave.js";
 import { eligibleRegions } from "./world.js";
@@ -127,7 +127,13 @@ export const app = {
   startSolo(pm=playMode()) {
     const state=load();
     if(pm.world && !open(state,"world"))return UI.toast(condition("world"));
-    if(pm.trial && (!open(state,"trial") || !MAP_ORDER.includes(pm.map) || (MAP_ORDER.indexOf(pm.map)+1)*10>state.story.high || !pactLevel(pm.pact)))return UI.toast("需通关该场景并选择契约");
+    if(pm.trial) {
+      if(!trialAvailable(state,pm.map))return UI.toast("需先通关该场景主线");
+      const step=pm.trialStep??nextTrial(state,pm.map);
+      if(!Number.isInteger(step)||step<1||step>nextTrial(state,pm.map))return UI.toast("请先通关前一关噩梦试炼");
+      state.story.trialEnabled=true;state.story.trialMap=pm.map;state.pact=fullPact();
+      pm={trial:true,map:pm.map,trialStep:step,trialReplay:step<=trialProgress(state,pm.map),pact:fullPact()};
+    }
     if(pm.stage) {
       if(pm.stage>current(state) || pm.stage<1 || !Number.isInteger(pm.stage))return;
       pm={stage:pm.stage,replay:pm.stage<=state.story.high,map:stage(pm.stage).map,noRift:!open(state,"mine")||pm.stage===3&&state.story.high===2};
@@ -250,12 +256,12 @@ export const app = {
     playMusic(cfg.pvp ? "boss" : "battle");
     renderer.follow(g, this.me, 0, true);
     // equipped SSR talents of every player (host / solo simulates them)
-    if (!cfg.resume && g.stage && !g.opt.replay) {
+    if (!cfg.resume && g.opt.stage && !g.opt.replay) {
       for(const [id,n] of Object.entries(expanded(load().story.keep,this.me.cid)))
         for(let i=0;i<n;i++) applyCard(g,this.me,id);
     }
     if (cfg.mode !== "client" && !cfg.resume) g.applyLoadouts();
-    if(!cfg.resume && g.stage)saveRun(this);
+    if(!cfg.resume && g.opt.stage)saveRun(this);
     if(cfg.resume?.offers) this.onGameUi("cards",this.me.id);
     if(cfg.resume?.victory)g.victory();
     // 每日梦境: the day's 梦境祝福
@@ -388,15 +394,16 @@ export const app = {
     }
     cleanReceipt();
     const retry=loadRun(o.replay);
-    const last=win && !o.replay && [10,70].includes(o.stage);
+    const last=win && (!o.replay && [10,70].includes(o.stage) || o.trial && o.trialStep===10 && !o.trialReplay);
     const again=this.net||last ? null : o.daily ? ()=>this.startDaily() :
-      o.trial ? ()=>this.startSolo(o) : o.stage && (!win||o.replay) ? ()=>this.startSolo({stage:o.stage}) :
+      o.trial ? ()=>this.startSolo({...o,trialStep:win&&!o.trialReplay&&o.trialStep<10?o.trialStep+1:o.trialStep}) : o.stage && (!win||o.replay) ? ()=>this.startSolo({stage:o.stage}) :
       ()=>this.startSolo();
     if(o.stage) {
       result.again=win ? o.replay?"再次回刷":"继续" : "整关重打";
       if(!win && retry?.retry && retry.cfg.seed===g.seed)result.retry=()=>this.resumeRun(retry);
-      if(win&&!o.replay)result.adjust=()=>import("./storyui.js").then(U=>U.showBuild());
+      if(win&&!o.replay && o.stage%10!==0)result.adjust=()=>import("./storyui.js").then(U=>U.showBuild());
     }
+    if(o.trial&&o.trialStep)result.again=win?(o.trialReplay?"再次回刷":"继续试炼"):"重新挑战";
     const resultModal=UI.showResult(result,again,()=>this.toLobby());
     if(result.firstBuild) import("./storyui.js").then(U=>{
       if(resultModal?.isConnected)U.showBuild();
@@ -464,10 +471,11 @@ export const app = {
     const unl = checkUnlocks();
     if (rs.twinBosses) extras.push(["双首领", `${rs.twinBosses} 次 · 首领奖励翻倍`]);
     if(plv) {
-      if(win && o.trial)extras.push(...trialReward(m,o.map,plv));
+      if(win && o.trial)extras.push(...(o.trialStep?completeTrialStage(m,o.map,o.trialStep):trialReward(m,o.map,plv)));
       else if(!o.trial && (endless ? rs.rooms>=10 : win)){
         // Legacy suspended run, only the old global track can pay it.
         const key=endless?"endless":o.map;
+        m.pactBest??={};
         m.pactBest[key]=Math.max(plv,m.pactBest[key]||0);
         if(!endless)extras.push(...trialReward(m,key,plv));
         else for(const r of PACT_MILESTONES)if(r.lv<=plv && !(m.pactClaim||[]).includes(r.lv)){
@@ -478,7 +486,7 @@ export const app = {
           extras.push(["旧版无尽",r.name]);
         }
       }
-      extras.push(["噩梦试炼", "等级 "+plv+" · 晶石 ×"+pmul.toFixed(2)]);
+      extras.push(["噩梦试炼", (o.trialStep?"第 "+o.trialStep+" 关":"等级 "+plv)+" · 晶石 ×"+pmul.toFixed(2)]);
     }
     if (xp.gained) extras.push([xp.after.level > xp.before.level ? "角色升级" : "角色经验", `+${xp.gained} · Lv.${xp.after.level}`]);
     if (first) extras.push([`首通第 ${o.stage} 关`, "+" + REWARD.firstBoss + '<i class="cur gem"></i>']);
@@ -520,7 +528,7 @@ export const app = {
       this.riftLoot = null;
     }
     const title = endless ? `无尽回廊 · 第 ${rs.rooms} 层` : win ? "通关！幻觉已破除" : "倒下了…";
-    const sub=(o.stage ? (o.replay?"回刷":"主线")+"第 "+o.stage+" 关 · " : o.daily?"每日梦境 · ":o.trial?"噩梦试炼 · ":"")+
+    const sub=(o.stage ? (o.replay?"回刷":"主线")+"第 "+o.stage+" 关 · " : o.daily?"每日梦境 · ":o.trial?"噩梦试炼"+(o.trialStep?"第 "+o.trialStep+" 关":"")+" · ":"")+
       (win ? "击败"+(g.stage?.name || ENEMIES[g.room?.boss]?.name || md.name) : "本局收获已保留");
     return {title,sub,rows,extras,tokens,win:win||(endless&&rs.rooms>prevBest),cid:this.me.cid,firstBuild:first&&o.stage===1};
   },

@@ -1,8 +1,8 @@
 import { touchPuddles, puddleEnemyTick } from "./puddles.js";
 import {blade,canDive} from "./qwen.js";
 // The simulation: players, enemies, bullets, zones, pickups, rooms. The host (or solo) runs it; clients mirror it.
-import { T, BAL, AFFIXES, CURSES, CURSE_MAX, CHARS, CHAR_ORDER, ELEM, ELEM_KEYS, REACTIONS, reactionKey, ENEMIES, RUN, ITEMS, ITEM_WEIGHTS, CARDS, fusionCards, EVOLUTIONS, evoReady, RARITY, REWARD, MAPS, endlessRoom, PVP_MODES, PACTS } from "./data.js";
-import { stage } from "./campaign.js";
+import { T, BAL, AFFIXES, CURSES, CURSE_MAX, CHARS, CHAR_ORDER, ELEM, ELEM_KEYS, REACTIONS, reactionKey, ENEMIES, RUN, ITEMS, ITEM_WEIGHTS, CARDS, fusionCards, EVOLUTIONS, evoReady, RARITY, REWARD, MAPS, endlessRoom, PVP_MODES, PACTS, MAP_ORDER } from "./data.js";
+import { stage, fullPact } from "./campaign.js";
 import { applyTitle } from "./titles.js";
 import { makeRoute, nodeRoom, EVENTS, CHALLENGES, NODE, PORTAL_PAL, NPCS, drawSlotOutcome, slotPayout, CHEST_FATES, CHEST_BOONS, MIMIC_DEW } from "./route.js";
 import { clamp, dist, dist2, angTo, R, rng, nid, TAU } from "./util.js";
@@ -17,6 +17,7 @@ import { flyingMount, visualTilesIn } from './petcombat.js';
 import { FOX_RIDE_RANGE, DRAGON_FIREBALL, PETS } from './petdata.js';
 import { worldEnter, worldUpdate, worldAwake, worldKilled, worldRespawn, hazardAt, windAt } from "./world.js";
 import { sandpit } from "./worldbosses.js";
+import { capWorldBakuHit, scaleWorldEnemy, worldEnemyHit } from "./world-balance.js";
 import { skinPalette, petTint } from "./petskins.js";
 
 import { endlessEnemyHP, endlessEnemyHit, cubeDamage, cubeHealth, reactionRoom } from "./endless-balance.js";
@@ -31,11 +32,11 @@ export class Game {
     this.petTrial = !pvp && !!opt.petTrial;
     this.petFields = [];
     // mode options: map (chapter) for PVE, endless corridor, PVP rule set
-    this.opt = { map: MAPS[opt.map] ? opt.map : "grass", endless: !!opt.endless, pvpMode: PVP_MODES[opt.pvpMode] ? opt.pvpMode : "brawl", pact: opt.world || opt.daily || opt.stage ? {} : cleanPact(opt.pact), trial:!!opt.trial, stage:opt.stage, replay:!!opt.replay, changes:opt.changes, noRift:!!opt.noRift, ...(typeof opt.daily === "string" ? { daily: opt.daily } : {}), ...(typeof opt.twinBoss === "boolean" ? { twinBoss: opt.twinBoss } : {}), ...(opt.world && !pvp ? { world: true } : {}) }; // world: 梦境大陆; twinBoss: force 双首领 on/off (tests)
+    this.opt = { map: MAPS[opt.map] ? opt.map : "grass", endless: !!opt.endless, pvpMode: PVP_MODES[opt.pvpMode] ? opt.pvpMode : "brawl", pact: opt.world || opt.daily || opt.stage ? {} : opt.trial && opt.trialStep ? fullPact() : cleanPact(opt.pact), trial:!!opt.trial, trialStep:opt.trialStep, trialReplay:!!opt.trialReplay, stage:opt.stage, replay:!!opt.replay, changes:opt.changes, noRift:!!opt.noRift, ...(typeof opt.daily === "string" ? { daily: opt.daily } : {}), ...(typeof opt.twinBoss === "boolean" ? { twinBoss: opt.twinBoss } : {}), ...(opt.world && !pvp ? { world: true } : {}) }; // world: 梦境大陆; twinBoss: force 双首领 on/off (tests)
     this.endless = !pvp && this.opt.endless;
     this.world = !!this.opt.world; // 梦境大陆: the open world (world.js) instead of a run of rooms
     this.mapDef = MAPS[this.opt.map];
-    this.stage=opt.stage ? stage(opt.stage) : null;
+    this.stage=opt.stage ? stage(opt.stage) : opt.trial && opt.trialStep ? stage(MAP_ORDER.indexOf(this.opt.map)*10 + opt.trialStep) : null;
     this.pvpRule = PVP_MODES[this.opt.pvpMode];
     this.seed = seed;
     this.fx = fx;
@@ -273,24 +274,26 @@ export class Game {
     const ids = ["grass","ice","lava"];
     return MAPS[ids[Math.floor(idx / 10) % ids.length]];
   }
-  loadRoom(idx, def) {
+  loadRoom(idx, def, previewRoom = null) {
     // 诅咒·失血: every new room costs a life point (never the last one)
     if (!this.restoring && this.curses?.includes("bleed") && idx > 0) for (const p of this.players) if (!p.dead && p.hp > 1) (p.hp--), (p.hurtT = 0.3);
     if (this.endless && idx % 10 === 0) this.raresSeen = 0;
     this.room = def;
     const kind = def.kind;
-    this.twinBoss = !this.stage && !this.opt.daily && kind === "boss" && !this.pvp && !this.petTrial && (this.opt.twinBoss ?? rng(this.seed + idx * 577 + 13)() < (this.pact.boss ? 0.3 : TWIN_BOSS_CHANCE));
+    this.twinBoss = (!this.stage || this.opt.trial) && !this.opt.daily && kind === "boss" && !this.pvp && !this.petTrial && (this.opt.twinBoss ?? rng(this.seed + idx * 577 + 13)() < (this.pact.boss ? 0.3 : TWIN_BOSS_CHANCE));
     const md = this.roomMap(idx);
     // every room uses its own map's look and floor hazard (the boss fights on home ground); shops have no hazard patches
     this.hazard = md.id==="isle" ? ["mud","ice","wind","sand","bog","lava","mud"][idx%7] : md.hazard;
-    this.map = generateRoom(this.pvp ? "combat" : kind === "event" ? "shop" : kind, this.seed + idx * 1013, md.theme, { hazard: this.hazard, koth: this.pvp && this.opt.pvpMode === "koth" });
+    // The looping skill card can reuse its prepared meadow (a fresh map copy
+    // and immutable ground image). Gameplay never supplies this argument.
+    this.map = previewRoom?.map ?? generateRoom(this.pvp ? "combat" : kind === "event" ? "shop" : kind, this.seed + idx * 1013, md.theme, { hazard: this.hazard, koth: this.pvp && this.opt.pvpMode === "koth" });
     if (kind === "shop" || kind === "event") this.map.mud.fill(0);
     // a fork after this room: its portals stand in a row through the centre, so keep that strip open
     if (this.routeNext().length > 1 && kind !== "shop") this.clearForkStrip();
     this.roomT = 0;
     this.eventDone = false;
     this.leaving = false; // a portal can't stay half-used across rooms (its reset timer is cleared with the room)
-    this.ground = renderGround(this.map);
+    this.ground = previewRoom?.ground ?? renderGround(this.map);
     this.enemies.length = 0;
     this.quills = [];
     this.bullets.length = 0;
@@ -351,7 +354,7 @@ export class Game {
     if (this.pvp) this.phase = "pvp";
     // an event room: a visitor stands left of the middle, clear of the portal(s) that open there; walk up and press attack to talk
     if (kind === "event") this.npc = { x: this.map.center.x - 5 * T, y: this.map.center.y - 20, id: NPCS[def.event] ? def.event : "altar", talked: false };
-    const floor = this.stage ? `第 ${this.stage.n} 关 · 房间 ${idx+1}/7` : this.endless ? `无尽回廊 · 第 ${idx + 1} 层` : `第 ${idx + 1} 层 · ${md.name}`;
+    const floor = this.stage ? `${this.opt.trial?"噩梦":"主线"}第 ${this.opt.trialStep || this.stage.n} 关 · 房间 ${idx+1}/7` : this.endless ? `无尽回廊 · 第 ${idx + 1} 层` : `第 ${idx + 1} 层 · ${md.name}`;
     this.banner = { text: this.pvp ? `竞技场 · ${this.pvpRule.name}` : kind === "boss" ? (this.endless ? `第 ${idx + 1} 层 · 首领` : `首领 · ${(ENEMIES[def.boss] || ENEMIES.boss_eye).name}`) : kind === "shop" ? "补给站" : floor, sub: this.pvp ? this.pvpRule.goalText : kind === "shop" ? "扭蛋机 / 补给 · 准备好后进入传送门" : kind === "boss" ? "击败它！" : md.hazardText || "清除所有敌人", t: 2.4 };
     // a boss arrives with a name card: its name and title
     if (kind === "boss" && !this.pvp) { const bd = ENEMIES[def.boss] || ENEMIES.boss_eye; this.banner = { text: this.stage?.name || bd.name, sub: this.stage?.hint || (this.endless ? `第 ${idx + 1} 层 · ` : "") + (bd.title || "首领"), t: 3, boss: true }; }
@@ -393,7 +396,7 @@ export class Game {
     }
     const list = [...waves[this.wave]];
     // Trim only a few regular spawns in the two introductory fights.
-    if (this.stage?.n<=2 && this.room.kind==="combat") {
+    if (!this.opt.trial && this.stage?.n<=2 && this.room.kind==="combat") {
       const trim=Math.min(list.length-2,Math.round(list.length*(this.stage.n===1 ? .22 : .12)));
       for(let i=list.length-1,left=trim;i>=0 && left>0;i--) {
         if(!list[i].endsWith("*")) { list.splice(i,1); left--; }
@@ -611,6 +614,10 @@ export class Game {
         this.text(e.x + (Math.random() - 0.5) * 10, e.y - e.r * 2 - 8, Math.round(a), "#8ab4ff", 1, 0.6);
         return a;
       }
+    }
+    if(this.world&&e.worldBoss&&e.type==="boss_baku"){
+      dmg=capWorldBakuHit(e,dmg);
+      if(dmg<=0)return 0;
     }
     e.hp -= dmg;
     e.flash = 0.1;
@@ -875,6 +882,7 @@ export class Game {
       for (const sd of [-1, 1]) {
         const q = this.spawnEnemy(e.type, e.x + sd * 14, e.y + 4, false, 0);
         q.hp = q.maxHp = Math.max(1, e.maxHp * 0.18);
+        if(this.world)q.region=e.region;
         q.sizeK = 0.7;
         q.r *= 0.75;
         q.kbx = sd * 160;
@@ -930,7 +938,10 @@ export class Game {
     if (e.def.puddle) this.addZone({ kind: "poison", x: e.x, y: e.y, r: 22, life: 5, side: "neutral" });
     if (e.def.lavaPuddle) this.addZone({ kind: "poison", fire: true, x: e.x, y: e.y, r: 24, life: 4, side: "neutral" });
     if (e.def.sandPuddle) sandpit(this, e.x, e.y, 30, 4); // 流沙史莱姆
-    if (e.def.split && !e.boss) for (const s of [-1, 1]) this.spawnEnemy(e.def.split, e.x + s * 16, e.y + 4, false, 0.15);
+    if (e.def.split && !e.boss) for (const s of [-1, 1]) {
+      const q=this.spawnEnemy(e.def.split, e.x + s * 16, e.y + 4, false, 0.15);
+      if(this.world)scaleWorldEnemy(q,e.region,"add");
+    }
     if (e.type === "wisp" && e.st !== "boom") this.explodeAt(e.x, e.y, 34, 0, 12, null);
     if (e.boss) this.bossDown(e);
     if(!e.special && !e.worldBoss)this.killedTypes[e.type] = (this.killedTypes[e.type] || 0) + 1;
@@ -1028,9 +1039,10 @@ export class Game {
 
   /** Stage-scaled enemy hits; projectiles retain their shooter reference. */
   scaleHurt(n, src) {
-    if (!this.endless || this.pvp) return n;
+    if (this.pvp || !(this.endless || this.world)) return n;
     const e = src && (src.kind === "enemy" ? src : src.src && src.src.kind === "enemy" ? src.src : null);
     if (!e) return n;
+    if(this.world)return worldEnemyHit(n,e);
     const k = endlessEnemyHit(this.roomIdx+1)*(e.boss?1.35:e.elite?1.15:1);
     const v = n * k, w = Math.floor(v);
     return w + (Math.random() < v - w ? 1 : 0);

@@ -18,7 +18,7 @@ export const TITLE_RARITY = {
 export const TITLE_TABS = [["adv", "冒险"], ["mine", "矿场"], ["pet", "宠物"], ["world", "大陆"], ["shop", "兑换"]];
 
 const st = () => load().stats || {};
-const maxPact = () => Math.max(0, ...Object.values(load().pactBest || {}));
+const hasNightmare = () => mastered(load())>0 || (load().pactBest?.endless||0)>=19;
 // id: { name, r: rarity key, tab, how (unlock text), prog() -> [have, need], fx: effect keys, fxText }
 //   optional col / bg override the rarity's colours, still: true keeps the frame from colour-cycling (流彩 otherwise does)
 // effect keys (PVE only, see applyTitle): coin0 start coins, dmg, boss (vs bosses), react (reaction dmg), dash (dodge
@@ -31,8 +31,8 @@ export const TITLES = {
   reactor: { name: "元素指挥家", r: "e", tab: "adv", how: "累计触发元素反应 2000 次", prog: () => [st().reactions || 0, 2000], fx: { react: 0.15 }, fxText: "元素反应伤害 +15%" },
   phantom: { name: "幻影舞者", r: "l", tab: "adv", how: "累计完美闪避 100 次", prog: () => [st().perfect || 0, 100], fx: { dash: 0.2, pd: 1 }, fxText: "冷却-20%，完美闪避+1秒" },
   walker: { name: "回廊行者", r: "l", tab: "adv", how: "无尽回廊打到第 30 层", prog: () => [st().endlessBest || 0, 30], fx: { shield: 1 }, fxText: "护盾上限 +1" },
-  nightmare: { name: "噩梦主宰", r: "x", col: "#ff4a4a", bg: "#3a0a12", still: true, tab: "adv", how: "以噩梦契约 19 级通关", prog: () => [maxPact(), 19], fx: { guard: 0.15 }, get fxText(){return "受击抵消 "+guardPercent(load())+"%"+(mastered(load())>=6?" · 效果已满":" · 每区 +3%，最高 30%");} },
-  eternal: { name:"永夜行者", r:"x", tab:"adv", how:"七个不同场景全部通关试炼 19 级", prog:()=>[mastered(load()),7], fx:{}, fxText:"强者，无需多言", col:"#ffe8ff", bg:"#25183c" },
+  nightmare: { name: "噩梦主宰", r: "x", col: "#ff4a4a", bg: "#3a0a12", still: true, tab: "adv", how: "任一场景噩梦第 10 关通关", prog: () => [Number(hasNightmare()), 1], fx: { guard: 0.15 }, get fxText(){return "受击抵消 "+guardPercent(load())+"%"+(mastered(load())>=6?" · 效果已满":" · 每区 +3%，最高 30%");} },
+  eternal: { name:"永夜行者", r:"x", tab:"adv", how:"七个场景的噩梦第 10 关全部通关", prog:()=>[mastered(load()),7], fx:{}, fxText:"强者，无需多言", col:"#ffe8ff", bg:"#25183c" },
   digger: { name: "见习矿工", r: "c", tab: "mine", how: "梦境矿场下潜 10 次", prog: () => [mineState().dives || 0, 10], fx: { mag: 0.15 }, fxText: "拾取范围 +15%" },
   prospector: { name: "深渊勘探者", r: "r", tab: "mine", how: "矿场最深到达 30 米", prog: () => [mineState().best || 0, 30], fx: { speed: 0.05 }, fxText: "移速 +5%" },
   contractor: { name: "委托达人", r: "e", tab: "mine", how: "完成每日委托 30 个", prog: () => [mineState().questsDone || 0, 30], fx: { coin: 0.15 }, fxText: "局内金币 +15%" },

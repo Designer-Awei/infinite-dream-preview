@@ -56,7 +56,7 @@ export function load() {
   }
   let retired;
   mem.pets = normalizePets(mem.pets, ids=>{ retired=ids; });
-  const migrated=!mem.story;
+  const migrated=!mem.story, refreshed=!!mem.story && (!mem.story.trialHigh || mem.story.buildZone==null);
   initializeStory(mem,legacy);
   if (retired) {
     // UIDs and credit are one atomic main-key update. Only then remove
@@ -82,7 +82,7 @@ export function load() {
   }
   // the starters are always owned (they have no unlock condition)
   if (Array.isArray(mem.chars) && START_CHARS.some((id) => !mem.chars.includes(id))) mem.chars = [...new Set([...START_CHARS, ...mem.chars])];
-  if(migrated) {
+  if(migrated || refreshed) {
     checkUnlocks();
     save();
   }

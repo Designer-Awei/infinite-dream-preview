@@ -214,10 +214,16 @@ export function showWorldMap(game, me, app) {
       if (lod >= 2) { const p = at(B); if (inView(p)) label(ENEMIES[B.type].name, p[0], p[1] + 18 * sc, 10, down ? "#a89aa8" : "#ffb0bc"); }
     }
     const ev = ws.ev;
-    if (ev && !(ev.kind === "meteor" && ev.open)) mark(ev, (g2) => { // 世界事件: a star (陨星) or a lantern-teal ring (商人)
-      const c = ev.kind === "meteor" ? "#ffd84a" : "#5af0d0";
-      g2.fillStyle = "#0c0814"; g2.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 5 : 12, a = -Math.PI / 2 + (k * Math.PI) / 5; g2.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g2.closePath(); g2.fill();
-      g2.fillStyle = c; g2.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 3 : 9, a = -Math.PI / 2 + (k * Math.PI) / 5; g2.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g2.closePath(); g2.fill();
+    if (ev && !(ev.kind === "meteor" && ev.open)) mark(ev, (g2) => { // timed event marker, not a five-point star
+      ring(0,8,ev.kind==="meteor"?"#ea9440":"#5af0d0")(g2);
+      g2.fillStyle="#fff6d8";
+      if(ev.kind==="meteor"){
+        g2.fillRect(-4,-3,8,6);g2.fillRect(-2,-5,4,10);
+        g2.fillStyle="#b85920";g2.fillRect(1,0,3,3);
+      }else{
+        g2.fillRect(-4,-1,8,5);g2.fillRect(-3,-5,6,3);
+        g2.fillStyle="#327e7b";g2.fillRect(-2,0,4,4);
+      }
     });
     if (ws.flag) mark(ws.flag, (g2) => {
       g2.fillStyle = "#0c0814"; g2.fillRect(-2, -14, 4, 16); g2.fillRect(0, -15, 12, 9);
@@ -230,9 +236,6 @@ export function showWorldMap(game, me, app) {
       g2.fillStyle = "#1a3a5a"; g2.fillRect(-2, 1, 4, 5);
     });
     if (lod >= 2) { const p = at(m.spawn); if (inView(p)) label("营地", p[0], p[1] + 17 * sc, 10, "#9ef0ff"); }
-    for(const r of ws.special||[])if(r.until<=Date.now()){
-      const p=at(r); if(inView(p))label("★",p[0],p[1],12,"#ffe05a");
-    }
     // region names on the whole map, centred on each continent's land (a region you have not set foot in stays 未知区域);
     // drawn over the markers so they stay readable
     if (lod < 2) for (const L of m.labels) {
@@ -660,7 +663,7 @@ export function showWorldHelp(app) {
     ["探索基础", `${HH("大陆")}一片被海峡隔开的大陆群：中南数据草原（出生营地，泥沼减速）、西北显存冰原（冰面打滑）、东北算力熔炉（熔岩灼烧），走跨海长桥过去。西南遗迹沙海走沙海长桥、东边幽影森林坐幽林渡口、北边云巅浮庭从熔炉走云梯长桥过去。东南幻梦群岛在渡口站稳坐船过去，其余小岛要骑冰凰飞过去。区域推荐关数见大地图。
       ${HH("外围三大陆")}${chip("#e8c060", "遗迹沙海", "流沙会减速，站着不动会下陷掉血；每 55 秒刮一阵沙暴（13 秒）：视野变暗、东风把你往西推并减速。")}${chip("#5ab890", "幽影森林", "林间幽暗，只有身边一圈看得清，萤火虫飘飞；瘴沼会减速并让你中毒掉血。")}${chip("#c8d0f0", "云巅浮庭", "地上的气流带沿箭头推着你走；每 16 秒一阵阵风（2.5 秒）把所有人往同一方向吹。")}
       ${HH("怪物")}野怪原地沉睡，靠近或打中才会追来；每只怪有看不见的仇恨范围，离开出生点太远或你跑远约 2 秒后放弃，走回原位回满血。精英怪击败后三选一技能卡（本次游玩的构筑）。
-      ${HH("区域危险")}各区独立难度。推荐关数只供参考，七区都能探索。地图红名代表未首通，白名代表可派遣，今天击败另标。前三个区域每日轮换首领，金星特殊精英每 10–15 分钟换点刷新。
+      ${HH("区域危险")}各区随推荐关数递增生命与攻击强度。推荐关数只供参考，七区都能探索；噩梦契约仅影响关卡试炼，不影响大陆。地图红名代表未首通，白名代表可派遣，今天击败另标。前三个区域每日轮换首领，特殊精英每 10–15 分钟换点刷新，可在探索时发现。
       ${HH("倒下与离开")}全员倒下会回营地醒来并失去三分之一金币。暂停菜单「离开大陆」结算，迷雾、开过的宝箱、材料都会保存；每次进入都从家园出发，用旗帜或传送门回到远处。`],
     ["地图与传送", `${HH("小地图")}左上角小地图显示身边一片，红色定位针是你；点开看大地图（游戏暂停）。
       ${HH("大地图")}双指捏合或滚轮缩放、拖动平移；网格 A–H × 1–8，坐标写作“C6 · 3-5”。全图只显示主要点位（营地、你、旗帜、已发现的首领、已点亮的传送门），放大后陆续显示渡口、工坊、宝箱、采集点和名字；没去过的地方盖着迷雾，只透出海岸线。
@@ -678,7 +681,7 @@ export function showWorldHelp(app) {
       ${HH("派遣")}走到派遣告示板前按攻击键打开：每个区域首领至少击败一次后，永久解锁该区域材料的派遣。把宠物派去采集已解锁的材料，按真实时间产出（离线也算），最多存到储物仓的小时数，回来「全部收获」。产出 = ${DISPATCH_BASE_RATE} 个/小时 × 阶段（幼年 1 / 成长 1.4 / 终极 1.8）× 品质（每档 +15%）× 采集小屋（每级 +30%）。出战中的宠物不能派遣。
       ${HH("家园建造")}走到家园管家前按攻击键打开，用材料和晶石建造、升级：${BUILD_ORDER.map((id) => chip("#9ae08a", BUILD[id].name, `最高 Lv.${BUILD[id].max} · ${BUILD[id].fx(BUILD[id].max)}`)).join("")}温泉建成后走进池子即回满生命护盾；瞭望塔让大地图在迷雾下也标出对应区域未开的宝箱。`],
     ["委托与事件", `${HH("每日委托")}家园旁的委托员每天发三件委托（击败某区怪物、精英、采集、开宝箱、首领、收获派遣、完成世界事件等），完成后回来领晶石和材料，三件都领完再领 UR 宠物蛋（30% 换成流彩晶）。零点刷新。
-      ${HH("流星坠落")}不时有流星落在你附近（横幅提示方向和距离，地图上有星形标记）：三只精英守卫着陨星宝箱，击败守卫后打开，像首领一样喷出晶石、材料，有机会出 UR 蛋或流彩晶。4 分钟后消散。
+      ${HH("流星坠落")}不时有流星落在你附近（横幅提示方向和距离，地图上有橙色陨星标记）：三只精英守卫着陨星宝箱，击败守卫后打开，像首领一样喷出晶石、材料，有机会出 UR 蛋或流彩晶。4 分钟后消散。
       ${HH("迷途商人")}偶尔出现的旅行商人停留 5 分钟，用晶石卖三样随机货物（淬灵露、UR 蛋、星砂、宠物经验池、材料等），每样限购一份。`],
     ["探索与称号", `${HH("探索度")}只按能到达的陆地计算，可以刷到 100%。
       ${HH("里程碑")}${chip("#ffd84a", "10%", "150 晶石")}${chip("#ffd84a", "25%", "UR 宠物蛋")}${chip("#ffd84a", "50%", "流彩晶 + 称号「大陆探险家」")}${chip("#ffd84a", "75%", "HUR 宠物蛋")}${chip("#ffd84a", "100%", "流彩晶 ×3 + 称号「大陆制图师」")}

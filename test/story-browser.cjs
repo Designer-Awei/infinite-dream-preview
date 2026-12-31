@@ -152,10 +152,10 @@ module.exports=async(page,out,mode)=>{
       return CODEX.flatMap(c=>c.list).length;
     }));
     await page.waitForTimeout(700);await shot("eternal");
-    await tap('.pact-chip');await tap('.pact-row:first-child button:last-child');await tap('.pact-x button:first-child');
+    await tap('.pact-chip');await page.locator('.pact-md').waitFor();await page.touchscreen.tap(5,5);
     assert.equal(await page.locator(".trial-card").count(),0);
     await page.evaluate(()=>{m.pact=Object.fromEntries(D.PACTS.map(p=>[p.id,p.max]));});
-    await tap('.pact-chip');await tap('.pact-x button:last-child');
+    await tap('.pact-chip');await tap('.pact-switch');await page.touchscreen.tap(5,5);
     await page.waitForTimeout(350);await shot("full-trial");
     return;
   }
@@ -256,15 +256,15 @@ module.exports=async(page,out,mode)=>{
       await visible('.build-sheet header button,.build-sheet footer button');
       await shot("context-"+width);
       await tap('.build-sheet header button');await tap('.scene-sheet header button');
-      await tap('.pact-chip');await visible('.pact-x button');
-      await shot("contract-"+width);await tap('.pact-x button:first-child');
+      await tap('.pact-chip');await visible('.pact-switch');
+      await shot("contract-"+width);await page.touchscreen.tap(5,5);
     }
     await tap('.dream-chest');
     await page.evaluate(()=>{
       const b=document.querySelector('.chest-sheet footer button');
       window.beforeClaim=document.querySelector('.lb-hero');
       b.click();b.click();
-      ok(m.pets.eggs.base===6&&m.story.chest.rolls===6&&!m.story.chest.stored,'double claim');
+      ok(m.pets.eggs.base===8&&m.story.chest.rolls===8&&!m.story.chest.stored,'double claim');
     });
     await page.waitForTimeout(800);await tap('.chest-sheet footer button');
     await page.waitForSelector('.lb-pet');
@@ -370,12 +370,12 @@ module.exports=async(page,out,mode)=>{
   if(mode==='touch'){
     await page.evaluate(()=>{
       m.story.high=16;m.tutorialSeen=true;
-      C.tickChest(m,Date.now()-13200000);
+      C.tickChest(m,Date.now()-9600000);
       S.save();L.showLobby();
     });
     await page.waitForTimeout(750);
     await shot('ready');await tap('.dream-chest');await shot('chest');await tap('.chest-sheet footer button');await page.waitForTimeout(800);await shot('paid');
-    await page.evaluate(()=>{ok(m.story.chest.rare>=13200000&&m.story.chest.rolls===0,'fraction');});
+    await page.evaluate(()=>{ok(m.story.chest.rare>=9600000&&m.story.chest.rolls===0,'fraction');});
     await tap('.chest-sheet header button');
     const track=await page.locator('.lm-track').boundingBox();
     const client=await page.context().newCDPSession(page);
@@ -452,6 +452,7 @@ module.exports=async(page,out,mode)=>{
       await page.waitForTimeout(ms);await shot(name);
     }
     await page.getByRole('button',{name:'继续主线'}).tap({timeout:9000});
+    await page.locator('.story-cg').waitFor({state:'detached'}); // includes the opaque return transition
     assert(await page.evaluate(()=>!cgCheck.late&&!cgCheck.stretched&&cgCheck.frames.size>=12));
     await page.evaluate(async()=>{
       const {playCinema}=await import("./js/cinema.js"),m=(await import("./js/save.js")).load();
@@ -573,24 +574,26 @@ module.exports=async(page,out,mode)=>{
   }
   if(mode==='trial'){
     await page.evaluate(()=>{
-      m.story.high=16;m.tutorialSeen=true;m.story.keep=["cd_down"];m.story.pool=["cd_down"];
+      m.story.high=16;m.tutorialSeen=true;m.seenUnlock=D.CHAR_ORDER.slice();m.story.keep=["cd_down"];m.story.pool=["cd_down"];
       const g=begin(17);g.advance();window.snap=JSON.stringify(R.loadRun());
       a.toLobby();
     });
     await page.waitForTimeout(500);await shot("mid");
     await tap('.pact-chip');await page.waitForSelector('.pact-md');await shot("pact");
-    await tap('.pact-row:first-child button:last-child');await tap('.pact-x button:last-child');
+    await tap('.pact-switch');await page.touchscreen.tap(5,5);
     await page.waitForTimeout(400);await shot('trial');
     await tap('.play-btn');await page.waitForFunction(()=>a.game?.opt.trial&&!document.querySelector('.doors'));
     console.log(await page.evaluate(async()=>{
-      ok(!a.me.cards.cd_down && D.pactLevel(a.game.pact)===1,'trial');
+      ok(!a.me.cards.cd_down && D.pactLevel(a.game.pact)===19&&a.game.opt.trialStep===1,'trial');
       a.endRun(false);ok(snap===JSON.stringify(R.loadRun()),'fail checkpoint');
       const full=Object.fromEntries(D.PACTS.map(p=>[p.id,p.max]));
       ok(D.pactLevel(full)===19,'max');
       m.story.high=70;
-      for(const n of [41,11,31,21,1,61,51,51]){
-        const g=begin(n,{stage:null,trial:true,pact:full,twinBoss:false});
-        boss(g);beat(g);
+      for(const n of [41,11,31,21,1,61,51]){
+        for(let step=1;step<=10;step++){
+          const g=begin(n,{stage:null,trial:true,trialStep:step,pact:full,twinBoss:false});
+          boss(g);beat(g);
+        }
       }
       ok(m.mine.cards===14 && m.pets.eggs.ur===7 && m.pets.eggs.hur===21,"loot");
       ok(C.guardPercent(m)===30 && m.titles.own.eternal && !m.titles.eq,'title');

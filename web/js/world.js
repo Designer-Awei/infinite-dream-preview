@@ -1,4 +1,5 @@
 import { paintLand, paintDetails } from "./terrain.js";
+import { scaleWorldEnemy } from "./world-balance.js";
 // 梦境大陆 (大地图探索): one fixed 256×256-tile world, the same for every player, built from the seed in ~30 ms.
 // It is an ordinary room map object (t / mud / crates …, plus biome + road layers), so movement, collision, enemy AI,
 // bullets, pets and fx run on it unchanged. What is new lives here: the world generator, 16×16-tile ground tiles drawn
@@ -23,6 +24,8 @@ export const WORLD_W = 256, WORLD_H = 256, CHUNK = 16, WORLD_SEED = 20261122;
 const CPX = CHUNK * T; // 512 px a chunk
 // Physical indices are stable across existing fog, workshop and dispatch saves.
 export const recommended=[10,15,25,65,35,45,55];
+// Legacy generation metadata is kept stable (persistent map fingerprint).
+// Actual combat HP is derived at spawn by scaleWorldEnemy.
 const danger=[
   [.74,.78,.67,.79],[1,1.1,1,.92],[1.25,1.35,1.26,.97],[2.3,2.6,2.34,1.14],
   [1.45,1.57,1.46,1],[1.64,1.82,1.73,1.04],[1.92,2.15,2,1.08]
@@ -884,12 +887,19 @@ export function worldAwake(g, e, dt) {
     let ph = 1e9;
     for (const p of g.players) if (!p.dead && !p.downed) ph = Math.min(ph, Math.hypot(p.x - e.home.x, p.y - e.home.y));
     e.outT = eh > L || ph > L + 120 || d > (e.worldBoss ? 780 : 560) ? (e.outT || 0) + dt : 0;
-    if (e.outT > 2) (e.aggro = 0), (e.outT = 0), (e.returning = true), (e.announced = false);
+    if (e.outT > 2) {
+      e.aggro = 0; e.outT = 0; e.returning = true; e.announced = false;
+      // A departed boss encounter cannot leave endlessly piling-up adds.
+      if(e.worldBoss)for(const q of g.enemies)if(q.bossAdd===e.id || q.bakuId===e.id)q.dead=q.silent=true;
+      if(e.type==="boss_baku"){
+        e.sleepT=e.guardT=e.dazeT=0;e.st="idle";e.phase=undefined;e.cd=1.4;e.lastPick=null;e.nextDream=0;
+      }
+    }
   }
   if(e.aggro && !e.discovered) {
     e.discovered=true;
     if(!load().codex?.[e.type]?.seen)recordCodex({[e.type]:1});
-    if(e.special)teach(g,"elite","特殊精英","可掉本区藏品，10–15 分钟换点刷新 · 地图看金星");
+    if(e.special)teach(g,"elite","特殊精英","可掉本区藏品，10–15 分钟换点刷新");
   }
   if(e.worldBoss && e.aggro && e.phase && e.phase!==e.knownPhase){
     e.knownPhase=e.phase;
@@ -1648,7 +1658,7 @@ function residents(g, ws, m, alive) {
     if(r.until>Date.now() || !alive.some(p=>Math.hypot(p.x-r.x,p.y-r.y)<920) || g.enemies.some(e=>e.special===r.key&&!e.dead))continue;
     const e=g.spawnEnemy(r.type,r.x,r.y,true,0);
     e.special=r.key;e.region=r.region;e.home={x:r.x,y:r.y};e.aggro=0;
-    e.hp=e.maxHp=e.hp*danger[r.region][1];
+    scaleWorldEnemy(e,r.region,"elite");
   }
   // spawn the residents of chunks coming into range; put far-away sleepers back into their chunk
   for (const s of m.spawners) {
@@ -1667,8 +1677,7 @@ function residents(g, ws, m, alive) {
     for (const r of s.list) {
       if (!st.alive[r.k]) continue;
       const e = g.spawnEnemy(r.type, r.x, r.y, r.elite, 0);
-      e.hp = e.maxHp = e.hp * r.mul;
-      if (e.shieldMax) e.shieldHp = e.shieldMax = e.hp * 0.5;
+      scaleWorldEnemy(e,r.region);
       e.region=r.region; e.home = { x: r.x, y: r.y };
       e.chunk = s.key;
       e.slot = r.k;
@@ -1692,11 +1701,11 @@ function residents(g, ws, m, alive) {
     let d = 1e9;
     for (const p of alive) d = Math.min(d, Math.hypot(p.x - B.x, p.y - B.y));
     if (d > 900) continue;
-    const e = g.spawnEnemy(B.type, B.x, B.y, false, 0), mul = danger[B.region][2]; // (about a dungeon boss's life: the world's builds are thinner)
-    e.hp = e.maxHp = e.hp * mul;
+    const e = g.spawnEnemy(B.type, B.x, B.y, false, 0);
+    scaleWorldEnemy(e,B.region,"boss");
     e.home = { x: B.x, y: B.y };
     e.arena = { x: B.x, y: B.y };
-    e.worldBoss = B.id + 1; e.region=B.region; e.pace=danger[B.region][3];
+    e.worldBoss = B.id + 1;
     e.aggro = 0;
   }
   // a chunk whose residents are all gone (despawned or killed) can come back later

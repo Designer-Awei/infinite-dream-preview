@@ -34,19 +34,19 @@ for(const path of ["mine","natural","guarantee"]){
 }
 m=start();win(1);win(2);
 const tick=(hours,r=0,regions=[])=>C.tickChest(m,hours*hour,regions,()=>r);
-let c=tick(11/3);eq(C.takeChest(m).gems,44);eq(c.rolls,0);
-tick(4);eq(c.rolls,1);eq(c.loot,{});eq(C.takeChest(m).stars,1);
-tick(4+55/6);eq(c.rolls,3);eq(c.rare,70*60000);C.takeChest(m);
-tick(44);eq(c.stored,24*hour);eq(c.rolls,9);
-tick(36);tick(80);eq(c.rolls,9);C.takeChest(m);tick(79);eq(c.stored,0);
-win(3,81*hour);tick(82);eq(C.quantity(c.gems),26);eq(C.rate(70),[61,2.2]);
+let c=tick(8/3);eq(C.takeChest(m).gems,160);eq(c.rolls,0);
+tick(3);eq(c.rolls,1);eq(c.loot,{});eq(C.takeChest(m).stars,2);
+tick(9+7/6);eq(c.rolls,3);eq(c.rare,70*60000);C.takeChest(m);
+tick(44);eq(c.stored,24*hour);eq(c.rolls,11);
+tick(36);tick(80);eq(c.rolls,11);C.takeChest(m);tick(79);eq(c.stored,0);
+win(3,81*hour);tick(82);eq(C.quantity(c.gems),130);eq(C.rate(70),[305,22]);
 win(4,82*hour);win(5,82*hour);win(6,82*hour);win(7,82*hour);
 C.takeChest(m);
-for(const [i,r]of [.01,.19,.249,.26,.34,.355,.4,.99].entries())tick(86+i*4,r,[4]);
-eq(c.loot,{base:1,ur:1,hur:1,dew:1,flow:1,stash:1});
-C.takeChest(m);tick(118,.4,[4]);eq(c.loot,{mat4:1});
+for(const [i,r]of [.01,.19,.249,.26,.34,.355,.4,.99].entries())tick(85+i*3,r,[4]);
+eq(c.loot,{base:1,ur:1,hur:1,dew:1,flow:1,stash:1,mat4:1});
+C.takeChest(m);tick(109,.4,[4]);eq(c.loot,{mat4:1});
 save();m=reload();C.takeChest(m);C.takeChest(m);save();m=reload();
-eq(m.story.materials,{4:1});eq(m.stash,1);eq(m.pets.items,{ur:1,hur:1});
+eq(m.story.materials,{4:2});eq(m.stash,1);eq(m.pets.items,{ur:1,hur:1});
 const old={tokens:200,stash:24,chars:["deepseek","qwen","glm"],stats:{runs:88,bossKills:17},maps:{grass:70},pactBest:{grass:19,ice:12,endless:19},pactClaim:[4,8,12,16,19],titles:{own:{nightmare:99},eq:"nightmare"},mine:{stars:589},characterXP:{gpt:1500},codex:{boss_eye:{seen:1,kills:2}},curios:{lava_gem:1}};
 m=start(old);
 for(let i=0;i<3;i++){
@@ -97,7 +97,7 @@ console.log('PASS no unrequested evolution insertion, prior selection retained')
 // Isolate the chest's 24 h contribution. No rare drop, fights, dispatch or daily income.
 // Spend only the stated number of pulls and include duplicate refunds.
 const {GACHA}=await import("../web/js/data.js"),{pull}=await import("../web/js/save.js");
-for(const [high,bank,n,gems,stars] of [[2,0,1,288,12],[20,300,10,840,30],[70,100000,10,1464,52]]){
+for(const [high,bank,n,gems,stars] of [[2,0,1,1440,120],[20,300,10,4200,300],[70,100000,10,7320,528]]){
   const p=start();
   p.story.high=high;p.tokens=bank;
   if(high===70)for(const t of GACHA.pool)p.talents[t.id]=t.max;
@@ -105,7 +105,7 @@ for(const [high,bank,n,gems,stars] of [[2,0,1,288,12],[20,300,10,840,30],[70,100
   C.tickChest(p,0);C.tickChest(p,25*hour,[],()=>.99);
   const paid=C.takeChest(p);
   eq([paid.gems,paid.stars,p.mine.stars-st],[gems,stars,stars]);
-  eq(p.story.chest.rolls,6);eq(p.tokens-bank,gems);
+  eq(p.story.chest.rolls,8);eq(p.tokens-bank,gems);
   const price=n===10?GACHA.cost10:GACHA.cost1;
   assert(p.tokens>=price);
   p.tokens-=price;
@@ -134,7 +134,7 @@ for(const [high,legacy,regions,miss] of [
     p.story.chest=null;
     C.tickChest(p,0);
     const random=[(i+.5)/100,.999];
-    const chest=C.tickChest(p,4*hour,regions,()=>random.shift());
+    const chest=C.tickChest(p,3*hour,regions,()=>random.shift());
     const item=Object.keys(chest.loot)[0];
     const expected=i<25?(legacy||high>=3?i<18?'base':i<24?'ur':'hur':undefined):
       i<35?(legacy||high>=7?i<33?'dew':'flow':undefined):i<36?'stash':i<56&&regions.length?'mat'+regions.at(-1):undefined;
@@ -146,7 +146,12 @@ for(const [high,legacy,regions,miss] of [
   eq(empty,miss);
   for(const row of preview.rows)eq(observed[row.id]||0,row.available?row.chance:0);
 }
+// Expected baseline rates frozen from 1.3.306: verify exact multipliers
+// even between the original anchors, whose displayed values were cent-rounded.
+const baselineRates=[[1,0,0],[2,12,.5],[5,18,.75],[10,25,1],[20,35,1.25],[30,45,1.5],[50,55,2],[70,61,2.2]];
 for(let n=2;n<=70;n++){
+  const i=baselineRates.findIndex(r=>r[0]>=n),a=baselineRates[i-1],b=baselineRates[i];
+  eq(C.chestRate(n),[1,2].map(k=>Math.round((a[k]+(b[k]-a[k])*(n-a[0])/(b[0]-a[0]))*100)*(k===1?5:10)/100));
   const p={story:{high:n}};
   C.tickChest(p,0);
   const c=C.tickChest(p,hour);
@@ -154,15 +159,15 @@ for(let n=2;n<=70;n++){
 }
 {
   const p=start();p.story.high=20;C.tickChest(p,0);
-  C.tickChest(p,11/3*hour);C.takeChest(p);
-  C.tickChest(p,4*hour,[3],()=>.4);save();
+  C.tickChest(p,8/3*hour);C.takeChest(p);
+  C.tickChest(p,3*hour,[3],()=>.4);save();
   const q=importSave(exportSave());
   eq(q.story.chest.loot,{mat3:1});
   C.tickChest(q,60*hour,[3],()=>.2);
-  eq(q.story.chest.stored,24*hour);eq(q.story.chest.rare,11/3*hour);
-  eq(q.story.chest.loot,{mat3:1,ur:5});
+  eq(q.story.chest.stored,24*hour);eq(q.story.chest.rare,8/3*hour);
+  eq(q.story.chest.loot,{mat3:1,ur:7});
   C.takeChest(q);C.takeChest(q);save();
-  eq(reload().story.materials,{3:1});eq(load().pets.eggs.ur,5);
+  eq(reload().story.materials,{3:1});eq(load().pets.eggs.ur,7);
   C.tickChest(load(),60*hour+20*60000,[3],()=>.35);
   eq(load().story.chest.loot,{stash:1});
 }
@@ -172,17 +177,39 @@ console.log("PASS chest rates 2-70, 700 gated roll buckets, rare rollover, full 
   let reads=0;
   const regions=()=>{reads++;return [3];};
   C.tickChest(p,0,regions);
-  eq(C.nextChestUpdate(p,0),5*60000);
-  C.tickChest(p,5*60000,regions);
-  eq(C.nextChestUpdate(p,5*60000),115*60000);
+  eq(C.nextChestUpdate(p,0),60000);
+  C.tickChest(p,60000,regions);
+  eq(C.nextChestUpdate(p,60000),11*60000);
   C.tickChest(p,2*hour,regions);
-  eq(C.nextChestUpdate(p,2*hour),2*hour);eq(reads,0);
-  C.tickChest(p,4*hour,regions,()=>.4);
+  eq(C.nextChestUpdate(p,2*hour),hour);eq(reads,0);
+  C.tickChest(p,3*hour,regions,()=>.4);
   eq(reads,1);eq(p.story.chest.loot,{mat3:1});
   C.tickChest(p,24*hour,regions,()=>.99);
   eq(C.nextChestUpdate(p,24*hour),0);
   C.takeChest(p);
-  eq(C.nextChestUpdate(p,24*hour),5*60000);
-  eq(C.nextChestUpdate(p,23*hour),hour+5*60000);
+  eq(C.nextChestUpdate(p,24*hour),60000);
+  eq(C.nextChestUpdate(p,23*hour),hour+60000);
 }
 console.log('PASS chest scheduled wakeups, lazy region reads, cap, receipt and rollback');
+
+{
+  const p=start();p.story.high=20;C.tickChest(p,0);
+  const c=p.story.chest;
+  Object.assign(c,{at:600*hour,stored:24*hour,rare:7/2*hour,gems:31*100*hour+50*hour,stars:3*100*hour+25*hour,rolls:7,loot:{base:2,mat3:1}});
+  save();
+  const q=importSave(exportSave());const before=q.tokens,oldGems=q.story.chest.gems,oldStars=q.story.chest.stars;
+  let draws=0;const random=()=>{draws++;return .19;};
+  // No time elapses when a previously full old chest upgrades.
+  C.tickChest(q,600*hour,[3],random);eq([q.story.chest.gems,q.story.chest.stars],[oldGems,oldStars]);
+  eq(q.story.chest.rare,hour/2);eq(q.story.chest.rolls,8);eq(draws,1);
+  eq(q.story.chest.loot,{base:2,mat3:1,ur:1});
+  save();const upgraded=importSave(exportSave());
+  C.tickChest(upgraded,640*hour,[3],random);eq(draws,1);
+  C.takeChest(upgraded);eq(upgraded.tokens-before,31);eq(upgraded.story.chest.gems,50*hour);
+  C.takeChest(upgraded);eq(upgraded.tokens-before,31);
+  eq(upgraded.story.chest.rare,hour/2);
+  // New income accrues at the new rate, without multiplying old fractions.
+  C.tickChest(upgraded,641*hour,[3],random);
+  eq(upgraded.story.chest.gems,17550*hour);eq(upgraded.story.chest.stars,1275*hour);
+}
+console.log("PASS old 3.5-hour rare remainder, full 24h preserved balances, import/reload, no duplicate roll");

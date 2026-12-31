@@ -98,19 +98,23 @@ export class Renderer {
     this.cam.y += (ty - this.cam.y) * k;
   }
 
-  draw(game, me, dt) {
+  // A small preview can use its own world rectangle and backing-store scale.
+  // The normal gameplay path keeps the global camera/view and scale unchanged.
+  draw(game, me, dt, viewport = null) {
+    const viewW = viewport?.w ?? VIEW_W, viewH = viewport?.h ?? VIEW_H;
+    const scaleX = viewport?.scaleX ?? RS, scaleY = viewport?.scaleY ?? RS;
     const g = this.g;
     g.imageSmoothingEnabled = false;
     this.t += dt;
     this.gameTime = game.time;
-    if (this.vig && this.vig.width !== VIEW_W) this.vig = null;
-    g.setTransform(RS, 0, 0, RS, 0, 0);
+    if (this.vig && (this.vig.width !== viewW || this.vig.height !== viewH)) this.vig = null;
+    g.setTransform(scaleX, 0, 0, scaleY, 0, 0);
     g.fillStyle = "#1c2a1a";
-    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    g.fillRect(0, 0, viewW, viewH);
     if (!game.map) return;
     const sh = game.shake, sx = sh ? (Math.random() - 0.5) * sh : 0, sy = sh ? (Math.random() - 0.5) * sh : 0;
     const cx = Math.round(this.cam.x + sx), cy = Math.round(this.cam.y + sy);
-    game.view = { x0: cx - 220, y0: cy - 200, x1: cx + VIEW_W + 220, y1: cy + VIEW_H + 320 }; // (what is on screen, with room for tall art whose feet are below the edge)
+    game.view = { x0: cx - 220, y0: cy - 200, x1: cx + viewW + 220, y1: cy + viewH + 320 }; // (what is on screen, with room for tall art whose feet are below the edge)
     const m = game.map;
     // Bounded to the current view. Rebuild exposed edges after local or network burns.
     this.grassTick++;
@@ -129,11 +133,11 @@ export class Renderer {
     else {
       if(m.groundDirty){game.ground=renderGround(m);m.groundDirty=false;}
       const gx0 = Math.max(0, cx), gy0 = Math.max(0, cy);
-      g.drawImage(game.ground, gx0, gy0, Math.min(VIEW_W, m.pxW - gx0), Math.min(VIEW_H, m.pxH - gy0), gx0 - cx, gy0 - cy, Math.min(VIEW_W, m.pxW - gx0), Math.min(VIEW_H, m.pxH - gy0));
+      g.drawImage(game.ground, gx0, gy0, Math.min(viewW, m.pxW - gx0), Math.min(viewH, m.pxH - gy0), gx0 - cx, gy0 - cy, Math.min(viewW, m.pxW - gx0), Math.min(viewH, m.pxH - gy0));
     }
     g.translate(-cx, -cy);
-    const tx0 = Math.max(0, Math.floor(cx / T) - 1), tx1 = Math.min(m.W - 1, Math.floor((cx + VIEW_W) / T) + 1);
-    const ty0 = Math.max(0, Math.floor(cy / T) - 1), ty1 = Math.min(m.H - 1, Math.floor((cy + VIEW_H + LIFT) / T) + 1);
+    const tx0 = Math.max(0, Math.floor(cx / T) - 1), tx1 = Math.min(m.W - 1, Math.floor((cx + viewW) / T) + 1);
+    const ty0 = Math.max(0, Math.floor(cy / T) - 1), ty1 = Math.min(m.H - 1, Math.floor((cy + viewH + LIFT) / T) + 1);
     const th = THEMES[m.theme];
     // Sparse, phase-shifted ripples and bubbles leave large stretches of quiet water.
     g.save();
@@ -231,7 +235,7 @@ export class Renderer {
     // spikes
     for (const s of m.spikes) if (s.x >= tx0 && s.x <= tx1 && s.y >= ty0 && s.y <= ty1) drawSpikes(g, s.x * T, s.y * T, game.spikeUp || 0);
     // zones on the floor (before the back fx layer)
-    drawPuddles(g,game.zones,this.t,{x:cx,y:cy,w:VIEW_W,h:VIEW_H});
+    drawPuddles(g,game.zones,this.t,{x:cx,y:cy,w:viewW,h:viewH});
     for (const z of game.zones) if(z.kind!=="poison")this.drawZone(g, z, game);
     // ground marks: own ring, lock-on reticle, telegraphs
     for (const p of game.players) if (!p.dead) {
@@ -241,20 +245,22 @@ export class Renderer {
     if (me && me.target && !me.target.dead && !me.target.downed) this.drawReticle(g, me.target);
     for (const e of game.enemies) {
       // A leap may land on screen even when the attacker is off screen.
-      if (e.st==="aim" && e.lx>cx-27 && e.lx<cx+VIEW_W+27 && e.ly>cy-12 && e.ly<cy+VIEW_H+12 ||
-          e.st==="charge" && e.x>cx-82 && e.x<cx+VIEW_W+82 && e.y>cy-42 && e.y<cy+VIEW_H+42)
+      if (e.st==="aim" && e.lx>cx-27 && e.lx<cx+viewW+27 && e.ly>cy-12 && e.ly<cy+viewH+12 ||
+          e.st==="charge" && e.x>cx-82 && e.x<cx+viewW+82 && e.y>cy-42 && e.y<cy+viewH+42)
         this.drawTelegraph(g,e);
     }
     for(const p of game.players)if(!p.dead && p.title==="eternal")halo(g,p.x,p.y,this.t);
     if (m.world) drawWorldFloor(g, game, me, this.t); // (梦境大陆: boats at the piers, the boarding ring)
 
-    // Warm per-rider recolours before mounting.
-    for (const p of game.players) if (p.pet && p.pet.stage === 3) warmMount(p);
+    // Gameplay warms a whole rider atlas in advance. A short preview uses
+    // only its currently displayed clips; recolour those lazily so a cold
+    // preview never competes with idle jobs for the rest of the atlas.
+    if (!viewport) for (const p of game.players) if (p.pet && p.pet.stage === 3) warmMount(p);
     // pixelfx: back layer
-    g.setTransform(RS, 0, 0, RS, 0, 0);
+    g.setTransform(scaleX, 0, 0, scaleY, 0, 0);
     this.fx.syncPetFields(game);
     this.fx.begin(cx, cy);
-    this.drawBullets(game, cx, cy);
+    this.drawBullets(game, cx, cy, viewW, viewH);
     if(game.quills?.length)paintQuills(this.fx.painter("front"),game);
     this.fx.drawBack(g);
     g.translate(-cx, -cy);
@@ -290,7 +296,7 @@ export class Renderer {
       if(row.frame!==this.grassTick) this.grassRows.delete(key);
     for (const p of game.players) if (!p.dead&&(!flyingMount(p)||p.downed)) list.push({ y: p.y, k: 3, o: p });
     for (const p of game.players) if (p.pet && !p.mounted && !p.dead && !p.downed) list.push({ y: p.pet.y, k: 10, o: p });
-    const vx0 = cx - 96, vx1 = cx + VIEW_W + 96, vy0 = cy - 48, vy1 = cy + VIEW_H + 160; // (off-screen enemies are not drawn: the open world keeps dozens around)
+    const vx0 = cx - 96, vx1 = cx + viewW + 96, vy0 = cy - 48, vy1 = cy + viewH + 160; // (off-screen enemies are not drawn: the open world keeps dozens around)
     for (const e of game.enemies) if (e.spawnT <= 0.25 && e.x > vx0 && e.x < vx1 && e.y > vy0 && e.y < vy1) list.push({ y: e.y + (e.boss ? 20 : 0), k: 4, o: e });
     for (const q of game.pickups) list.push({ y: q.y, k: 5, o: q });
     for (const z of game.zones) if (z.kind === "station") list.push({ y: z.y, k: 6, o: z });
@@ -341,7 +347,7 @@ export class Renderer {
     this.grassMotion.rustle(g,m.t[foot]===BUSH ? THEMES[tileTheme(m,foot)].grass : null);
     drawPetFields(g,game,this.t,'front');
     // lobbed bullets get a shadow on the ground (drawn already) - lines
-    g.setTransform(RS, 0, 0, RS, 0, 0);
+    g.setTransform(scaleX, 0, 0, scaleY, 0, 0);
     this.fx.drawFront(g);
     if (this.shotCount) {
       // Keep enemy fire legible over friendly particles, below beams and riders.
@@ -357,20 +363,20 @@ export class Renderer {
     this.drawLines(g, game);
     // Flying riders are the last world sprites, above walls, units and combat FX.
     for(const p of game.players)if(flyingMount(p)&&!p.dead&&!p.downed)this.drawHero(g,p,me,game,dt);
-    g.setTransform(RS,0,0,RS,0,0);
+    g.setTransform(scaleX,0,0,scaleY,0,0);
     this.fx.drawAirShields(g);
     g.translate(-cx,-cy);
     if(!m.world && me && (game.hazard==="bog" || game.hazard==="sand")){
       const sand=game.hazard==="sand",r=sand?240:174;
       const shade=g.createRadialGradient(me.x,me.y,r*.65,me.x,me.y,r*1.6);
       shade.addColorStop(0,"transparent");shade.addColorStop(1,sand?"#d3904199":"#0d0b26dc");
-      g.fillStyle=shade;g.fillRect(cx,cy,VIEW_W,VIEW_H);
+      g.fillStyle=shade;g.fillRect(cx,cy,viewW,viewH);
       if(sand && game.time%14>10){
         g.fillStyle="#ffe3a599";
-        for(let i=0;i<80;i++)g.fillRect(cx+(i*197+game.time*280)%VIEW_W,cy+(i*89)%VIEW_H,12,1);
+        for(let i=0;i<80;i++)g.fillRect(cx+(i*197+game.time*280)%viewW,cy+(i*89)%viewH,12,1);
       }
     }
-    if (m.world && me) g.setTransform(RS, 0, 0, RS, 0, 0), drawRegionFx(g, game, me, cx, cy, this.t), g.translate(-cx, -cy); // (沙暴 / 幽暗 / 阵风)
+    if (m.world && me) g.setTransform(scaleX, 0, 0, scaleY, 0, 0), drawRegionFx(g, game, me, cx, cy, this.t), g.translate(-cx, -cy); // (沙暴 / 幽暗 / 阵风)
     // overlays
     for (const e of game.enemies) if (e.x > vx0 && e.x < vx1 && e.y > vy0 && e.y < vy1) this.drawEmbers(g, e), this.drawEnemyBar(g, e);
     this.drawAim(g, me);
@@ -391,24 +397,24 @@ export class Renderer {
       const pop = 1 + Math.max(0, (f.life / f.max - 0.8) * 2.5);
       this.text(g, f.s, f.x, f.y, f.color, Math.round(12 * f.size * pop), a);
     }
-    g.setTransform(RS, 0, 0, RS, 0, 0);
-    this.drawEdgeArrows(g, game, me, cx, cy);
+    g.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+    if (!viewport) this.drawEdgeArrows(g, game, me, cx, cy);
     if (m.world) drawMiniHud(game, me, performance.now());
     // 挑战 · 限时清场: the countdown under the top bar
     if (game.room && game.room.timeLimit && game.phase === "fight" && !game.room.failed) {
       const left = Math.max(0, Math.ceil(game.room.timeLimit - (game.roomT || 0)));
-      this.text(g, `剩余 ${left} 秒`, VIEW_W / 2, 58, left <= 10 ? "#ff5a6a" : "#ffe14a", 14);
+      this.text(g, `剩余 ${left} 秒`, viewW / 2, 58, left <= 10 ? "#ff5a6a" : "#ffe14a", 14);
     }
     // vignette
-    if (!this.vig) {
+    if (!viewport && !this.vig) {
       const v = document.createElement("canvas");
-      v.width = VIEW_W;
-      v.height = VIEW_H;
-      const vg = v.getContext("2d"), gr = vg.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.45, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.62);
+      v.width = viewW;
+      v.height = viewH;
+      const vg = v.getContext("2d"), gr = vg.createRadialGradient(viewW / 2, viewH / 2, viewH * 0.45, viewW / 2, viewH / 2, viewW * 0.62);
       gr.addColorStop(0, "rgba(0,0,0,0)");
       gr.addColorStop(1, "rgba(10,20,30,0.42)");
       vg.fillStyle = gr;
-      vg.fillRect(0, 0, VIEW_W, VIEW_H);
+      vg.fillRect(0, 0, viewW, viewH);
       this.vig = v;
     }
     // (vignette is a CSS overlay: cheaper than a full-screen blend every frame)
@@ -416,26 +422,26 @@ export class Renderer {
       // 子弹时间 (完美闪避): the world goes violet and slow, a pulsing frame and a ripple from the start
       const k = Math.min(1, game.witchT * 3, (1.6 - game.witchT) * 8);
       g.fillStyle = `rgba(70,30,140,${0.22 * k})`;
-      g.fillRect(0, 0, VIEW_W, VIEW_H);
+      g.fillRect(0, 0, viewW, viewH);
       g.strokeStyle = `rgba(200,170,255,${(0.35 + 0.15 * Math.sin(this.t * 10)) * k})`;
       g.lineWidth = 6;
-      g.strokeRect(3, 3, VIEW_W - 6, VIEW_H - 6);
+      g.strokeRect(3, 3, viewW - 6, viewH - 6);
       if (game.witchT > 1.2 && me) {
         const u = (1.6 - game.witchT) / 0.4, sx = me.x - cx, sy = me.y - 20 - cy;
         g.strokeStyle = `rgba(230,210,255,${1 - u})`;
         g.lineWidth = 3;
         g.beginPath(); g.arc(sx, sy, 20 + u * 260, 0, TAU); g.stroke();
       }
-      this.text(g, "子弹时间", VIEW_W / 2, 80, "#d8c8ff", 13);
+      this.text(g, "子弹时间", viewW / 2, 80, "#d8c8ff", 13);
     }
     if (me && me.hurtT > 0) {
       g.fillStyle = `rgba(255,40,60,${me.hurtT * 0.6})`;
-      g.fillRect(0, 0, VIEW_W, VIEW_H);
+      g.fillRect(0, 0, viewW, viewH);
     }
     if (me && me.hp <= 1 && !me.downed && me.maxHp > 1) {
       g.strokeStyle = `rgba(255,30,50,${0.25 + 0.15 * Math.sin(this.t * 6)})`;
       g.lineWidth = 10;
-      g.strokeRect(0, 0, VIEW_W, VIEW_H);
+      g.strokeRect(0, 0, viewW, viewH);
     }
   }
 
@@ -560,7 +566,9 @@ export class Renderer {
     const runF = clip ? clip[Math.floor(p.animT * fps) % clip.length] : null;
     const img = runF || set.views[v];
     const wht = (c) => c.__w || (c.__w = silhouette(c, "#ffffff")), tnt = (c) => c.__t || (c.__t = silhouette(c, ELEM[CHARS[p.cid].elem].glow));
-    const silW = runF ? wht(runF) : set.white[v], silT = runF ? tnt(runF) : set.tint[v];
+    // The preview's idle hero never flashes or dashes; don't allocate two
+    // full 192px silhouette buffers for each pose until a real effect uses it.
+    const silW = () => runF ? wht(runF) : set.white[v], silT = () => runF ? tnt(runF) : set.tint[v];
     const half = (q) => Math.round(q * k) / k;
     const x0 = half(p.x - W / 2), y0 = half(p.y - H + 1);
     // shadow
@@ -571,7 +579,7 @@ export class Renderer {
     // dash afterimages
     if (p.trail) for (const q of p.trail) if (q.t > 0) {
       g.globalAlpha = q.t * 2;
-      g.drawImage(silT, half(q.x - W / 2), half(q.y - H + 1), W, SH);
+      g.drawImage(silT(), half(q.x - W / 2), half(q.y - H + 1), W, SH);
     }
     g.globalAlpha = 1;
     if (p.downed) {
@@ -629,12 +637,12 @@ export class Renderer {
     const flashA = p.hurtT > 0 ? p.hurtT * 2.5 : p.buff && p.buff.star > 0 ? 0.25 + 0.2 * Math.sin(this.t * 20) : 0;
     if (flashA > 0) {
       g.globalAlpha = Math.min(1, flashA);
-      g.drawImage(p.buff.star > 0 ? silT : silW, x0, y0 + (runF ? 0 : bob), W, SH);
+      g.drawImage(p.buff.star > 0 ? silT() : silW(), x0, y0 + (runF ? 0 : bob), W, SH);
     }
     if (p.buff && p.buff.ultOn > 0) {
       g.globalAlpha = 0.18 + 0.12 * Math.sin(this.t * 10);
       g.globalCompositeOperation = "lighter";
-      g.drawImage(silT, x0, y0 + (runF ? 0 : bob), W, SH);
+      g.drawImage(silT(), x0, y0 + (runF ? 0 : bob), W, SH);
       g.globalCompositeOperation = "source-over";
     }
     g.globalAlpha = 1;
@@ -1495,14 +1503,14 @@ export class Renderer {
   }
 
   // ---------------------------------------------------------- bullets & lines
-  drawBullets(game, cx, cy) {
+  drawBullets(game, cx, cy, viewW = VIEW_W, viewH = VIEW_H) {
     this.shotCount = 0;
     let P;
     for (const b of game.bullets) {
       const x = b.x - 0, y = b.y - (b.z || 0);
       if (b.side === "e") {
         const r = b.r + (b.big ? 1 : 0);
-        if(x+r+5<cx || x-r-5>cx+VIEW_W || y+r+5<cy || y-r-5>cy+VIEW_H) continue;
+        if(x+r+5<cx || x-r-5>cx+viewW || y+r+5<cy || y-r-5>cy+viewH) continue;
         const hex = b.kind === "fire" ? "#ff8a2a" : b.kind === "ghost" ? "#9ab8ff" : b.kind === "volt" ? "#78d0ff" : b.kind === "dream" ? "#c890ff" : "#ff3a6a";
         const sprite = shotSprite(r, H(hex));
         this.shots[this.shotCount++] = sprite;

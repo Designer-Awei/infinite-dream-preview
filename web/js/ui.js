@@ -160,7 +160,7 @@ export function showHelp() {
       ${H("每日梦境")}通关第 6 关开放。每日固定角色、地图、路线和祝福，附带一至两项轻度变化。正常胜负结算均打卡，七日循环，首次通关另得 300 晶石。退出不打卡。
       ${H("梦境大陆")}第 10 关通关后可自由探索七区，点小地图寻路。区域首领未首通红名，已首通白名，当日击败另标。首次击败才可派遣收集该区材料。倒下回营地，损失三分之一金币。
       ${H("称号")}主页标题旁的称号牌打开称号面板。达成冒险、矿场、宠物里的目标自动获得，佩戴后在局内头顶显示（联机队友也能看到），并在闯关中获得它的效果：${TITLE_ORDER.map((id) => `<div class="hp-cur"><span class="chip w4" style="background:${TITLES[id].col || TITLE_RARITY[TITLES[id].r].col};color:#1a1020">${TITLES[id].name}</span><span>${TITLES[id].how} · ${TITLES[id].fxText}</span></div>`).join("")}
-      ${H("噩梦试炼")}每通关十关开放对应试炼。冒险按钮左侧选择契约，七房独立开局，每级战斗晶石 +8%。每区 4、8、12、16、19 级各领奖一次。首次 19 级获噩梦主宰，抵消 15%，每新增一区 +3%，30% 封顶。七区全满获永夜行者。${PACTS.map((q) => `<div class="hp-cur"><span class="chip w4" style="background:#ff6a9a;color:#1a1020">${q.name}</span><span>${q.desc}${q.max > 1 ? `（每级，最多 ${q.max} 级）` : ""}，每级 +${q.pts} 噩梦</span></div>`).join("")}
+      ${H("噩梦试炼")}每通关一个主线场景开放对应试炼。冒险按钮左侧开启噩梦，全部契约满额生效，战斗晶石 ×2.52。每区十关、每关七房独立开局，首通 1、3、5、7、10 关各领奖一次。首区噩梦全通关获噩梦主宰，抵消 15%，每新增一区 +3%，30% 封顶。七区全通关获永夜行者。${PACTS.map((q) => `<div class="hp-cur"><span class="chip w4" style="background:#ff6a9a;color:#1a1020">${q.name}</span><span>${q.id==="hp"?"敌人生命 +75%":q.id==="bullet"?"敌方子弹速度 +40%":q.desc}</span></div>`).join("")}
       ${H("挑战规则")}${Object.values(CHALLENGES).map((c) => `<div class="hp-cur"><span class="chip w4" style="background:${NODE.challenge.col};color:#1a1020">${c.name}</span><span>${c.desc}。</span></div>`).join("")}
       ${H("事件访客")}${[
         ["altar", "献上 1 点生命上限，换一次 SR / SSR 三选一；也可以直接离开。"],
@@ -178,10 +178,10 @@ export function showHelp() {
     ["地图道具", `走过去自动拾取：${Object.values(ITEMS).map((i) => `<div class="hp-cur"><span class="chip" style="background:${i.color};color:#1a1020">${i.name}</span><span>${i.desc}</span></div>`).join("")}
       ${H("算力方块")}局内每个增加 6% 伤害，每 5 个生命上限 +1。
       ${H("地块")}草丛可以隐身；毒雾、泥沼、尖刺、炸药桶会伤人（也会伤敌）。`],
-    ["模式与地图", `${H("七区主线")}左右滑动地图，点居中卡查看关卡、首领和收益。每关七房，首胜可保留构筑。保存退出从房间入口继续，首领再战不重复发奖，回刷不影响主线。
-      ${H("跨关构筑")}普通卡每级 1 点，觉醒整组保留，含全部前置。初始容量 3，通关 3、10、20、30、40、50、60 关逐步扩至 10。已选构筑自动延续，点选自动保存；结算或地图详情可随时调整。换人后可免费替换冲突卡。
+    ["模式与地图", `${H("七区主线")}左右滑动地图，点居中卡查看关卡、首领和收益。每关七房，场景内部首胜可保留构筑，进入新场景重置。保存退出从房间入口继续，首领再战不重复发奖，回刷不影响主线。
+      ${H("跨关构筑")}普通卡每级 1 点，觉醒整组保留，含全部前置。初始容量 3，通关 3、10、20、30、40、50、60 关逐步扩至 10。已选构筑仅在同一大场景自动延续，跨场景重置，点选自动保存；结算或地图详情可随时调整。换人后可免费替换冲突卡。
       ${H("天赋")}通关第 1 关后开放扭蛋。通用天赋自动生效，点选槽位后可装备两张 SSR。
-      ${H("梦境宝箱")}第 2 关起在线离线积累，最多存 24 小时。每满 4 小时独立判定稀有奖励，提前领取保留余量。
+      ${H("梦境宝箱")}第 2 关起在线离线积累，最多存 24 小时。每满 3 小时独立判定稀有奖励，提前领取保留余量。
       ${MAP_ORDER.map((k,i)=>H(MAPS[k].name+" · 第 "+(i*10+1)+"–"+(i*10+10)+" 关")+MAPS[k].desc).join("")}
       ${H("稀有怪物与梦境藏品")}藏品首次获得后提供永久 PVE 加成，同一件重复获得不叠加；前三个区域的首领有 35% 概率掉落本图藏品。前三张地图各有一只稀有怪物（带金色光圈），偶尔混在战斗房间里出现：草原的黄金缓存史莱姆、冰原的极光水母、熔炉的黑曜骷髅。打倒它必掉一件该地图的梦境藏品（已集齐则换成 40 晶石）。宝藏房三种稀有怪物轮换，前三个区域仍掉本区域藏品，其他区域掉该怪物原属区域的藏品。
       ${H("怪物图鉴")}大厅右上角 👾：遇到过的怪物会显示出来并记录击败数，没遇到的只显示剪影；梦境藏品也在这里查看。
@@ -618,8 +618,8 @@ export function showPause(game, opts) {
     pauseBuild($(".build", md), me);
     if(game?.stage){
       const gap=recipe(me.cards);
-      md.querySelector("h2").textContent="第 "+game.stage.n+" 关 · 第 "+(game.roomIdx+1)+" 房";
-      md.querySelector(".pause-p").append(el("div","pause-context","保留容量 "+used(m.story.keep)+"/"+capacity(m)+(gap?"　"+gap.name+" · "+(gap.gap?"还缺 "+gap.text:"已就绪"):"")));
+      md.querySelector("h2").textContent=(game.opt.trial?"噩梦第 ":"第 ")+(game.opt.trialStep||game.stage.n)+" 关 · 第 "+(game.roomIdx+1)+" 房";
+      md.querySelector(".pause-p").append(el("div","pause-context",(game.opt.trial?"噩梦独立构筑":"保留容量 "+used(m.story.keep)+"/"+capacity(m))+(gap?"　"+gap.name+" · "+(gap.gap?"还缺 "+gap.text:"已就绪"):"")));
     }
   }
   root.appendChild(md);

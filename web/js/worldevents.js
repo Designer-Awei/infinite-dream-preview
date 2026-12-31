@@ -3,6 +3,7 @@
 // 迷途商人 sets up shop for a while). world.js hands in its helpers (grant / erupt / …) so this file imports nothing
 // of it and the two do not import each other.
 import { T } from "./data.js";
+import { scaleWorldEnemy } from "./world-balance.js";
 
 // ---------------------------------------------------------------- 每日委托
 const KINDS = {
@@ -93,8 +94,7 @@ export function eventsUpdate(g, ws, m, me, dt, H) {
       ev.guards = [0, 1, 2].map((k) => {
         const a = (k / 3) * Math.PI * 2 + 0.5, x = ev.x + Math.cos(a) * 70, y = ev.y + Math.sin(a) * 50;
         const e = g.spawnEnemy(pool[k % pool.length], x, y, true, 0);
-        e.hp = e.maxHp = e.hp * (1 + dd / 100) * B.hp * 1.3;
-        if (e.shieldMax) e.shieldHp = e.shieldMax = e.hp * 0.5;
+        scaleWorldEnemy(e,ev.b,"event",(1+dd/100)*B.hp*1.3);
         Object.assign(e, { home: { x, y }, chunk: "event", aggro: 0 });
         return e;
       });
