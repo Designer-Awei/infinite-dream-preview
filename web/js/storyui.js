@@ -2,7 +2,7 @@ import { mapPreview } from "./lobby.js";
 import { MAPS, MAP_ORDER, PACT_MAX } from "./data.js";
 import { load, save, settleOnce, profileCurrent } from "./save.js";
 import { loadRun, offerResume } from "./runsave.js";
-import { stage, stages, current, capacity, cardInfo, recipe, expanded, cost, used, milestones, trialProgress, trialAvailable, nextTrial, TRIAL_REWARDS, currentZone, regionOrder, thresholds, CHEST_LIMIT, ROLL_INTERVAL, chestOdds, chestRate, nextChestUpdate, tickChest, quantity, takeChest } from "./campaign.js";
+import { open as featureOpen, stage, stages, current, capacity, cardInfo, recipe, expanded, cost, used, milestones, trialProgress, trialAvailable, nextTrial, TRIAL_REWARDS, currentZone, regionOrder, thresholds, CHEST_LIMIT, ROLL_INTERVAL, chestOdds, chestRate, nextChestUpdate, tickChest, quantity, takeChest } from "./campaign.js";
 import { eligibleRegions, MATS, matSrc, BIOMES } from "./world.js";
 import { btn, toast, uiRoot, cardIcon, showMsg } from "./ui.js";
 import { EGGS } from "./petdata.js";
@@ -315,15 +315,14 @@ function rewardList(loot,c) {
       <small>${chestName(k)}</small></div>`).join("");
 }
 export function mountChest(island,onClaim) {
-  const locked=load().story.high<2;
-  const button=el(locked?"span":"button","dream-chest",chestArt());
   const center=island.parentNode;
   center.querySelector(".chest-hit")?.remove();
+  // The chest, including coins and invisible hit area, does not exist until
+  // stage 2 is cleared. Legacy accounts use the same unlock threshold.
+  if(!featureOpen(load(),"chest"))return;
+  const button=el("button","dream-chest",chestArt());
   const hit=el("div","chest-hit");
   hit.append(button);center.append(hit);
-  if(locked){
-    button.classList.add("decor");button.setAttribute("aria-hidden","true");return;
-  }
   button.title="梦境宝箱";button.setAttribute("aria-label",button.title);
   watchChest(button,()=>{
     const c=accrue();

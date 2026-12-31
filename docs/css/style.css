@@ -3443,7 +3443,6 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
   71%{opacity:.9;transform:translate(calc(var(--dx)*.5),-64%) scale(.8)}
 }
 .chest-paused .chest-sprite,.chest-paused .chest-sprite>*{animation-play-state:paused!important}
-.lb .dream-chest.decor{pointer-events:none;cursor:default}
 .story-md .chest-sheet{width:min(92vw,clamp(482px,139vh,590px));gap:5px;padding:clamp(9px,2.6vh,16px) clamp(14px,4vh,22px)}
 .chest-sheet header h2{order:-2}
 .chest-sheet header .mh-help{order:-1;margin:0 auto 0 0;width:29px;height:29px;font-size:17px!important}
