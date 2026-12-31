@@ -113,7 +113,7 @@ export function showLobby() {
   s.map=playMode().map;
   s.tab="adv";
   s.trial=false;
-  const pulls = Math.floor(m.tokens / GACHA.cost1);
+  const pullBadge = () => gachaDone() ? 0 : Math.min(99,Math.floor(m.tokens/GACHA.cost1));
   s.innerHTML = `<div class="sparkles"></div><div class="lb-glow"></div>
   <div class="topbar">
     <div class="lb-brand"><div class="logo outline">无限梦境<span>INFINITE DREAM</span></div><button class="ttl-entry" title="称号"></button></div>
@@ -150,15 +150,21 @@ export function showLobby() {
   q(".name-pill", s).onclick = () => (sfx("click"), showRename(s));
   q(".set-btn", s).onclick = () => (sfx("click"), showSettings());
   // the partner entry (宠物仓库): the carried pet (with its 异色), else the most grown one; an egg when there are only eggs
-  const pets=petState(),pet=pets.list.find((p)=>p.uid===pets.equipped)||pets.list[0];
-  const eggs=eggCount(pets)+pets.slots.filter(Boolean).length,eggKind=['hur','ur','base'].find((k)=>pets.eggs[k]>0)||'base';
-  if(available(m,"pets")){
-    const entry=el('button','lb-pet pet-entry','<span class="lb-pet-preview"></span>');
-    entry.title='宠物仓库';entry.setAttribute('aria-label','宠物仓库');q('.lb-right',s).appendChild(entry);
-    if(pet)setPetPreview(petPreview(entry.querySelector('span'),pet.id,pet.stage,'lobby',true,false,true),{skin:pet.skin});
-    else{const c=document.createElement('canvas');c.className='lb-pet-egg';drawEgg(c,0,eggKind);entry.querySelector('span').appendChild(c);}
-    entry.onclick=()=>{sfx('click');showPets(()=>showLobby());};
-  }
+  const refreshPartner=()=>{
+    const current=q('.lb-pet',s);
+    if(current&&!current.querySelector('.lb-pet-egg'))return;
+    current?.remove();
+    const pets=petState(),pet=pets.list.find((p)=>p.uid===pets.equipped)||pets.list[0];
+    const eggKind=['hur','ur','base'].find((k)=>pets.eggs[k]>0)||'base';
+    if(available(m,"pets")){
+      const entry=el('button','lb-pet pet-entry','<span class="lb-pet-preview"></span>');
+      entry.title='宠物仓库';entry.setAttribute('aria-label','宠物仓库');q('.lb-right',s).appendChild(entry);
+      if(pet)setPetPreview(petPreview(entry.querySelector('span'),pet.id,pet.stage,'lobby',true,false,true),{skin:pet.skin});
+      else{const c=document.createElement('canvas');c.className='lb-pet-egg';drawEgg(c,0,eggKind);entry.querySelector('span').appendChild(c);}
+      entry.onclick=()=>{sfx('click');showPets(()=>showLobby());};
+    }
+  };
+  refreshPartner();
   wireCurrency(s);
   const fs = q(".fs-btn", s);
   if (window.Capacitor || !document.documentElement.requestFullscreen) fs.remove();
@@ -188,7 +194,7 @@ export function showLobby() {
     }
     tiles.appendChild(t);
   };
-  tile("🎰", "扭蛋机", "t-gacha", () => showGacha(), pulls > 0 && !gachaDone() ? Math.min(99, pulls) : "", "抽天赋卡");
+  tile("🎰", "扭蛋机", "t-gacha", () => showGacha(), pullBadge(), "抽天赋卡");
   const msh = mineState(), shovels = msh.shovels.cu + msh.shovels.ag + msh.shovels.au + (msh.freePend || 0);
   tile('<img src="assets/ui/mine-pick.png" alt="">', "梦境矿场", "t-mine", () => import("./mineui.js").then((M) => M.showMineHub()), shovels || "", "搜 · 打 · 撤");
   if (available(m,"mine") && claimable()) q(".t-mine", s).insertAdjacentHTML("beforeend", `<i class="rdot" title="有可领取的每日委托"></i>`);
@@ -230,23 +236,29 @@ export function showLobby() {
   // Otherwise rotate the existing daily, egg and gameplay tips.
   const goal = q(".lb-goal", s);
   {
-    const ps = petState(), space = warehouseSpace(ps), ready = Math.min(space.free,readySlots(ps)), stock = eggCount(ps), free = ps.slots.some((x) => !x);
-    const msg = ready ? `${ready} 颗蛋可以开蛋了` : stock && free ? `${stock} 颗宠物蛋待孵化` : "";
-    const slides = [];
-    if (available(m,"daily") && !checkedToday()) {
-      const dd = dailyOf(), sk = streakNow();
-      slides.push({ daily: true, dur: 12000, cls: "daily-note", title: "每日梦境",
-        html: `<img class="g-cal" src="assets/ui/daily.png" alt=""><div class="g-tx"><b>每日梦境未打卡</b><span class="g-sub">${CHARS[dd.cid].short} · ${MAPS[dd.map].name}${sk ? ` · 已连续 ${sk} 天` : ""}</span></div><small class="g-go"><span class="g-gl">去挑战 </span>▶</small>`,
-        click: () => (sfx("click"), s._modeGo && s._modeGo("daily")) });
-    }
-    if (msg && available(m,"pets")) {
-      const readyKind = ps.slots.find((x) => x && x.t0 + x.dur <= Date.now())?.kind;
-      slides.push({ egg: [ready ? 1 : 0, readyKind || ["hur", "ur", "base"].find((k) => ps.eggs[k] > 0) || "base"], cls: "egg-note", title: "宠物仓库",
-        html: `<div class="g-tx"><b>${msg}</b></div><small class="g-go">去仓库 ▶</small>`, click: () => (sfx("click"), showPets(() => showLobby())) });
-    } else {
-      for (const t of TIPS.slice().sort(() => Math.random() - 0.5))
-        slides.push({ cls: "tip-note", title: t[1], html: `<i class="g-tag o1">小知识</i><div class="g-tx"><b>${t[0]}</b></div><small class="g-go"><span class="g-gl">${t[1]} </span>▶</small>`, click: () => (sfx("click"), t[2]()) });
-    }
+    const sequence=()=>{
+      const ps = petState(), space = warehouseSpace(ps), ready = Math.min(space.free,readySlots(ps)), stock = eggCount(ps), free = ps.slots.some((x) => !x);
+      const msg = ready ? `${ready} 颗蛋可以开蛋了` : stock && free ? `${stock} 颗宠物蛋待孵化` : "";
+      const slides = [];
+      if (available(m,"daily") && !checkedToday()) {
+        const dd = dailyOf(), sk = streakNow();
+        slides.push({ daily: true, dur: 12000, cls: "daily-note", title: "每日梦境",
+          html: `<img class="g-cal" src="assets/ui/daily.png" alt=""><div class="g-tx"><b>每日梦境未打卡</b><span class="g-sub">${CHARS[dd.cid].short} · ${MAPS[dd.map].name}${sk ? ` · 已连续 ${sk} 天` : ""}</span></div><small class="g-go"><span class="g-gl">去挑战 </span>▶</small>`,
+          click: () => (sfx("click"), s._modeGo && s._modeGo("daily")) });
+      }
+      if (msg && available(m,"pets")) {
+        const readyKind = ps.slots.find((x) => x && x.t0 + x.dur <= Date.now())?.kind;
+        slides.push({ egg: [ready ? 1 : 0, readyKind || ["hur", "ur", "base"].find((k) => ps.eggs[k] > 0) || "base"], cls: "egg-note", title: "宠物仓库",
+          html: `<div class="g-tx"><b>${msg}</b></div><small class="g-go">去仓库 ▶</small>`, click: () => (sfx("click"), showPets(() => showLobby())) });
+      } else {
+        for (const t of TIPS.slice().sort(() => Math.random() - 0.5))
+          slides.push({ cls: "tip-note", title: t[1], html: `<i class="g-tag o1">小知识</i><div class="g-tx"><b>${t[0]}</b></div><small class="g-go"><span class="g-gl">${t[1]} </span>▶</small>`, click: () => (sfx("click"), t[2]()) });
+      }
+      // order: [daily] first, then the rest in turn with the daily notice slipped back in between each
+      const rest = slides.filter((x) => !x.daily), daily = slides.find((x) => x.daily);
+      return daily ? rest.flatMap((x) => [daily, x]) : rest;
+    };
+    let seq=sequence();
     const show = (sl) => {
       goal.classList.remove("unlock-note", "tip-note", "egg-note", "daily-note");
       if (sl.cls) goal.classList.add(sl.cls);
@@ -262,9 +274,6 @@ export function showLobby() {
       void goal.offsetWidth;
       goal.classList.add("g-in");
     };
-    // order: [daily] first, then the rest in turn with the daily notice slipped back in between each
-    const rest = slides.filter((x) => !x.daily), daily = slides.find((x) => x.daily);
-    const seq = daily ? rest.flatMap((x) => [daily, x]) : rest;
     // One-time unlock messages must not replace the daily/egg rotation.
     if(m.story.notices.length) setTimeout(()=>{
       if(!s.isConnected || pinned || document.querySelector(".modal") || !m.story.notices.length)return;
@@ -294,6 +303,21 @@ export function showLobby() {
           s._selectCard(CHAR_ORDER.indexOf(m.sel));
         }
       });
+    };
+    // Keep the hero, carousel and active notice timer in place during the lid close.
+    s._chestClaimed = ({loot}) => {
+      if (!s.isConnected) return;
+      const gacha=q(".t-gacha",s), count=pullBadge();
+      gacha.querySelector(".badge")?.remove();
+      if(count&&!gacha.classList.contains("gated"))gacha.append(el("i","badge o1",String(count)));
+      if(loot.base||loot.ur||loot.hur){
+        refreshPartner();
+        const daily=seq[k].daily;
+        seq=sequence();
+        k=daily||!seq[0].daily?0:1;
+        if(!pinned&&!daily)show(seq[k]);
+      }
+      if(pinned&&loot.stash)s._showUnlockGoal(s.dataset.cid);
     };
     const step = () => {
       if (!goal.isConnected) return;
@@ -492,7 +516,7 @@ function renderHero(s, id, swap) {
     const isl = q(".lb-island", s);
     isl.innerHTML = "";
     isl.appendChild(islandCanvas(e.color));
-    mountChest(isl);
+    mountChest(isl,s._chestClaimed);
     isl.classList.toggle("eternal",titleState().eq==="eternal");
     q(".lb-name", s).innerHTML = `<span class="${(load().cores || {})[id] ? "core-name" : ""}">${c.short}</span><small>${c.title}</small>`;
   };

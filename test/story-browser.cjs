@@ -182,6 +182,14 @@ module.exports=async(page,out,mode)=>{
       await visible('.dream-chest,.pact-chip,.play-btn');
       await tap('.dream-chest');await visible('.story-sheet button');
       await shot("full-"+width);
+      assert.equal(await page.locator('.chest-caption').innerText(),'宝箱已满');
+      await tap('.chest-sheet .mh-help');
+      await visible('.chest-rules header button');
+      assert.equal(await page.locator('.chest-chances>div').count(),6);
+      assert.equal(await page.locator('.chest-materials>div').count(),7);
+      assert(await page.locator('.chest-rules main').evaluate(el=>el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight));
+      await shot('chest-rules-'+width);
+      await tap('.chest-rules header button');
       await tap('.chest-sheet header button');
       await tap('.mcard.on');await visible('.story-sheet button');
       assert(await page.locator('.scene-map>span').evaluate(e=>{
@@ -199,23 +207,25 @@ module.exports=async(page,out,mode)=>{
     await tap('.dream-chest');
     await page.evaluate(()=>{
       const b=document.querySelector('.chest-sheet footer button');
+      window.beforeClaim=document.querySelector('.lb-hero');
       b.click();b.click();
       ok(m.pets.eggs.base===6&&m.story.chest.rolls===6&&!m.story.chest.stored,'double claim');
     });
     await page.waitForTimeout(800);await tap('.chest-sheet footer button');
     await page.waitForSelector('.lb-pet');
     await page.waitForTimeout(650);
+    assert(await page.evaluate(()=>beforeClaim===document.querySelector('.lb-hero')));
     assert(await page.locator('.dream-chest .chest-sprite').evaluate(e=>{
       const idle=e.getAnimations().find(a=>a.animationName==='chest-idle');
       if(!idle||idle.effect.getTiming().iterations!==Infinity)return false;
       idle.pause();
       const samples=new Set();
-      for(let i=0;i<26;i++){
-        idle.currentTime=i*100;
-        samples.add(getComputedStyle(e).backgroundPosition);
+      for(let i=0;i<40;i++){
+        idle.currentTime=i*idle.effect.getTiming().duration/40;
+        samples.add(parseFloat(getComputedStyle(e).backgroundPositionX));
       }
       idle.play();
-      return samples.size===11;
+      return samples.size===4 && [0,6.25,12.5,18.75].every(x=>samples.has(x));
     }));
     await tap('.dream-chest');
     assert(await page.locator('.chest-sheet footer button').isDisabled());

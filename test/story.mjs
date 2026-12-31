@@ -113,3 +113,50 @@ save();assert(profileCurrent());
 records.set(key,JSON.stringify({name:"替换存档",tokens:500}));
 assert(!profileCurrent());eq(reload().tokens,500);assert(profileCurrent());
 console.log("PASS stale chest writer guard");
+
+// Every percent bucket keeps its old meaning, including misses behind a gate.
+for(const [high,legacy,regions,miss] of [
+  [2,false,[],99],[3,false,[],74],[6,false,[],74],[7,false,[],64],
+  [10,false,[4,3],44],[2,true,[],64],[70,false,[3],44]
+]){
+  const p=start();Object.assign(p.story,{high,legacy});
+  const preview=C.chestOdds(p,regions);
+  eq(preview.miss,miss);
+  const observed={};let empty=0;
+  for(let i=0;i<100;i++){
+    p.story.chest=null;
+    C.tickChest(p,0);
+    const random=[(i+.5)/100,.999];
+    const chest=C.tickChest(p,4*hour,regions,()=>random.shift());
+    const item=Object.keys(chest.loot)[0];
+    const expected=i<25?(legacy||high>=3?i<18?'base':i<24?'ur':'hur':undefined):
+      i<35?(legacy||high>=7?i<33?'dew':'flow':undefined):i<36?'stash':i<56&&regions.length?'mat'+regions.at(-1):undefined;
+    eq(item,expected);eq(random.length,item?.startsWith('mat')?0:1);
+    if(!item){empty++;continue;}
+    const name=item.startsWith('mat')?'materials':item;
+    observed[name]=(observed[name]||0)+1;
+  }
+  eq(empty,miss);
+  for(const row of preview.rows)eq(observed[row.id]||0,row.available?row.chance:0);
+}
+for(let n=2;n<=70;n++){
+  const p={story:{high:n}};
+  C.tickChest(p,0);
+  const c=C.tickChest(p,hour);
+  eq(C.chestRate(n),[c.gems,c.stars].map(v=>v/(100*hour)));
+}
+{
+  const p=start();p.story.high=20;C.tickChest(p,0);
+  C.tickChest(p,11/3*hour);C.takeChest(p);
+  C.tickChest(p,4*hour,[3],()=>.4);save();
+  const q=importSave(exportSave());
+  eq(q.story.chest.loot,{mat3:1});
+  C.tickChest(q,60*hour,[3],()=>.2);
+  eq(q.story.chest.stored,24*hour);eq(q.story.chest.rare,11/3*hour);
+  eq(q.story.chest.loot,{mat3:1,ur:5});
+  C.takeChest(q);C.takeChest(q);save();
+  eq(reload().story.materials,{3:1});eq(load().pets.eggs.ur,5);
+  C.tickChest(load(),60*hour+20*60000,[3],()=>.35);
+  eq(load().story.chest.loot,{stash:1});
+}
+console.log("PASS chest rates 2-70, 700 gated roll buckets, rare rollover, full chest import and claim");

@@ -1,13 +1,13 @@
 {
   "provider": "PixelLab",
   "file": "web/assets/ui/dream-chest.webp",
-  "sha256": "16c679f20c42fb176cc6fa218503d2c6c71f13a2381240fb7be38473e1bf96e0",
+  "sha256": "5b49e8afa90cebc113f5f1ee9a9c0f3985023306b499b0d19c84b43437c1c1bb",
   "format": "lossless WebP",
   "cell": [
     144,
     144
   ],
-  "columns": 11,
+  "columns": 17,
   "firstFrame": {
     "job": "generate-image-v2",
     "choice": 0,
@@ -28,64 +28,28 @@
   "animation": "animate-with-text-v3",
   "rows": [
     {
-      "state": "ready",
+      "state": "hinge",
       "first": "padded closed",
-      "last": "padded closed",
+      "last": "openReference frame 10",
       "request": {
-        "action": "Subtle looping pixel art animation. A magical turquoise clasp radiates a golden reflection along the curved gold bands of this completely still closed chest. Two small, beautiful gold four-point stars one after another sparkle just above the lid, brighten then fade away. Tiny gold motes drift upwards. The lid remains closed. No camera motion, no scaling, no change to the structure.",
-        "frame_count": 10,
-        "seed": 2612312,
-        "no_background": true,
-        "enhance_prompt": false
-      }
-    },
-    {
-      "state": "full",
-      "first": "padded closed",
-      "last": "padded closed",
-      "request": {
-        "action": "A closed overfilled magic treasure chest wiggles with excitement. The lid bounces a few pixels twice as a bright golden glow leaks through the horizontal seam of its lid. Two little gold sparkles float up and vanish. Remains closed, returns to rest. Base anchored to ground. Locked camera, no zoom.",
-        "frame_count": 8,
-        "seed": 2612309,
-        "no_background": true,
-        "enhance_prompt": false
-      }
-    },
-    {
-      "state": "open",
-      "first": "padded closed",
-      "last": "generated",
-      "request": {
-        "action": "A beautiful game loot chest opens ONCE. The solid base, feet, clasp and lower boards are anchored completely stationary to the ground. The curved wooden lid flips up and back on its rear hinge, revealing the luminous golden interior filled with gold coins and a few glistening turquoise gems. A brief burst of pixel sparkles. Final pose is OPEN with lid raised and gold visible, holds still. Locked camera. Same wooden chest, same angle, no zoom.",
-        "frame_count": 10,
-        "seed": 2612309,
-        "no_background": true,
-        "enhance_prompt": false
-      }
-    },
-    {
-      "state": "idle",
-      "first": "padded closed",
-      "last": "padded closed",
-      "request": {
-        "action": "Seamless soft idle loop. The closed magical treasure chest is perfectly still. The turquoise diamond clasp gently illuminates, grows a bright cyan core, and dims. Three tiny cyan four-pointed stardust sparks drift up from the gem at different times, twinkle and fade away like fireflies. Soft cyan reflected highlights on nearby gold. Subtle living magic. The lid remains tightly closed. Feet, wood and gold bands completely motionless. No extra objects, no camera movement.",
-        "frame_count": 10,
-        "seed": 2612310,
-        "no_background": true,
-        "enhance_prompt": false
-      }
-    },
-    {
-      "state": "close",
-      "first": "open frame 10",
-      "last": "padded closed",
-      "request": {
-        "action": "A single smooth closing motion of this open wooden treasure chest. The domed lid swings down on its back hinge, covering all gold coins. It settles shut with a tiny soft rebound. A little cyan magic glint twinkles once on the turquoise diamond clasp as the lock engages. The base and feet stay perfectly still, locked camera, same size and perspective.",
-        "frame_count": 10,
-        "seed": 2612311,
+        "action": "Only the curved lid of this pixel-art treasure chest hinges up from closed to fully open. A single continuous slow, even hinge turn around the fixed back edge. Show many intermediate angles including quarter-open and halfway. The heavy base, feet, wooden planks, gold bands and camera are perfectly still. Inside is an inviting warm gold light shining on gold coins. The turquoise clasp moves with the lid. No particles, no text, no moving objects, no bouncing, no squash or zoom. Keep the same crisp pixel art.",
+        "frame_count": 16,
+        "seed": 2612331,
         "no_background": true,
         "enhance_prompt": false
       }
     }
-  ]
+  ],
+  "openReference": {
+    "state": "open",
+    "first": "padded closed",
+    "last": "generated",
+    "request": {
+      "action": "A beautiful game loot chest opens ONCE. The solid base, feet, clasp and lower boards are anchored completely stationary to the ground. The curved wooden lid flips up and back on its rear hinge, revealing the luminous golden interior filled with gold coins and a few glistening turquoise gems. A brief burst of pixel sparkles. Final pose is OPEN with lid raised and gold visible, holds still. Locked camera. Same wooden chest, same angle, no zoom.",
+      "frame_count": 10,
+      "seed": 2612309,
+      "no_background": true,
+      "enhance_prompt": false
+    }
+  }
 }

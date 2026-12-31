@@ -2,11 +2,12 @@ import { mapPreview } from "./lobby.js";
 import { MAPS, MAP_ORDER, pactLevel } from "./data.js";
 import { load, save, settleOnce, profileCurrent } from "./save.js";
 import { loadRun, offerResume } from "./runsave.js";
-import { stage, stages, current, capacity, cardInfo, recipe, expanded, cost, used, milestones, rate, tickChest, quantity, takeChest } from "./campaign.js";
-import { eligibleRegions, MATS } from "./world.js";
+import { stage, stages, current, capacity, cardInfo, recipe, expanded, cost, used, milestones, regionOrder, thresholds, CHEST_LIMIT, ROLL_INTERVAL, chestOdds, chestRate, tickChest, quantity, takeChest } from "./campaign.js";
+import { eligibleRegions, MATS, matSrc, BIOMES } from "./world.js";
 import { btn, toast, uiRoot, cardIcon } from "./ui.js";
 import { el } from "./util.js";
 import { iconURL } from "./icons.js";
+import { drawEgg } from "./petwh.js";
 import { CUR } from "./mineui.js";
 import { sfx } from "./audio.js";
 import { drawThumb } from "./codex.js";
@@ -23,10 +24,6 @@ function sheet(name,cls,onClose) {
   md.onclick=e=>{if(e.target===md)close();};
   uiRoot().append(md);
   return {md,close,body:md.querySelector("main"),foot:md.querySelector("footer")};
-}
-function price(n) {
-  const [g,s]=rate(n).map(x=>+x.toFixed(2));
-  return CUR.gem()+g+" 晶石　"+CUR.star()+s+" 星砂 / 时";
 }
 export function showBuild(done) {
   const m=load(), s=m.story, cap=capacity(m), {body,foot,close}=sheet("跨关构筑","build-sheet");
@@ -116,7 +113,7 @@ export function showScene(app,id,n,trial=false) {
       title.append(boss,el("div","",known?.kills?"已击败":known?.seen?"已遭遇":"未遭遇"));
       info.append(portrait,title);
       const row=(title,n)=>{
-        const [g,st]=rate(n).map(x=>+x.toFixed(2));
+        const [g,st]=chestRate(n);
         return "<span>"+title+"</span><span>"+CUR.gem()+" "+g+"</span><span>"+CUR.star()+" "+st+"</span>";
       };
       right.append(info,el("div","stage-hint",d.hint),
@@ -148,104 +145,201 @@ function confirmRestart(app,d,n){
     if(app.ended)app.startSolo({stage:n});
   }));
 }
-const H=3600000;
-const time=ms=>Math.floor(ms/H)+" 小时 "+Math.floor(ms%H/60000)+" 分";
-const label={base:"普通蛋",ur:"稀有蛋",hur:"史诗蛋",dew:"淬灵露",flow:"流彩晶",stash:"积攒点"};
-const lootText=c=>Object.entries(c.loot).map(([k,n])=>(label[k]||MATS[+k.slice(3)].name)+" ×"+n).join("　");
+const chestNames={gems:"晶石",stars:"星砂",base:"普通蛋",ur:"稀有蛋",hur:"史诗蛋",dew:"淬灵露",flow:"流彩晶",stash:"积攒点",materials:"区域材料"};
+const clock=(ms,round=Math.floor)=>{
+  const s=round(ms/1000);
+  return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,"0")).join(":");
+};
+const chestName=k=>chestNames[k]||MATS[Number(k.slice(3))]?.name||"材料";
+const eggImages={};
+function chestIcon(k) {
+  if(k==="gems")return CUR.gem();
+  if(k==="stars")return CUR.star();
+  if(k==="stash")return '<img src="'+iconURL("cardgold",2)+'" alt="">';
+  if(k==="dew"||k==="flow")return '<i class="st-ico '+(k==="dew"?"ur":"hur")+'"></i>';
+  if(/^mat[0-6]$/.test(k))return '<img src="'+matSrc(+k.slice(3))+'" alt="">';
+  if(!["base","ur","hur"].includes(k))return "";
+  if(!eggImages[k]){
+    const c=document.createElement("canvas");drawEgg(c,0,k);eggImages[k]=c.toDataURL();
+  }
+  return '<img src="'+eggImages[k]+'" alt="">';
+}
+const chestArt=()=>'<i class="chest-sprite" aria-hidden="true"><i class="chest-light"></i>'+
+  '<i class="chest-drop left">'+CUR.gem()+'</i><i class="chest-drop right">'+CUR.star()+'</i><i class="chest-drop high">'+CUR.gem()+'</i></i>';
+const canClaim=c=>!!(quantity(c.gems)||quantity(c.stars)||Object.values(c.loot).some(n=>n>0));
+const nextRoll=c=>(c.stored>=CHEST_LIMIT?"稀有判定暂停 · 还需 ":"下次稀有判定 ")+clock(ROLL_INTERVAL-c.rare,Math.ceil);
+function chestState(target,c) {
+  target.classList.toggle("ready",canClaim(c));
+  target.classList.toggle("full",c.stored>=CHEST_LIMIT);
+  target.classList.toggle("no-star",!quantity(c.stars));
+  const extra=target.querySelector(".chest-drop.high");
+  const rare=Object.keys(c.loot).find(k=>c.loot[k]>0)||"gems";
+  if(extra.dataset.item!==rare){extra.dataset.item=rare;extra.innerHTML=chestIcon(rare);}
+}
 if(typeof document!=="undefined")document.addEventListener("visibilitychange",()=>{
   if(document.hidden && document.querySelector("button.dream-chest") && profileCurrent()){accrue();save();}
 });
 function accrue(){
-  const m=load(), c=m.story.chest, before=c?.rolls, chest=tickChest(m,Date.now(),eligibleRegions());
+  const m=load(), c=m.story.chest, before=c?.rolls;
+  const chest=tickChest(m,Date.now(),eligibleRegions());
   if(chest && before!==chest.rolls && profileCurrent())save();
   return chest;
 }
-export function mountChest(island) {
-  const locked=load().story.high<2;
-  const button=el(locked?"span":"button","dream-chest",'<i class="chest-sprite"></i>');
-  button.title="梦境宝箱"; button.setAttribute("aria-label",button.title);
+
+function showChestRules(parent) {
+  const regions=eligibleRegions(), {rows,miss}=chestOdds(load(),regions);
+  parent.style.display="none";
+  const {md,body}=sheet("稀有奖励","chest-rules",()=>{parent.style.display="";});
+  const goods=rows.filter(d=>d.id!=="materials");
+  const mats=rows.find(d=>d.id==="materials");
+  const status=d=>d.available?"已开放":"通关第 "+thresholds[d.gate]+" 关";
+  body.innerHTML=`<div class="chest-rule-line"><span>每积累 <b>${ROLL_INTERVAL/3600000} 小时</b> 判定一次</span><strong></strong></div>
+    <div class="chest-chances">${goods.map(d=>`<div class="${d.available?"":"locked"}"><i>${chestIcon(d.id)}</i>
+      <span>${chestName(d.id)}<small>${status(d)}</small></span><b>${d.chance}%</b></div>`).join("")}</div>
+    <div class="chest-rule-line"><span>区域材料合计 <b>${mats.chance}%</b></span>
+      <span>${regions.length?"已首胜 "+regions.length+" 区 · 各区等概率":"击败大陆区域首领后开放"}</span></div>
+    <div class="chest-materials">${regionOrder.map(i=>`<div class="${regions.includes(i)?"":"locked"}">${chestIcon("mat"+i)}<span>${MATS[i].name}</span><small>${BIOMES[i].name}</small></div>`).join("")}</div>
+    <p>每次至多 1 件。未开放的概率计入无掉落，当前无掉落 <b>${miss}%</b>。</p>
+    <p>区域首胜后可获得对应材料。提前领取保留计时，满 24 小时暂停。</p>`;
+  const timer=body.querySelector("strong");
   const refresh=()=>{
-    if(!button.isConnected)return;
-    const c=accrue();
-    button.classList.toggle("ready",!!(quantity(c.gems)||quantity(c.stars)||lootText(c)));
-    button.classList.toggle("full",c.stored>=24*H);
-    setTimeout(refresh,5000);
+    if(!md.isConnected||!parent.isConnected)return;
+    timer.textContent=nextRoll(accrue());setTimeout(refresh,1000);
   };
-  // The hero sprite is a full square with transparent margins above the island.
+  refresh();
+}
+
+function rewardList(loot,c,claimed=false) {
+  const items=[["gems",c.gems],["stars",c.stars],...Object.entries(c.loot)];
+  const key=JSON.stringify(items)+claimed;
+  if(loot.dataset.items===key)return;
+  loot.dataset.items=key;
+  loot.innerHTML=items.filter(([k,n])=>n||!claimed&&(k==="gems"||k==="stars")).map(([k,n])=>
+    `<div class="chest-item${n?"":" zero"}" aria-label="${chestName(k)} ×${n}">
+      <div class="chest-prize ${k==="gems"?"blue":k==="stars"?"gold":"rare"}">${chestIcon(k)}<b class="o1">${n}</b></div>
+      <small>${chestName(k)}</small></div>`).join("");
+}
+function turnLid(sprite,from,to,msPerFrame){
+  const steps=Math.abs(to-from);
+  if(!steps)return;
+  sprite.animate([from,to].map(n=>({backgroundPositionX:n*6.25+"%"})),
+    {duration:steps*msPerFrame,easing:"steps("+steps+",end)"});
+}
+function collect(stage,loot){
+  const source=stage.firstElementChild.getBoundingClientRect();
+  const prizes=[...loot.querySelectorAll(".chest-prize")].map(el=>[el,el.getBoundingClientRect()]);
+  prizes.forEach(([prize,r],i)=>{
+    const x=source.x+source.width*.5-r.x-r.width/2, y=source.y+source.height*.53-r.y-r.height/2;
+    prize.firstElementChild.animate([
+      {transform:"translate(0,0)",opacity:1},
+      {transform:`translate(${x*.55}px,${y-12}px) scale(.86)`,opacity:1,offset:.65},
+      {transform:`translate(${x}px,${y}px) scale(.3)`,opacity:0}
+    ],{duration:218,delay:i*10,easing:"ease-in",fill:"forwards"});
+  });
+}
+function celebrate(stage,loot){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const source=stage.firstElementChild.getBoundingClientRect();
+  const prizes=[...loot.querySelectorAll(".chest-prize")].map(el=>[el,el.getBoundingClientRect()]);
+  // Fly the real reward icons to their slots, staggered within the existing claim cooldown.
+  prizes.forEach(([prize,r],i)=>{
+    const x=source.x+source.width*.5-r.x-r.width/2, y=source.y+source.height*.53-r.y-r.height/2;
+    const item=prize.firstElementChild;
+    item.animate([
+      {transform:`translate(${x}px,${y}px) scale(.4)`,opacity:0},
+      {transform:`translate(${x*.7}px,${y-26}px) scale(1.15)`,opacity:1,offset:.35},
+      {transform:"translate(0,0) scale(1)",opacity:1}
+    ],{duration:375,delay:130+i*18,fill:"backwards",easing:"ease-out"});
+    prize.querySelector("b").animate([{opacity:0},{opacity:1}],{duration:105,delay:390+i*18,fill:"backwards"});
+  });
+}
+
+export function mountChest(island,onClaim) {
+  const locked=load().story.high<2;
+  const button=el(locked?"span":"button","dream-chest",chestArt());
   const center=island.parentNode;
   center.querySelector(".chest-hit")?.remove();
   const hit=el("div","chest-hit");
   hit.append(button);center.append(hit);
   if(locked){
-    button.classList.add("decor");
-    button.setAttribute("aria-hidden","true");button.removeAttribute("title");
-    return;
+    button.classList.add("decor");button.setAttribute("aria-hidden","true");return;
   }
+  button.title="梦境宝箱";button.setAttribute("aria-label",button.title);
+  const refresh=()=>{
+    if(!button.isConnected)return;
+    chestState(button,accrue());setTimeout(refresh,5000);
+  };
   refresh();
   button.onclick=()=>{
     if(document.querySelector(".chest-sheet"))return;
     sfx("click");
-    let receipt=null,openedAt=0;
+    let receipt=null,collecting=false,lidAngle=()=>16;
     const {md,body,foot,close}=sheet("梦境宝箱","chest-sheet",()=>{
       if(!receipt)return;
-      // Egg rewards rebuild the lobby. Animate the replacement chest after it mounts.
-      const elapsed=performance.now()-openedAt;
-      const settleLid=()=>{
-        const target=document.querySelector("button.dream-chest:not(.ready)");
-        if(!target||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-        // Closing via the header or backdrop can interrupt the opening strip.
-        // Start at the matching lid position, even during the claim cooldown.
-        const sprite=target.firstElementChild;
-        const lid=sprite.animate([{backgroundPosition:"0% 100%"},{backgroundPosition:"50% 100%"}],
-          {duration:550,easing:"steps(5,end)"});
-        lid.currentTime=Math.max(0,4-Math.floor(elapsed/100))*110;
-      };
-      if(["base","ur","hur"].some(k=>receipt.loot[k])){
-        import("./lobby.js").then(L=>{L.showLobby();settleLid();});
-      }else settleLid();
+      onClaim(receipt);
+      const sprite=document.querySelector("button.dream-chest:not(.ready) .chest-sprite");
+      if(!sprite||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+      const angle=lidAngle();
+      if(angle)turnLid(sprite,angle,0,29);
+      // Start the next idle at rest so the first closed frame joins cleanly.
+      for(const anim of sprite.getAnimations())if(anim.animationName==="chest-idle")anim.currentTime=0;
     });
-    body.innerHTML=`<div class="chest-stage"><i class="chest-sprite"></i><span class="outline"></span></div>
-      <div class="chest-ledger"><div class="chest-clock"></div><div class="bar"><i></i></div>
-      <div class="chest-rate">${price(load().story.high)}</div>
-      <section class="chest-loot" aria-live="polite"></section><div class="chest-timer"></div></div>`;
-    const q=k=>body.querySelector(k);
+    const help=btn("?","small mh-help",()=>showChestRules(md));
+    help.title="稀有奖励说明";help.setAttribute("aria-label",help.title);md.querySelector("header").append(help);
+    const [g,s]=chestRate(load().story.high);
+    body.innerHTML=`<div class="chest-summary">
+      <div class="chest-stage">${chestArt()}</div>
+      <div class="chest-ledger">
+        <div class="chest-clock"><span>累计挂机</span><strong></strong><small>/ 24 小时</small></div>
+        <div class="bar"><i></i></div>
+        <div class="chest-rate"><span>每小时收益</span><span>${CUR.gem()}晶石 <b>+${g}</b></span><span>${CUR.star()}星砂 <b>+${s}</b></span></div>
+      </div></div>
+      <div class="chest-caption"></div><div class="chest-loot" aria-live="polite"></div>`;
+    const q=k=>body.querySelector(k),stage=q(".chest-stage"),loot=q(".chest-loot"),timer=el("span","chest-timer");
     const claim=btn("全部领取","",()=>{
-      if(receipt)return close();
+      if(receipt){
+        if(collecting)return;
+        if(matchMedia("(prefers-reduced-motion: reduce)").matches)return close();
+        collecting=true;claim.disabled=true;
+        collect(stage,loot);
+        setTimeout(close,295);
+        return;
+      }
       if(!profileCurrent())return toast("存档已更换，请重新打开游戏");
       const c=accrue();
-      if(!quantity(c.gems)&&!quantity(c.stars)&&!lootText(c))return;
+      if(!canClaim(c))return;
       try{receipt=settleOnce(()=>takeChest(load()));}
       catch{return toast("存储空间不足，奖励仍在箱中");}
       document.querySelector(".tok").textContent=load().tokens;
       button.classList.remove("ready","full");
       claim.textContent="收下";claim.disabled=true;
-      openedAt=performance.now();
-      q(".chest-stage").className="chest-stage opened";
-      q(".chest-stage span").textContent="已领取";
-      q(".chest-clock").textContent="本次收获已入账";
-      q(".chest-timer").textContent="继续积累中";
-      q(".bar i").style.width="0%";
+      const sprite=stage.firstElementChild;
+      const angle=Math.round(parseFloat(getComputedStyle(sprite).backgroundPositionX)/6.25);
+      stage.className="chest-stage opened";
+      if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+        turnLid(sprite,angle,16,23);
+        // A header/backdrop tap can close the panel before the opening ends.
+        const now=performance.now();
+        lidAngle=()=>Math.min(16,angle+Math.floor((performance.now()-now)/23));
+      }
+      q(".chest-caption").textContent="本次收获已入账";
+      q(".chest-clock span").textContent="本次挂机";
+      timer.textContent="已重新积累 · 稀有计时保留";
+      rewardList(loot,receipt,true);celebrate(stage,loot);
       sfx("pickup");
-      const loot=q(".chest-loot");
-      loot.classList.add("claimed");
-      loot.innerHTML=rewards(receipt.gems,receipt.stars,lootText(receipt));
       setTimeout(()=>{if(md.isConnected){claim.disabled=false;sfx("coin");}},650);
     });
-    const rewards=(g,s,rare)=>'<div>'+CUR.gem()+'晶石 <b>'+g+'</b></div><div>'+CUR.star()+'星砂 <b>'+s+'</b></div>'+
-      (rare?'<small>'+rare+'</small>':'');
-    foot.append(el("span","","提前领取保留稀有奖励计时"),claim);
+    foot.append(timer,claim);
     const tick=()=>{
       if(!md.isConnected||receipt)return;
-      const c=accrue(),rare=lootText(c),a=quantity(c.gems),b=quantity(c.stars),full=c.stored>=24*H;
-      claim.disabled=!a&&!b&&!rare;
-      const state=full?"full":claim.disabled?"empty":"ready";
-      q(".chest-stage").className="chest-stage "+state;
-      q(".chest-stage span").textContent=full?"已满":claim.disabled?"积累中":"可领取";
-      q(".chest-clock").textContent="已积累 "+time(c.stored)+" / 24 小时";
-      q(".bar i").style.width=c.stored/(24*H)*100+"%";
-      q(".chest-loot").innerHTML=rewards(a,b,rare);
-      const left=4*H-c.rare;
-      q(".chest-timer").textContent=full?"存储已满，领取后继续积累":"距下次稀有判定 "+(left<60000?"不足 1 分钟":time(Math.ceil(left/60000)*60000));
+      const c=accrue(),full=c.stored>=CHEST_LIMIT;
+      claim.disabled=!canClaim(c);
+      chestState(button,c);chestState(stage,c);
+      q(".chest-clock strong").textContent=clock(c.stored);
+      q(".bar i").style.width=c.stored/CHEST_LIMIT*100+"%";
+      q(".chest-caption").textContent=full?"宝箱已满":claim.disabled?"积累中":"待领取";
+      rewardList(loot,{gems:quantity(c.gems),stars:quantity(c.stars),loot:c.loot});
+      timer.textContent=nextRoll(c);
       setTimeout(tick,1000);
     };
     tick();

@@ -130,29 +130,50 @@ export function recipe(cards) {
 }
 
 const HOUR=3600000;
+export const CHEST_LIMIT=24*HOUR, ROLL_INTERVAL=4*HOUR;
+// One roll, no reweighting. Locked intervals consume their share as a miss.
+// Both the drawer and the explanation use these same percentage intervals.
+const drops=[
+  ["base",18,"eggs"],["ur",6,"eggs"],["hur",1,"eggs"],
+  ["dew",8,"breed"],["flow",2,"breed"],["stash",1],["materials",20]
+];
+export function chestOdds(m,regions) {
+  let end=0,miss=100;
+  const rows=drops.map(([id,chance,gate])=>{
+    const available=id==="materials" ? regions.length>0 : !gate||open(m,gate);
+    end+=chance;
+    if(available)miss-=chance;
+    return {id,chance,gate,end,available};
+  });
+  return {rows,miss};
+}
 const rates=[[1,0,0],[2,12,.5],[5,18,.75],[10,25,1],[20,35,1.25],[30,45,1.5],[50,55,2],[70,61,2.2]];
 export function rate(n) {
   if(n<2) return [0,0];
   const i=rates.findIndex(r=>r[0]>=n), a=rates[i-1], b=rates[i];
   return [1,2].map(k=>a[k]+(b[k]-a[k])*(n-a[0])/(b[0]-a[0]));
 }
+// Hundredths per hour, shared with the stage and chest previews.
+const rateUnits=n=>rate(n).map(v=>Math.round(v*100));
+export const chestRate=n=>rateUnits(n).map(v=>v/100);
 export function tickChest(m,now=Date.now(),regions=[],rand=Math.random) {
   const s=m.story;
   if(s.high<2) return null;
   const c=s.chest??={at:now,stored:0,rare:0,gems:0,stars:0,loot:{},rolls:0};
-  const dt=Math.min(Math.max(0,now-c.at),24*HOUR-c.stored);
+  const dt=Math.min(Math.max(0,now-c.at),CHEST_LIMIT-c.stored);
   c.at=Math.max(now,c.at);
-  const [gems,stars]=rate(s.high);
+  const [gems,stars]=rateUnits(s.high);
   // Fixed hundredths of a unit per hour, stored as integer hundredth-milliseconds.
   c.stored+=dt; c.rare+=dt;
-  c.gems+=dt*Math.round(gems*100); c.stars+=dt*Math.round(stars*100);
-  while(c.rare>=4*HOUR) {
-    c.rare-=4*HOUR; c.rolls++;
-    const r=rand()*100;
-    const key=r<25 ? (open(m,"eggs") ? r<18?"base":r<24?"ur":"hur" : null) :
-      r<35 ? (open(m,"breed") ? r<33?"dew":"flow" : null) : r<36?"stash":
-      r<56 && regions.length ? "mat"+regions[Math.floor(rand()*regions.length)] : null;
-    if(key)c.loot[key]=(c.loot[key]||0)+1;
+  c.gems+=dt*gems; c.stars+=dt*stars;
+  if(c.rare<ROLL_INTERVAL)return c;
+  const {rows}=chestOdds(m,regions);
+  while(c.rare>=ROLL_INTERVAL) {
+    c.rare-=ROLL_INTERVAL; c.rolls++;
+    const r=rand()*100, drop=rows.find(row=>r<row.end);
+    if(!drop?.available)continue;
+    const key=drop.id==="materials" ? "mat"+regions[Math.floor(rand()*regions.length)] : drop.id;
+    c.loot[key]=(c.loot[key]||0)+1;
   }
   return c;
 }
