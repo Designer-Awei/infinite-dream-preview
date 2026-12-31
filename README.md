@@ -36,3 +36,5 @@
 源码在 `web/`；在正确 checkout 中运行 `npm install`、`npm run build` 构建到 `dist/` 并更新 `docs/` 网站文件，保留 `docs/references/` 和 `docs/rules/`。用本地静态服务器实际操作（见测试规范），不要编辑生成的游戏 bundle 当唯一源代码。中间材料只放本地 Git 忽略目录。
 
 首次开工、协作约定、验收清单和发布权限以 [AGENTS.md](AGENTS.md) 及其链接为准。
+
+- [提交说明与跨仓版本交接](docs/rules/RELEASE_HANDOFF.md)（每次提交结构化正文规范）。
