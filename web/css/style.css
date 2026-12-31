@@ -234,8 +234,8 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
   /* Balanced visual gutters: a device's OS inset is a minimum obstruction,
      not a second full cosmetic margin. Keep the 2% buffer beyond real cutouts. */
   --lb-pad:calc(var(--lb-os-width) * .02);
-  --lb-left-edge:max(4vw,calc(var(--lb-safe-left) + var(--lb-pad)));
-  --lb-right-edge:max(4vw,calc(var(--lb-safe-right) + var(--lb-pad)));
+  --lb-left-edge:max(3vw,calc(var(--lb-safe-left) + var(--lb-pad)));
+  --lb-right-edge:max(3vw,calc(var(--lb-safe-right) + var(--lb-pad)));
   --lb-bottom-edge:max(5vh,calc(env(safe-area-inset-bottom,0px) + 2vh));
   --lb-content-width:calc(100vw - var(--lb-left-edge) - var(--lb-right-edge));
   /* Normalize to the original design's 96% interior so both columns and
@@ -247,7 +247,15 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
   --lb-hero-clear-width:max(80px,min(calc(2 * (var(--hero-axis) - var(--lb-left-edge) - var(--lb-panel-width) - 6px)),calc(2 * (100vw - var(--lb-right-edge) - var(--lb-right-width) - var(--hero-axis) - 6px))));
 }
 /* Keep the one visible rotating background and halo centered on the character. */
-.lobby.lb::before { left: calc(var(--hero-axis) - 100%); right: auto; width: 200%; }
+/* Use a square whose inscribed circle covers every screen corner at every
+   rotation. For landscape max horizontal distance >= half the height;
+   adding a quarter of height safely exceeds the farthest corner radius. */
+.lobby.lb::before {
+  --lb-ray-radius:calc(max(var(--hero-axis),calc(100vw - var(--hero-axis))) + 25vh);
+  left:calc(var(--hero-axis) - var(--lb-ray-radius));right:auto;
+  top:calc(50% - var(--lb-ray-radius));bottom:auto;
+  width:calc(2 * var(--lb-ray-radius));height:calc(2 * var(--lb-ray-radius));
+}
 .lb-glow { position: absolute; left: var(--hero-axis); top: 55%; width: 70vmin; height: 70vmin; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--eg) 55%, transparent), transparent 70%); opacity: .55; transition: background .4s; pointer-events: none; }
 .lb .topbar {left:var(--lb-left-edge);right:var(--lb-right-edge)}
 .lb-left { position: absolute; left: var(--lb-left-edge); top: 12%; width: var(--lb-panel-width); bottom: var(--lb-bottom-edge); display: flex; flex-direction: column; gap: 8px; z-index: 3; }

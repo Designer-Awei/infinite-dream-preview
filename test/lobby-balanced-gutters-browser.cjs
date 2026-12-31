@@ -1,5 +1,5 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'../.cache/qa/node_modules/playwright'),fs=require('fs'),assert=require('node:assert/strict');
-const out=process.env.QA_OUT||'.cache/qa/lobby-gutter-4';fs.mkdirSync(out,{recursive:true});
+const out=process.env.QA_OUT||'.cache/qa/lobby-gutter-3';fs.mkdirSync(out,{recursive:true});
 const url=process.env.PREVIEW_URL||'http://127.0.0.1:9041/';
 assert(['localhost','127.0.0.1'].includes(new URL(url).hostname));
 (async()=>{const b=await chromium.launch({channel:'chrome',args:['--mute-audio']});try{
@@ -18,8 +18,10 @@ for(const [width,height] of [[480,320],[568,320],[640,360],[804,360],[932,430],[
    for(const el of document.querySelectorAll(".li-chips .role,.lb-goal.daily-note .g-tx b,.lb-goal.unlock-note .g-tx b"))if(el.scrollWidth>el.clientWidth+1)issues.push(["short-label",el.textContent,el.scrollWidth,el.clientWidth]);
    return {left:l.left,right:innerWidth-rr.right,bottom:innerHeight-b.bottom,rightBottom:innerHeight-rr.bottom,brandAlign:top.left-l.left,heroClear:center.left-l.right,heroRight:rr.left-center.right,petAxis:pet.left+pet.width/2,chestAxis:chest.left+chest.width/2,playAxis:play.top+play.height/2,chestY:chest.top+chest.height/2,issues};
   });
-  const expected=(side==='none'?0:.045),pad=(1-expected)*.02,edge=Math.max(.04,expected+pad);
-  assert(Math.abs(data.left-width*(side==='left'?edge:.04))<.2&&Math.abs(data.right-width*(side==='right'?edge:.04))<.2);
+  const ray=await p.evaluate(()=>{const lb=document.querySelector('.lobby.lb'),r=lb.getBoundingClientRect(),bg=getComputedStyle(lb,'::before'),w=parseFloat(bg.width),h=parseFloat(bg.height),cx=r.left+parseFloat(bg.left)+w/2,cy=r.top+parseFloat(bg.top)+h/2;const corners=[[0,0],[innerWidth,0],[0,innerHeight],[innerWidth,innerHeight]];return {w,h,cx,cy,far:Math.max(...corners.map(([x,y])=>Math.hypot(x-cx,y-cy)))};});
+  assert(Math.abs(ray.w-ray.h)<.1&&Math.min(ray.w,ray.h)/2>ray.far+1,JSON.stringify(ray));
+  const expected=(side==='none'?0:.045),pad=(1-expected)*.02,edge=Math.max(.03,expected+pad);
+  assert(Math.abs(data.left-width*(side==='left'?edge:.03))<.2&&Math.abs(data.right-width*(side==='right'?edge:.03))<.2);
   assert(Math.abs(data.bottom-height*.05)<.2&&Math.abs(data.rightBottom-height*.05)<.2);
   assert(data.heroClear>=4&&data.heroRight>=4&&Math.abs(data.brandAlign)<.1&&Math.abs(data.petAxis-data.chestAxis)<1&&Math.abs(data.chestY-data.playAxis)<1);assert.deepEqual(data.issues,[]);
   samples.push({side,...data});console.log(width,height,JSON.stringify(samples.at(-1))); 

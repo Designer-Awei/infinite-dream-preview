@@ -1,8 +1,8 @@
-// Real rendered alpha-pixel clearance with balanced 4% gutters and additional clearance beyond a real notch.
+// Real rendered alpha-pixel clearance with balanced 3% gutters and additional clearance beyond a real notch.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'../.cache/qa/node_modules/playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=process.env.PREVIEW_URL||'http://127.0.0.1:9041/'; const out=process.env.QA_OUT||'.cache/qa/hero-clearance-safe';
 assert(['localhost','127.0.0.1'].includes(new URL(url).hostname));fs.mkdirSync(out,{recursive:true});
-const notch=process.env.QA_NOTCH_SIDE||'left',physicalLeft=notch==='left'?.045:0,physicalRight=notch==='right'?.045:0,usable=1-physicalLeft-physicalRight,left=Math.max(.04,physicalLeft+usable*.02),right=Math.max(.04,physicalRight+usable*.02),normalized=(1-left-right)/.96;
+const notch=process.env.QA_NOTCH_SIDE||'left',physicalLeft=notch==='left'?.045:0,physicalRight=notch==='right'?.045:0,usable=1-physicalLeft-physicalRight,left=Math.max(.03,physicalLeft+usable*.02),right=Math.max(.03,physicalRight+usable*.02),normalized=(1-left-right)/.96;
 const dimensions=process.env.QA_VIEWPORT?[process.env.QA_VIEWPORT.split('x').map(Number)]:[[804,360],[568,320],[480,320],[1024,768]];
 (async()=>{const b=await chromium.launch({channel:'chrome',args:['--mute-audio']});try{
 for(const [width,height] of dimensions){
