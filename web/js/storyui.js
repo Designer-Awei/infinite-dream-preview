@@ -2,7 +2,7 @@ import { mapPreview } from "./lobby.js";
 import { MAPS, MAP_ORDER, PACT_MAX } from "./data.js";
 import { load, save, settleOnce, profileCurrent } from "./save.js";
 import { loadRun, offerResume } from "./runsave.js";
-import { open as featureOpen, stage, stages, current, capacity, cardInfo, recipe, expanded, cost, used, milestones, trialProgress, trialAvailable, nextTrial, TRIAL_REWARDS, currentZone, regionOrder, thresholds, CHEST_LIMIT, ROLL_INTERVAL, chestOdds, chestRate, nextChestUpdate, tickChest, quantity, takeChest } from "./campaign.js";
+import { open as featureOpen, stage, stages, current, capacity, cardInfo, recipe, expanded, cost, used, carriedTalentCards, availableBuild, milestones, trialProgress, trialAvailable, nextTrial, TRIAL_REWARDS, currentZone, regionOrder, thresholds, CHEST_LIMIT, ROLL_INTERVAL, chestOdds, chestRate, nextChestUpdate, tickChest, quantity, takeChest } from "./campaign.js";
 import { eligibleRegions, MATS, matSrc, BIOMES } from "./world.js";
 import { btn, toast, uiRoot, cardIcon, showMsg } from "./ui.js";
 import { EGGS } from "./petdata.js";
@@ -41,10 +41,10 @@ export function showBuild(done, onDismiss) {
   });
   if(parent){parent.style.visibility="hidden";parent.inert=true;}
 
-  const rest=s.keep.slice(), picks=new Set();
+  const carried=carriedTalentCards(m), rest=availableBuild(m), picks=new Set();
   s.pool.forEach((id,i)=>{const j=rest.indexOf(id);if(j>=0){picks.add(i);rest.splice(j,1);}});
   const selected=()=>[...picks].map(i=>s.pool[i]);
-  const valid=ids=>used(ids)<=cap&&!ids.some(id=>cardInfo[id].fuse===m.sel);
+  const valid=ids=>used(ids)<=cap&&!ids.some(id=>cardInfo[id].fuse===m.sel||carried.has(id));
   // Ordinary changes are durable immediately. Only a pre-existing invalid
   // build (evolution capacity or a hero conflict) needs a temporary draft.
   const persist=()=>{
@@ -66,14 +66,17 @@ export function showBuild(done, onDismiss) {
     body.innerHTML='<div class="build-summary"><b>容量 '+total+'/'+cap+'</b><span></span></div><div class="keep-grid"></div>';
     const grid=body.querySelector(".keep-grid");
     s.pool.forEach((id,i)=>{
-      const c=cardInfo[id],blocked=c.fuse===m.sel;
-      const card=el("button","keep-card"+(picks.has(i)?" picked":"")+(c.need?" evolved":""));
+      const c=cardInfo[id],blocked=c.fuse===m.sel, owned=carried.has(id);
+      const card=el("button","keep-card"+(picks.has(i)?" picked":"")+(c.need?" evolved":"")+(owned?" talent-locked":""));
+      card.dataset.card=id;
+      if(owned)card.setAttribute("aria-disabled","true");
       const note=blocked?"当前角色不能与自己混搭":c.curse?"下关获得诅咒后生效":c.need?
         Object.entries(c.need).map(([k,n])=>cardInfo[k].name+"×"+n).join(" + "):c.desc;
-      card.innerHTML='<img alt="" src="'+iconURL(cardIcon(id),2)+'"><strong>'+(picks.has(i)?"✓ ":"")+c.name+" · "+cost(id)+"</strong><small>"+note+"</small>";
+      card.innerHTML='<img alt="" src="'+iconURL(cardIcon(id),2)+'"><strong>'+(owned?'<span aria-hidden="true" class="build-lock">🔒</span> ':picks.has(i)?"✓ ":"")+c.name+(owned?"":" · "+cost(id))+"</strong><small>"+note+"</small>";
       card.disabled=blocked&&!picks.has(i);
       card.onclick=()=>{
         sfx("click");
+        if(owned)return toast("已携带此天赋，无法重复装配");
         const had=picks.has(i);
         if(had)picks.delete(i);
         else if(total+cost(id)>cap)return toast("已用 "+total+"/"+cap+" · 装入后 "+(total+cost(id))+"/"+cap+"，请先移除卡牌");
@@ -102,8 +105,8 @@ export function launchStage(app,n) {
     if(d.retry || d.victory || replay)return app.resumeRun(d);
     return offerResume(app);
   }
-  if(!replay && used(m.story.keep)>capacity(m))return showBuild(()=>launchStage(app,n));
-  if(!replay && m.story.keep.some(id=>cardInfo[id].fuse===m.sel)){
+  if(!replay && used(availableBuild(m))>capacity(m))return showBuild(()=>launchStage(app,n));
+  if(!replay && availableBuild(m).some(id=>cardInfo[id].fuse===m.sel)){
     toast("混搭卡与角色冲突，请免费替换");return showBuild(()=>launchStage(app,n));
   }
   app.startSolo({stage:n});
@@ -155,7 +158,7 @@ export function showScene(app,id,n,trial=false) {
     foot.replaceChildren();
     if(!trial)foot.append(el("span","stage-note",here?"已保存进度":old?"回刷保留主线进度":milestones[k]?.replaceAll("已","")||""));
     if(!trial && zone===currentZone(m)){
-      const label=()=>{const p=load();return "构筑 "+used(p.story.keep)+"/"+capacity(p);};
+      const label=()=>{const p=load();return "构筑 "+used(availableBuild(p))+"/"+capacity(p);};
       const build=btn(label(),"blue",()=>showBuild(null,()=>{build.textContent=label();}));
       foot.append(build);
     }

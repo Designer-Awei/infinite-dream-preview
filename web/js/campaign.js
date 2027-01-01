@@ -1,5 +1,5 @@
 // 主线和试炼按地图 ID 存档。大陆的群岛是旧索引 3，不能用主线序号读写材料。
-import { MAP_ORDER, MAPS, PACTS, PACT_MILESTONES, ENEMIES, CARDS, EVOLUTIONS, fusionCards } from "./data.js";
+import { MAP_ORDER, MAPS, PACTS, PACT_MILESTONES, ENEMIES, CARDS, EVOLUTIONS, fusionCards, GACHA, LOADOUT_SLOTS } from "./data.js";
 
 export const worldIndex = id => ["grass","ice","lava","isle","desert","forest","cloud"].indexOf(id);
 export const regionOrder = MAP_ORDER.map(worldIndex);
@@ -143,6 +143,28 @@ export function initializeStory(m, legacy) {
 export const cardInfo = [...CARDS,...EVOLUTIONS,...fusionCards(null)].reduce((a,c)=>(a[c.id]=c,a),{});
 export const cost = id => cardInfo[id]?.need ? Object.values(cardInfo[id].need).reduce((a,b)=>a+b,0) : 1;
 export const used = ids => ids.reduce((a,id)=>a+cost(id),0);
+// Only a talent that supplies a specific combat card conflicts. 技能联动 gives
+// a random other hero's card, not every 联动 card; its existing distinct-pick rule stays.
+const directTalentCard = new Map(GACHA.pool.filter(t=>t.eq&&cardInfo[t.card]).map(t=>[t.id,t.card]));
+export function talentCards(talentIds) {
+  return new Set(talentIds.map(id=>directTalentCard.get(id)).filter(Boolean));
+}
+export function carriedTalentCards(m,cid=m.sel) {
+  return talentCards((m.loadout?.[cid]||[]).slice(0,LOADOUT_SLOTS).filter(id=>m.talents?.[id]));
+}
+export function availableBuild(m,cid=m.sel) {
+  const ids=m.story.keep, blocked=carriedTalentCards(m,cid);
+  return ids.filter(id=>!blocked.has(id));
+}
+// Unselect only redundant choices; preserve the pool so removing a talent or
+// switching to a hero without it makes the card available for a fresh choice.
+export function clearTalentOverlap(m) {
+  if(!m.story?.keep?.length)return false;
+  const ids=availableBuild(m);
+  if(ids.length===m.story.keep.length)return false;
+  m.story.keep=ids;
+  return true;
+}
 export function expanded(ids,cid) {
   const out={};
   for (const id of ids) {
@@ -174,6 +196,7 @@ export function remember(m,cards) {
   }
   // The existing selection carries forward; the current run only updates the available pool.
   s.pool=pool; s.keep=keep; s.pending=false;
+  clearTalentOverlap(m);
 }
 export function recipe(cards) {
   return EVOLUTIONS.filter(e=>!cards[e.id]).map(e=>{

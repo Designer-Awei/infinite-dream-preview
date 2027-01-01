@@ -1,5 +1,5 @@
 // HTML overlay: lobby, roster, gacha, net rooms, HUD, card picks, pause, results.
-import { recipe, used, capacity } from "./campaign.js";
+import { recipe, used, capacity, availableBuild } from "./campaign.js";
 import { CHARS, CHAR_ORDER, ELEM, UNLOCKS, CARDS, fusionCards, EVOLUTIONS, PACTS, AFFIXES, CURSES, RARITY, GACHA, RUN, STATUS, ITEMS, REACTIONS, MAPS, MAP_ORDER, PVP_MODES } from "./data.js";
 import { load, save, unlockProgress, pull, checkUnlocks } from "./save.js";
 import { A } from "./assets.js";
@@ -180,7 +180,7 @@ export function showHelp() {
       ${H("算力方块")}局内每个增加 6% 伤害，每 5 个生命上限 +1。
       ${H("地块")}草丛可以隐身；毒雾、泥沼、尖刺、炸药桶会伤人（也会伤敌）。`],
     ["模式与地图", `${H("七区主线")}左右滑动地图，点居中卡查看关卡、首领和收益。每关七房，场景内部首胜可保留构筑，进入新场景重置。保存退出从房间入口继续，首领再战不重复发奖，回刷不影响主线。
-      ${H("跨关构筑")}普通卡每级 1 点，觉醒整组保留，含全部前置。初始容量 3，通关 3、10、20、30、40、50、60 关逐步扩至 10。已选构筑仅在同一大场景自动延续，跨场景重置，点选自动保存；结算或地图详情可随时调整。换人后可免费替换冲突卡。
+      ${H("跨关构筑")}普通卡每级 1 点，觉醒整组保留，含全部前置。初始容量 3，通关 3、10、20、30、40、50、60 关逐步扩至 10。已选构筑仅在同一大场景自动延续，跨场景重置，点选自动保存；结算或地图详情可随时调整。已携带天赋的同名卡锁定，不占构筑容量；换人后可免费替换冲突卡。
       ${H("天赋")}通关第 1 关后开放扭蛋。通用天赋自动生效，点选槽位后可装备两张 SSR。
       ${H("梦境宝箱")}第 2 关起在线离线积累，最多存 24 小时。每满 3 小时独立判定稀有奖励，提前领取保留余量。
       ${MAP_ORDER.map((k,i)=>H(MAPS[k].name+" · 第 "+(i*10+1)+"–"+(i*10+10)+" 关")+MAPS[k].desc).join("")}
@@ -612,7 +612,7 @@ export function showPause(game, opts) {
     if(game?.stage){
       const gap=recipe(me.cards);
       md.querySelector("h2").textContent=(game.opt.trial?"噩梦第 ":"第 ")+(game.opt.trialStep||game.stage.n)+" 关 · 第 "+(game.roomIdx+1)+" 房";
-      md.querySelector(".pause-p").append(el("div","pause-context",(game.opt.trial?"噩梦独立构筑":"保留容量 "+used(m.story.keep)+"/"+capacity(m))+(gap?"　"+gap.name+" · "+(gap.gap?"还缺 "+gap.text:"已就绪"):"")));
+      md.querySelector(".pause-p").append(el("div","pause-context",(game.opt.trial?"噩梦独立构筑":"保留容量 "+used(availableBuild(m,me.cid))+"/"+capacity(m))+(gap?"　"+gap.name+" · "+(gap.gap?"还缺 "+gap.text:"已就绪"):"")));
     }
   }
   root.appendChild(md);

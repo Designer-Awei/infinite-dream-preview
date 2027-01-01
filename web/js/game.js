@@ -4,7 +4,7 @@ import { createEnemyGrid, liveCandidates } from "./enemy-grid.js";
 import { separateEnemies } from "./enemy-separation.js";
 // The simulation: players, enemies, bullets, zones, pickups, rooms. The host (or solo) runs it; clients mirror it.
 import { T, BAL, AFFIXES, CURSES, CURSE_MAX, CHARS, CHAR_ORDER, ELEM, ELEM_KEYS, REACTIONS, reactionKey, ENEMIES, RUN, ITEMS, ITEM_WEIGHTS, CARDS, fusionCards, EVOLUTIONS, evoReady, RARITY, REWARD, MAPS, endlessRoom, PVP_MODES, PACTS, MAP_ORDER } from "./data.js";
-import { stage, fullPact } from "./campaign.js";
+import { stage, fullPact, talentCards } from "./campaign.js";
 import { applyTitle } from "./titles.js";
 import { makeRoute, nodeRoom, EVENTS, CHALLENGES, NODE, PORTAL_PAL, NPCS, drawSlotOutcome, slotPayout, CHEST_FATES, CHEST_BOONS, MIMIC_DEW } from "./route.js";
 import { clamp, dist, dist2, angTo, R, rng, nid, TAU } from "./util.js";
@@ -219,8 +219,7 @@ export class Game {
         p.st.ultG *= 1.3;
         p.ult = Math.max(p.ult, 0.5);
       }
-      if (eq.u_echo && !p.cards.echo) applyCard(this, p, "echo");
-      if (eq.u_second_ult && !p.cards.second_ult) applyCard(this, p, "second_ult");
+      for (const id of talentCards(Object.keys(eq).filter(id=>eq[id]))) if (!p.cards[id]) applyCard(this, p, id);
       if (eq.u_links) { const links=CHAR_ORDER.filter(id=>id!==p.cid && !p.cards["fs_"+id]); if(links.length) applyCard(this,p,"fs_"+R.pick(links)); }
       if (eq.t_startcard) {
         const n = Math.min(2, +eq.t_startcard || 1);

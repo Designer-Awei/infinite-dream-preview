@@ -1,5 +1,5 @@
 // Meta progression kept in the player's own browser (no account needed).
-import { initializeStory, guardPercent, syncPets } from "./campaign.js";
+import { initializeStory, guardPercent, syncPets, clearTalentOverlap } from "./campaign.js";
 import { START_CHARS, START_TOKENS, UNLOCKS, GACHA, CHAR_ORDER, LOADOUT_SLOTS } from "./data.js";
 
 import { progressFromXP, MAX_CHARACTER_XP } from "./progression.js";
@@ -82,6 +82,7 @@ export function load() {
   }
   // the starters are always owned (they have no unlock condition)
   if (Array.isArray(mem.chars) && START_CHARS.some((id) => !mem.chars.includes(id))) mem.chars = [...new Set([...START_CHARS, ...mem.chars])];
+  if(clearTalentOverlap(mem))save();
   if(migrated || refreshed) {
     checkUnlocks();
     save();
@@ -99,6 +100,7 @@ export function settleOnce(fn) {
   try {
     const result=fn();
     syncPets(mem);
+    clearTalentOverlap(mem);
     writeMain();
     return result;
   } catch(e) {
@@ -109,7 +111,7 @@ export function settleOnce(fn) {
 }
 export function save() {
   if (batching) return;
-  if (mem?.story) syncPets(mem);
+  if (mem?.story) {syncPets(mem);clearTalentOverlap(mem);}
   try {
     const text=serialize();
     localStorage.setItem(KEY,text);

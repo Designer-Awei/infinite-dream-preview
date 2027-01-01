@@ -3,7 +3,7 @@ import { VIEW_H, VIEW_W, setViewW, CHARS, REWARD, ELEM, RS, setRS, MAPS, MAP_ORD
 import { loadAll, A } from "./assets.js";
 import { loadFx, FxLayer } from "./fx.js";
 import { Renderer } from "./render.js";
-import { advance, stage, current, capacity, used, expanded, trialReward, completeTrialStage, trialProgress, trialAvailable, nextTrial, fullPact, open, condition } from "./campaign.js";
+import { advance, stage, current, capacity, used, expanded, availableBuild, talentCards, trialReward, completeTrialStage, trialProgress, trialAvailable, nextTrial, fullPact, open, condition } from "./campaign.js";
 import { settleOnce } from "./save.js";
 import { loadRun, closeRun, cleanReceipt } from "./runsave.js";
 import { eligibleRegions } from "./world.js";
@@ -144,7 +144,7 @@ export const app = {
       if(pm.stage>current(state) || pm.stage<1 || !Number.isInteger(pm.stage))return;
       pm={stage:pm.stage,replay:pm.stage<=state.story.high,map:stage(pm.stage).map};
       if(!pm.replay) {
-        if(used(state.story.keep)>capacity(state))return import("./storyui.js").then(U=>U.showBuild(()=>this.startSolo(pm)));
+        if(used(availableBuild(state))>capacity(state))return import("./storyui.js").then(U=>U.showBuild(()=>this.startSolo(pm)));
         state.story.pending=false;
       }
     }
@@ -270,7 +270,8 @@ export const app = {
     renderer.follow(g, this.me, 0, true);
     // equipped SSR talents of every player (host / solo simulates them)
     if (!cfg.resume && g.opt.stage && !g.opt.replay) {
-      for(const [id,n] of Object.entries(expanded(load().story.keep,this.me.cid)))
+      const blocked=talentCards(Object.keys(this.me.kit.eq||{}).filter(id=>this.me.kit.eq[id]));
+      for(const [id,n] of Object.entries(expanded(load().story.keep.filter(id=>!blocked.has(id)),this.me.cid)))
         for(let i=0;i<n;i++) applyCard(g,this.me,id);
     }
     if (cfg.mode !== "client" && !cfg.resume) g.applyLoadouts();
