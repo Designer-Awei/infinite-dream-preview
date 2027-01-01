@@ -159,7 +159,7 @@ export function drawTitlePlate(g, id, x, y, t) {
   if (!T) return;
   const R = TITLE_RARITY[T.r];
   g.save();
-  g.font = "10px Cubic, 'PingFang SC', sans-serif";
+  g.font = "10px Cubic, sans-serif";
   const w = plateWidth(g, T.name), h = 13, x0 = Math.round(x - w / 2), y0 = Math.round(y - h / 2);
   let col = T.col || R.col;
   // (the top tier used to cycle colours here; it is a fixed red now)

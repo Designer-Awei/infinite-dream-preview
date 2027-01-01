@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" translate="no">
+<html lang="zh-CN" translate="no" class="font-compat-safe">
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
@@ -14,6 +14,18 @@
 <link rel="icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="preload" href="assets/font/Cubic_11.woff" as="font" type="font/woff" crossorigin>
+<script>
+// Old/embedded WebViews may parse text-stroke but paint it over the glyph fill.
+// Fail closed to the safe contour on every mobile/unknown device, regardless
+// of a misleading paint-order support flag; modern desktop engines keep the original outline.
+try {
+  const ua = navigator.userAgent || "", platform = navigator.userAgentData?.platform || navigator.platform || "";
+  const handheld = /Android|Harmony|ArkWeb|OpenHarmony|OHOS|Huawei|iPhone|iPad|iPod|Mobile|; wv\)|WebView/i.test(ua) || /Android|iOS/i.test(platform) || navigator.maxTouchPoints > 0 || matchMedia("(any-pointer: coarse)").matches;
+  const desktop = /Windows|Win32|Mac|Linux|X11/i.test(platform || ua) && /Chrome\/|Chromium\/|Firefox\/|Safari\/|Edg\//i.test(ua);
+  if (!handheld && desktop && CSS.supports("paint-order", "stroke fill")) document.documentElement.classList.remove("font-compat-safe");
+} catch (_) {}
+</script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>

@@ -249,8 +249,7 @@ module.exports=async(page,out,mode)=>{
       await tap('.mcard.on');await visible('.story-sheet button');
       assert(await page.locator('.scene-map>span').evaluate(e=>{
         const s=getComputedStyle(e);
-        return e.textContent==='已通关 9/10' && s.textShadow==='none' &&
-          parseFloat(s.webkitTextStrokeWidth)>0 && s.paintOrder.startsWith('stroke');
+        return e.textContent==='已通关 9/10' && (document.documentElement.classList.contains('font-compat-safe')?s.webkitTextStrokeWidth==='0px'&&s.textShadow!=='none':s.textShadow==='none'&&parseFloat(s.webkitTextStrokeWidth)>0&&s.paintOrder.startsWith('stroke'));
       }));
       await tap('.scene-sheet footer button.blue');
       await visible('.build-sheet header button,.build-sheet footer button');

@@ -2163,7 +2163,7 @@ export class Dive {
   label(g, s, x, y, col = "#fff", size = 10, a = 1) {
     g.save();
     g.globalAlpha = a;
-    g.font = `${size}px Cubic, "PingFang SC", sans-serif`;
+    g.font = `${size}px Cubic, sans-serif`;
     g.textAlign = "center";
     g.lineWidth = 3;
     g.strokeStyle = "#1a1020";

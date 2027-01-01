@@ -64,7 +64,7 @@ function shotSprite(r, color) {
   return sprite;
 }
 
-const FONT = "Cubic, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+const FONT = "Cubic, sans-serif";
 export class Renderer {
   constructor(canvas, fx) {
     this.c = canvas;
