@@ -4120,3 +4120,17 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
 @media (orientation:landscape) and (max-aspect-ratio:8/5) {
   .lb .lb-roster {margin-top:0}
 }
+
+/* Header controls share one grid so the element/trait/detail boundaries
+   track name, level, and experience instead of an unrelated flex row. */
+.lb .li-head {grid-template-columns:max-content minmax(0,1fr) max-content max-content}
+.lb .li-chips {display:contents}
+.lb .li-nrow .li-kit {grid-column:3 / 5}
+.lb .li-xp {grid-column:2 / 5}
+.lb .li-chips .el-chip {grid-column:1;grid-row:3;justify-content:center}
+.lb .li-chips .role {grid-column:2 / 4;grid-row:3;min-width:0;display:flex;justify-content:center;align-items:center}
+.lb .li-chips .li-more {grid-column:4;grid-row:3;margin:0;min-width:3.5em;box-sizing:border-box}
+.lb .li-chips .role {padding-inline:.16em}
+@media (orientation:landscape) and (min-aspect-ratio:181/100) {
+  .lb .li-chips .li-more {min-width:3.85em}
+}
