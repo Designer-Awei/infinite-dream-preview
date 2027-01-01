@@ -322,7 +322,7 @@ export function mountChest(playrow,onClaim) {
   // The chest, including coins and invisible hit area, does not exist until
   // stage 2 is cleared. Legacy accounts use the same unlock threshold.
   if(!featureOpen(load(),"chest"))return;
-  const button=el("button","dream-chest",chestArt());
+  const button=el("button","dream-chest",'<i class="lb-companion-ground" aria-hidden="true"></i>'+chestArt());
   const hit=el("div","chest-hit");
   hit.append(button);playrow.append(hit);
   button.title="梦境宝箱";button.setAttribute("aria-label",button.title);

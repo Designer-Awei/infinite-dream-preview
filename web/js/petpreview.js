@@ -71,7 +71,14 @@ function draw(now){
       // real==='center': each stage's resting pose centred up and down instead of standing on the 终极's ground line
       rest=v.real==='center'&&boxOf(key,'rest',null,meta.clips[key].idle_e.slice(0,1),actor.page);
       tx=W/2-(bx+w/2)*k;ty=rest?H/2-(rest[1]+rest[3]/2)*k:ground-an[1]*k;
-    }else{k=Math.min(W/(w+12),H/(h+12));tx=(W-w*k)/2-bx*k;ty=(v.alignTop?0:(H-h*k)/2)-by*k;}
+    }else{
+      k=Math.min(W/(w+12),H/(h+12));
+      // The lobby preview stands on the new companion island. Use the
+      // stable combined idle/cast bounds to keep the feet on one ground line.
+      if(v.clip==='lobby')k=Math.min(k,H*.90/h);
+      tx=(W-w*k)/2-bx*k;
+      ty=v.clip==='lobby'?H*.90-(by+h)*k:(v.alignTop?0:(H-h*k)/2)-by*k;
+    }
     // Stop at native source density. A 256-cell already drawn to >=256
     // backing pixels gains no actor detail from more rasterization.
     const density=Math.min(2,Math.max(1,Math.ceil(Math.min(v.targetDensity,1/k)*4)/4));

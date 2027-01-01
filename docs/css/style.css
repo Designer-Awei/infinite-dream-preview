@@ -267,7 +267,8 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
   --lb-safe-width:calc(var(--lb-content-width) / .96);
   --lb-panel-width:calc(var(--lb-safe-width) * .295);
   --lb-right-width:calc(var(--lb-safe-width) * .28);
-  --hero-axis:calc(var(--lb-left-edge) + var(--lb-content-width) * .5104167 - clamp(0px, var(--lb-safe-width) * .09 - 15vh, 4.5vh));
+  --lb-base-hero-axis:calc(var(--lb-left-edge) + var(--lb-content-width) * .5104167 - clamp(0px, var(--lb-safe-width) * .09 - 15vh, 4.5vh) - 1vw);
+  --hero-axis:var(--lb-base-hero-axis);
   --lb-hero-clear-width:max(80px,min(calc(2 * (var(--hero-axis) - var(--lb-left-edge) - var(--lb-panel-width) - 6px)),calc(2 * (100vw - var(--lb-right-edge) - var(--lb-right-width) - var(--hero-axis) - 6px))));
 }
 /* Keep the one visible rotating background and halo centered on the character. */
@@ -2732,7 +2733,8 @@ body.touchmode .pet-ride-btn small { display:none; }
 }
 /* ---------------------------------------------------------------- 称号: one rarity template for every title plate */
 .ttl { --tc: #d8d4e4; --tb: #2a2638; position: relative; display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 10px; border: 2px solid var(--tc); border-radius: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--tb) 70%, #fff 12%), var(--tb)); color: var(--tc); font-size: 13px; line-height: 1; box-shadow: 0 0 0 2px #0c0814; white-space: nowrap; vertical-align: middle; }
-.ttl b { position: relative; z-index: 1; font-weight: normal; -webkit-text-stroke: var(--ui-native-stroke, 2px) #0c0814; text-shadow: var(--ui-safe-outline-2-0c0814, none); paint-order: stroke fill; }
+/* Cubic ink runs high inside its line box; correct the text only (not the rarity plate). */
+.ttl b { position: relative; top: .055em; z-index: 1; font-weight: normal; -webkit-text-stroke: var(--ui-native-stroke, 2px) #0c0814; text-shadow: var(--ui-safe-outline-2-0c0814, none); paint-order: stroke fill; }
 .ttl .tt-sh { position: absolute; inset: 0; overflow: hidden; border-radius: 2px; pointer-events: none; }
 .ttl.t-r { --tc: #5aa8ff; --tb: #12244a; animation: ttlPulse 2.4s ease-in-out infinite; }
 .ttl.t-e { --tc: #c27bff; --tb: #2a1248; }
@@ -4136,4 +4138,47 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
 .lb .li-chips .role {padding-inline:.16em}
 @media (orientation:landscape) and (min-aspect-ratio:181/100) {
   .lb .li-chips .li-more {min-width:3.85em}
+}
+
+/* Approved Mini Game utility lane: match the complete visible island footprint.
+   A static 64x26 sprite adds no per-frame Canvas/compositing work. */
+.lb {
+  --lb-companion-pet:calc(var(--lb-right-width) * .32);
+  --lb-companion-chest:min(calc(var(--lb-right-width) * .256),15vh);
+  --lb-companion-gap:8px;
+  --lb-companion-shadow:5px;
+  --lb-companion-tile:calc((var(--lb-right-width) - 2 * var(--lb-companion-gap)) / 3 / 1.05);
+}
+@media (orientation:landscape) and (max-aspect-ratio:9/5) {
+  .lb { --lb-companion-gap:calc(6 * var(--lu)); }
+}
+.lb .lb-pet {
+  /* .90s ground line + .80s * (26/64) * .68 below ground. */
+  top:calc(var(--lb-companion-tile) + var(--lb-companion-shadow) - var(--lb-companion-pet) * 1.121);
+  isolation:isolate;
+}
+.lb .lb-pet::before,.lb .dream-chest .lb-companion-ground {
+  content:"";position:absolute;left:50%;height:auto;aspect-ratio:64/26;
+  background:url(../assets/ui/lobby-companion-island.png) center/100% 100% no-repeat;
+  image-rendering:pixelated;transform:translateX(-50%);pointer-events:none;z-index:-1;
+}
+.lb .lb-pet::before {width:80%;top:79.6%}
+.lb .lb-pet-preview {position:relative;z-index:0}
+.lb .dream-chest {
+  /* Keep the full 1.1515s artwork above the real play row/safe bottom;
+     the chest source sprite and its coins retain their original scale. */
+  width:var(--lb-companion-chest);top:auto;
+  bottom:calc(var(--lb-companion-chest) * .152 + 1px);
+  transform:translateX(-50%);isolation:isolate;
+}
+.lb .dream-chest .lb-companion-ground {width:120%;top:66.4%}
+
+/* Short landscape screens: the decoration lane, not the right panel, is the
+   stage's real clearance boundary. Shift/scaled-to-fit only where necessary. */
+@media (orientation:landscape) and (max-aspect-ratio:9/5) {
+  .lb {
+    --lb-companion-left:calc(100vw - var(--lb-right-edge) - var(--lb-right-width) - 8 * var(--lu) - var(--lb-companion-pet) / 2 - var(--lb-companion-chest) * .70);
+    --hero-axis:min(var(--lb-base-hero-axis),calc((var(--lb-left-edge) + var(--lb-panel-width) + var(--lb-companion-left)) / 2 + 1.5vw));
+  }
+  .lb .lb-island {width:min(100%,64vh,var(--lb-hero-clear-width),max(80px,calc(2 * (var(--lb-companion-left) - var(--hero-axis) - 4px))))}
 }

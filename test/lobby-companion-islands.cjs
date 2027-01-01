@@ -1,0 +1,23 @@
+const fs=require('fs'),path=require('path'),http=require('http'),assert=require('node:assert/strict');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'../.cache/qa/node_modules/playwright');
+const root=path.resolve(__dirname,'../web'),out=process.env.QA_OUT||path.resolve(__dirname,'../.cache/qa/companion-islands');
+fs.mkdirSync(out,{recursive:true});
+const views=[[804,360],[480,320],[640,360],[932,430],[1024,683],[1280,720]];
+const ids=['deepseek','gpt','glm','grok','claude','doubao','qwen'];
+(async()=>{
+ const server=http.createServer((r,s)=>{let f=path.join(root,decodeURIComponent(r.url.split('?')[0]));if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');if(!fs.existsSync(f)){s.writeHead(404);return s.end()}s.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.woff':'font/woff','.ttf':'font/ttf','.json':'application/json','.webp':'image/webp'})[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(s)});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const b=await chromium.launch({channel:'chrome',args:['--mute-audio']});
+ try{for(const [width,height] of views){
+  const c=await b.newContext({viewport:{width,height},deviceScaleFactor:width>=1024?2:3,isMobile:true,hasTouch:true});const p=await c.newPage(),err=[];p.on('pageerror',e=>err.push(e.message));
+  await p.addInitScript(({ids,egg})=>{localStorage.setItem('ai-girls-dungeon-v1',JSON.stringify({name:'玩家0088',sel:'glm',chars:ids,seenUnlock:ids,tutorialSeen:true,stats:{runs:1},music:false,sound:false,tokens:4097,pets:egg?{eggs:{base:1}}:{list:[{uid:'qa-fox',id:'fox',stage:3,q:4,xp:1200,skin:'gold',traits:[['dmg',4],['rate',2]]}],equipped:'qa-fox'},story:{v:1,high:30,legacy:false,history:{},keep:[],pool:[],shovels:{},notices:[],tips:{pull:true},paid:{},credit:[],warehouse:true,hatched:true,compensation:[],chest:{at:Date.now(),stored:43200000,rare:0,gems:360000000000,stars:43200000000,loot:{base:1},rolls:4}}}));},{ids,egg:width===480});
+  await p.goto('http://127.0.0.1:'+server.address().port);await p.waitForSelector('.dream-chest');await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(3000);
+  for(let i=0;i<8;i++){const dismiss=p.locator('.ttl-new').getByRole('button',{name:'好的',exact:true});if(!await dismiss.isVisible())break;await dismiss.click();await p.waitForTimeout(300)}
+  assert.equal(await p.locator('.modal').count(),0,'unexpected modal covers lobby');
+  await (await c.newCDPSession(p)).send('Emulation.setCPUThrottlingRate',{rate:16});
+  const result=await p.evaluate(()=>{const q=s=>document.querySelector(s),r=s=>q(s).getBoundingClientRect(),pet=r('.lb-pet'),tile=r('.lb-tile.t-gacha'),pg=getComputedStyle(q('.lb-pet'),'::before'),cg=r('.dream-chest .lb-companion-ground'),right=r('.lb-right'),hero=r('.lb-hero'),stage=r('.lb-center'),island=r('.lb-island'),glow=r('.lb-glow'),rays=getComputedStyle(q('.lobby.lb'),'::before'),panel=r('.lb-info');const center=a=>a.left+a.width/2,petBottom=pet.top+parseFloat(pg.top)+parseFloat(pg.height),rayAxis=parseFloat(rays.left)+parseFloat(rays.width)/2;
+  return {petBottom,tileBottom:tile.bottom+5,petTop:pet.top,chestBottom:cg.bottom,safeBottom:right.bottom,petCenter:center(pet),chestCenter:center(r('.dream-chest')),stage:center(stage),hero:center(hero),island:center(island),rayAxis,glow:center(glow),heroGap:hero.left-panel.right,petGap:pet.left-hero.right,asset:pg.backgroundImage,chestAsset:getComputedStyle(q('.lb-companion-ground')).backgroundImage};});
+  assert(Math.abs(result.petBottom-result.tileBottom)<2,JSON.stringify(result));assert(result.chestBottom<=result.safeBottom+.5,JSON.stringify(result));assert(Math.abs(result.petCenter-result.chestCenter)<1,JSON.stringify(result));for(const v of ['hero','island','rayAxis','glow'])assert(Math.abs(result.stage-result[v])<1,JSON.stringify(result));assert(result.asset.includes('lobby-companion-island.png')&&result.chestAsset.includes('lobby-companion-island.png'));assert(result.heroGap>=3,JSON.stringify(result));
+  await p.screenshot({path:out+'/'+width+'x'+height+'.png'});assert.deepEqual(err,[]);console.log('PASS',width,height,JSON.stringify(result));await c.close();
+ }}finally{await b.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
