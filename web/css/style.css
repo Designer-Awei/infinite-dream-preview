@@ -2732,7 +2732,8 @@ body.touchmode .pet-ride-btn small { display:none; }
 }
 /* ---------------------------------------------------------------- 称号: one rarity template for every title plate */
 .ttl { --tc: #d8d4e4; --tb: #2a2638; position: relative; display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 10px; border: 2px solid var(--tc); border-radius: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--tb) 70%, #fff 12%), var(--tb)); color: var(--tc); font-size: 13px; line-height: 1; box-shadow: 0 0 0 2px #0c0814; white-space: nowrap; vertical-align: middle; }
-.ttl b { position: relative; z-index: 1; font-weight: normal; -webkit-text-stroke: var(--ui-native-stroke, 2px) #0c0814; text-shadow: var(--ui-safe-outline-2-0c0814, none); paint-order: stroke fill; }
+/* Cubic ink runs high inside its line box; correct the text only (not the rarity plate). */
+.ttl b { position: relative; top: .055em; z-index: 1; font-weight: normal; -webkit-text-stroke: var(--ui-native-stroke, 2px) #0c0814; text-shadow: var(--ui-safe-outline-2-0c0814, none); paint-order: stroke fill; }
 .ttl .tt-sh { position: absolute; inset: 0; overflow: hidden; border-radius: 2px; pointer-events: none; }
 .ttl.t-r { --tc: #5aa8ff; --tb: #12244a; animation: ttlPulse 2.4s ease-in-out infinite; }
 .ttl.t-e { --tc: #c27bff; --tb: #2a1248; }
