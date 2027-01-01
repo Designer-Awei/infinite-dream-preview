@@ -914,7 +914,7 @@ function updatePlay(s, cid) {
 const settingsSVG={
   sound:'<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M2 8H6L11 3V17L6 12H2Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M14 6Q18 10 14 14M17 4Q22 10 17 16"/></svg>',
   music:'<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 14V4L17 2V12M8 6L17 4"/><circle fill="currentColor" cx="5.4" cy="14" r="3"/><circle fill="currentColor" cx="14.4" cy="12" r="3"/></svg>',
-  pen:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13L13 3L17 7L7 17L2 18Z" fill="currentColor"/></svg>'
+  pen:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 12.5L13.5 2.5L17.5 6.5L7.5 16.5L2.5 17.5Z" fill="currentColor"/></svg>'
 };
 function showSettings(lobby) {
   const m=load(),md=el("div","modal settings-md");
