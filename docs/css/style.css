@@ -4216,6 +4216,7 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
 .set-compact .set-player {flex:1;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .set-compact .set-name svg {width:23px;height:23px;flex:none}
 .set-compact .set-action {border:2.4px solid var(--ink);border-radius:8px;background:linear-gradient(#ff9ad6,#e0408e);box-shadow:none;text-align:center;padding:0 4px;white-space:nowrap;display:grid;place-items:center;isolation:isolate}
+.set-compact .set-action {-webkit-text-stroke:var(--ui-native-stroke,3px) var(--ink);text-shadow:var(--ui-safe-outline-3-ink,none)}
 .set-compact .set-action.blue {background:linear-gradient(#75d2ff,#347bd4)}
 .set-compact .set-action.green {background:linear-gradient(#8cff7a,#2fbf4a)}
 .set-compact .set-action::before {content:"";height:2px;position:absolute;top:3px;left:4px;right:4px;border-radius:2px;background:rgba(255,255,255,.65);pointer-events:none}
