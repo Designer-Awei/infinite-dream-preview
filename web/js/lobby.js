@@ -935,7 +935,8 @@ function showSettings(lobby) {
   const tools=el('div','set-save'),version=el('div','muted set-v');
   tools.append(action('导出存档','blue',showSaveExport),action('导入存档','green',showSaveImport));
   q('.set-g',md).append(tg('音效','sound',setSound),tg('音乐','music',setMusic),name,action('游戏反馈','pink',showContact),tools,version);
-  version.textContent=`版本 ${localVersion || "dev"}${nativeInfo.version ? " · 安装包 " + nativeInfo.version : ""}${window.Capacitor ? " · 启动时自动增量更新" : ""}`;
+  version.append(el("span","set-version-code",`版本 ${localVersion || "dev"}`));
+  if(nativeInfo.version || window.Capacitor)version.append(el("span","set-version-native",[nativeInfo.version ? "安装包 " + nativeInfo.version : "",window.Capacitor ? "启动时自动增量更新" : ""].filter(Boolean).join(" · ")));
   md.onclick=e=>{if(e.target===md)md.remove();};
   uiRoot().appendChild(md);
 }

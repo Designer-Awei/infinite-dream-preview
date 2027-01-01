@@ -15,12 +15,13 @@ const ids=['deepseek','gpt','glm','grok','claude','doubao','qwen'];
   assert.equal(await p.locator('.lb .name-pill').count(),0);
   const bounds=await p.evaluate(()=>{const q=s=>document.querySelector(s),r=s=>{const b=q(s).getBoundingClientRect();return{x:b.x,y:b.y,w:b.width,h:b.height}},v=q('.set-player'),p=q('.set-p');return {panel:r('.set-p'),title:r('.set-p h2'),name:r('.set-name'),feedback:r('.set-g > .set-action'),sound:r('.set-sound'),music:r('.set-music'),save:r('.set-save'),version:r('.set-v'),nameFit:v.scrollWidth<=v.clientWidth,overflow:p.scrollHeight>p.clientHeight+1,innerWidth,innerHeight}});
   const {panel,title,name,feedback,sound,music,save,version}=bounds,cy=a=>a.y+a.h/2;
+  const gap=await p.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),n=r('.set-name'),s=r('.set-sound .set-toggle'),m=r('.set-music .set-toggle');return {a:s.top-n.bottom,b:m.top-s.bottom};});assert(Math.abs(gap.a-gap.b)<.5,JSON.stringify(gap));
   assert(bounds.nameFit&&!bounds.overflow,JSON.stringify(bounds));
   assert(Math.abs(name.w-feedback.w)<.5&&Math.abs(name.x+name.w/2+feedback.x+feedback.w/2-w)<1,JSON.stringify(bounds));
   assert(Math.abs(cy(name)-cy(feedback))<.5&&Math.abs(cy(sound)-cy(save))<.5&&Math.abs(cy(music)-cy(version))<.5,JSON.stringify(bounds));
   assert(name.y-title.y-title.h>=12&&title.y-panel.y>=12,JSON.stringify(bounds));assert(panel.x>=0&&panel.y>=0&&panel.x+panel.w<=w&&panel.y+panel.h<=h,JSON.stringify(bounds));
   // Native APK adds the install version and OTA description; preserve the entire text without shifting the third row.
-  const native=await p.evaluate(()=>{const v=document.querySelector('.set-v'),m=document.querySelector('.set-music'),s=v.textContent;v.textContent='版本 20270101.1345-ffeb9b · 安装包 1.3.3 · 启动时自动增量更新';const a=v.getBoundingClientRect(),b=m.getBoundingClientRect();const result={fit:v.scrollWidth<=v.clientWidth,center:Math.abs(a.y+a.height/2-b.y-b.height/2),height:a.height,row:b.height};v.textContent=s;return result;});
+  const native=await p.evaluate(()=>{const v=document.querySelector('.set-v'),m=document.querySelector('.set-music'),s=v.innerHTML;v.innerHTML='<span>版本 20270101.1345-ffeb9b</span><span>安装包 1.3.3 · 启动时自动增量更新</span>';const a=v.getBoundingClientRect(),b=m.getBoundingClientRect();const result={fit:v.scrollWidth<=v.clientWidth,center:Math.abs(a.y+a.height/2-b.y-b.height/2),height:a.height,row:b.height};v.innerHTML=s;return result;});
   assert(native.fit&&native.center<.5&&native.height<=native.row+1,JSON.stringify(native));
   await (await c.newCDPSession(p)).send('Emulation.setCPUThrottlingRate',{rate:16});
   await p.screenshot({path:out+'/'+w+'x'+h+'.png'});

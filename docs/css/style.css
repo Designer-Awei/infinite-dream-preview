@@ -4199,6 +4199,9 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
 .set-compact .set-music {grid-column:1;grid-row:3}
 .set-compact .set-g > .set-action {grid-column:2;grid-row:1}
 .set-compact .set-save {grid-column:2;grid-row:2;gap:12px}
+/* Name frame is 36px tall, the audio tracks 27px: equal visible gaps need
+   an optical offset of (36−27)/4 in both columns of the middle row. */
+.set-compact .set-sound,.set-compact .set-save {position:relative;top:2.25px}
 .set-compact .set-v {grid-column:2;grid-row:3;align-self:center}
 .set-compact button {font:inherit;box-sizing:border-box;color:#fff;cursor:pointer;min-width:0;height:36px;position:relative}
 .set-compact .set-audio {display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;text-align:left}
@@ -4222,6 +4225,7 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
 .set-compact .set-action::before {content:"";height:2px;position:absolute;top:3px;left:4px;right:4px;border-radius:2px;background:rgba(255,255,255,.65);pointer-events:none}
 .set-compact .set-action:active,.set-compact .set-name:active {transform:translateY(1px)}
 .set-compact .set-v {font-size:11px;line-height:1.3;margin:0;text-align:center;overflow-wrap:anywhere}
+.set-compact .set-v span {display:block}
 @media (max-width:500px) {
   .set-p.set-compact {padding-inline:14px}
   .set-compact .set-g,.set-compact .set-save {column-gap:12px}
