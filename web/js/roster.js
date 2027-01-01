@@ -43,7 +43,7 @@ export function attachRoster(root, cards, initial, onSelect) {
     frame = requestAnimationFrame(tick);
   }
   const go = i => snap(position + wrap(i - position));
-  const pitch = () => (root.getBoundingClientRect().width + parseFloat(getComputedStyle(root).columnGap)) / 5;
+  const pitch = () => (root.getBoundingClientRect().width + parseFloat(getComputedStyle(root).columnGap)) / (Number(getComputedStyle(root).getPropertyValue("--roster-visible")) || 5);
   root.onpointerdown = e => {
     if (!e.isPrimary || e.button !== 0 || drag) return;
     stop();

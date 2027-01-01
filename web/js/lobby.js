@@ -1119,7 +1119,7 @@ export function showGacha() {
     <div class="rates">概率 <b style="color:#ffd84a">SSR 3%</b> · <b style="color:#d6a8ff">SR 14%</b> · <b style="color:#8ac8ff">R 33%</b> · N&nbsp;50%<span class="rf"><span class="rf-sep"> ｜ </span>满级的重复天赋返还晶石</span></div>`;
   const b = q(".gp-btns", s);
   const b1 = btn(`<span>单抽</span><small>${GACHA.cost1}<i class="cur gem"></i></small>`, "blue pull-btn", () => doPull(1));
-  const b10 = btn(`<span>十连</span><small>${GACHA.cost10}<i class="cur gem"></i> · 必出SR</small>`, "pink pull-btn", () => doPull(10));
+  const b10 = btn(`<span>十连</span><small>${GACHA.cost10}<i class="cur gem"></i></small>`, "pink pull-btn", () => doPull(10));
   if (m.tokens < GACHA.cost1) b1.classList.add("poor");
   if (m.tokens < GACHA.cost10) b10.classList.add("poor");
   b.append(b1, b10);
