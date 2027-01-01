@@ -59,7 +59,7 @@ try{
  const desktop=await create('桌面测试',1280);await desktop.p.evaluate(async()=>{(await import('./js/saveui.js')).showSaveExport();});await desktop.p.screenshot({path:out+'/export-1280.png'});
  // Existing rename UI must enforce eight Unicode code points without charging for a rejected name.
  await desktop.p.getByRole('button',{name:'关闭',exact:true}).click();
- await desktop.p.locator('.name-pill').click();await desktop.p.locator('.rn-in').fill('一二三四五六七八九');
+ await desktop.p.locator('.set-btn').click();await desktop.p.locator('.set-name').click();await desktop.p.locator('.rn-in').fill('一二三四五六七八九');
  await desktop.p.locator('.rn-in').dispatchEvent('input');assert.match(await desktop.p.locator('.rn-err').innerText(),/最多 8 个字/);
  const beforeName=await desktop.p.evaluate(()=>localStorage.getItem('ai-girls-dungeon-v1'));
  await desktop.p.locator('.rn-acts .btn:last-child').click();assert.equal(await desktop.p.evaluate(()=>localStorage.getItem('ai-girls-dungeon-v1')),beforeName);

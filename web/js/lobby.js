@@ -120,7 +120,6 @@ export function showLobby() {
   <div class="topbar">
     <div class="lb-brand"><div class="logo outline">无限梦境<span>INFINITE DREAM</span></div><button class="ttl-entry" title="称号"></button></div>
     <div class="spacer"></div>
-    <button class="pill o1 name-pill" title="点击改名"><span>👤</span><span class="pname"></span></button>
     <button class="pill o1 curpill" data-cur="gem"><i class="cur gem"></i><span class="tok">${m.tokens}</span></button>
     <button class="btn small tb-ico codex-btn t-codex" title="怪物图鉴"><span>👾</span></button>
     <button class="btn small tb-ico help-btn t-help" title="玩法说明"><span>📖</span></button>
@@ -136,7 +135,6 @@ export function showLobby() {
     <div class="lb-play"></div>
   </div>`;
   root.appendChild(s);
-  q(".pname", s).textContent = m.name;
   // 称号 entry beside the logo: the worn title's plate (or a plain 称号 tag with how many are owned)
   const te = q(".ttl-entry", s);
   const drawTtl = () => {
@@ -147,8 +145,7 @@ export function showLobby() {
   };
   te.onclick = () => (sfx("click"), showTitles("adv", drawTtl));
   drawTtl();
-  q(".name-pill", s).onclick = () => (sfx("click"), showRename(s));
-  q(".set-btn", s).onclick = () => (sfx("click"), showSettings());
+  q(".set-btn", s).onclick = () => (sfx("click"), showSettings(s));
   // the partner entry (宠物仓库): the carried pet (with its 异色), else the most grown one; an egg when there are only eggs
   const refreshPartner=()=>{
     const current=q('.lb-pet',s);
@@ -913,27 +910,39 @@ function updatePlay(s, cid) {
   pk.innerHTML=guide?'<span class="pc-ico">📖</span><span class="pc-t outline">说明</span>':'<span class="pc-t outline">噩梦</span>'+(s.trial?'<span class="pc-state outline">开启</span>':'');
 }
 
-function showSettings() {
-  const m = load();
-  const md = el("div", "modal");
-  // two even columns: toggles, save tools, then a full-width close; the version line sits clear below the buttons
-  md.innerHTML = `<div class="panel set-p"><h2 class="outline">设置</h2><div class="set-g"></div><div class="muted set-v"></div></div>`;
-  const tg = (label, key, fn) =>
-    btn(`${label}：${m[key] ? "开" : "关"}`, m[key] ? "green" : "gray", (ev) => {
-      m[key] = !m[key];
-      fn && fn(m[key]);
-      save();
-      const b=ev.target.closest("button");b.innerHTML = `${label}：${m[key] ? "开" : "关"}`;b.classList.toggle("green",m[key]);b.classList.toggle("gray",!m[key]);
-    });
-  q(".set-g", md).append(tg("音效", "sound", setSound), tg("音乐", "music", setMusic), btn("导出存档", "blue", () => showSaveExport()), btn("导入存档", "green", () => showSaveImport()), btn("联系作者", "pink", () => showContact()));
-  q(".set-v", md).textContent = `版本 ${localVersion || "dev"}${nativeInfo.version ? " · 安装包 " + nativeInfo.version : ""}${window.Capacitor ? " · 启动时自动增量更新" : ""}`;
-  md.onclick = (e) => e.target === md && md.remove();
+// Same compact control language as the accepted Mini Game settings.
+const settingsSVG={
+  sound:'<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M2 8H6L11 3V17L6 12H2Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M14 6Q18 10 14 14M17 4Q22 10 17 16"/></svg>',
+  music:'<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 14V4L17 2V12M8 6L17 4"/><circle fill="currentColor" cx="5.4" cy="14" r="3"/><circle fill="currentColor" cx="14.4" cy="12" r="3"/></svg>',
+  pen:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13L13 3L17 7L7 17L2 18Z" fill="currentColor"/></svg>'
+};
+function showSettings(lobby) {
+  const m=load(),md=el("div","modal settings-md");
+  md.innerHTML='<div class="panel set-p set-compact"><h2 class="outline">设置</h2><div class="set-g"></div></div>';
+  const tg=(caption,key,apply)=>{
+    const b=el('button','set-audio set-'+key);
+    b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-label',caption);
+    b.innerHTML=settingsSVG[key]+'<span class="set-audio-label">'+caption+'</span><span class="set-toggle"><b></b><i></i></span>';
+    const refresh=()=>{const on=!!m[key];b.classList.toggle('green',on);b.classList.toggle('gray',!on);b.setAttribute('aria-checked',String(on));q('.set-toggle b',b).textContent=on?'开启':'关闭';};
+    b.onclick=e=>{e.stopPropagation();sfx('click');m[key]=!m[key];apply(m[key]);save();refresh();};
+    refresh();return b;
+  };
+  const name=el('button','set-name','<span class="set-player"></span>'+settingsSVG.pen);
+  name.type='button';name.title='修改名称';name.setAttribute('aria-label','修改名称');
+  const refreshName=()=>{q('.set-player',name).textContent=load().name;};
+  refreshName();name.onclick=()=>{sfx('click');showRename(lobby,refreshName);};
+  const action=(label,skin,fn)=>{const b=el('button','set-action '+skin,label);b.type='button';b.onclick=e=>{e.stopPropagation();sfx('click');fn();};return b;};
+  const tools=el('div','set-save'),version=el('div','muted set-v');
+  tools.append(action('导出存档','blue',showSaveExport),action('导入存档','green',showSaveImport));
+  q('.set-g',md).append(tg('音效','sound',setSound),tg('音乐','music',setMusic),name,action('游戏反馈','pink',showContact),tools,version);
+  version.textContent=`版本 ${localVersion || "dev"}${nativeInfo.version ? " · 安装包 " + nativeInfo.version : ""}${window.Capacitor ? " · 启动时自动增量更新" : ""}`;
+  md.onclick=e=>{if(e.target===md)md.remove();};
   uiRoot().appendChild(md);
 }
 
 /** rename: the first change is free, every later one costs RENAME_COST 晶石 */
 export const RENAME_COST = 500, NAME_MAX = PLAYER_NAME_MAX;
-export function showRename(lobby) {
+export function showRename(lobby,onChange) {
   const m = load(), free = !m.renamed;
   const md = el("div", "modal");
   md.innerHTML = `<div class="panel rn-p"><h2 class="outline">修改名称</h2>
@@ -963,10 +972,10 @@ export function showRename(lobby) {
     md.remove();
     toast(free ? `已改名为「${m.name}」` : `已改名为「${m.name}」，消耗 ${RENAME_COST} 晶石`);
     if (lobby) {
-      q(".pname", lobby).textContent = m.name;
       const t = q(".tok", lobby);
       if (t) t.textContent = m.tokens;
     }
+    onChange?.();
   });
   const refresh = () => {
     const e = check();
@@ -983,10 +992,10 @@ export function showRename(lobby) {
 }
 
 /** the author's contact details (tap a line to copy it) */
-const CONTACT = [["Email", "1974379701@qq.com"], ["微信", "WZin9921"]];
+const CONTACT = [["Email", "1974379701@qq.com"], ["微信", "WZin9921"], ["QQ 群", "235616385"]];
 function showContact() {
   const md = el("div", "modal");
-  md.innerHTML = `<div class="panel ct-p"><h2 class="outline">联系作者</h2>${CONTACT.map(([k, v]) => `<button class="ct-row" data-v="${v}"><span class="o1">${k}</span><b>${v}</b><small>点击复制</small></button>`).join("")}<div class="muted ct-tip">有建议或发现 bug，欢迎联系～</div></div>`;
+  md.innerHTML = `<div class="panel ct-p"><h2 class="outline">游戏反馈</h2>${CONTACT.map(([k, v]) => `<button class="ct-row" data-v="${v}"><span class="o1">${k}</span><b>${v}</b><small>点击复制</small></button>`).join("")}<div class="muted ct-tip">有建议或发现 bug，欢迎联系～</div></div>`;
   md.querySelectorAll(".ct-row").forEach((b) => (b.onclick = async () => {
     const v = b.dataset.v;
     let ok = false;

@@ -634,7 +634,7 @@ module.exports=async(page,out,mode)=>{
       await page.waitForTimeout(350);
       await page.evaluate(()=>{
         const rect=s=>document.querySelector(s).getBoundingClientRect();
-        for(const [l,r] of [['.lb-brand .logo','.ttl-entry'],['.ttl-entry','.name-pill'],['.name-pill','.curpill'],['.li-name','.li-level'],['.li-level','.li-kit']]){
+        for(const [l,r] of [['.lb-brand .logo','.ttl-entry'],['.ttl-entry','.curpill'],['.li-name','.li-level'],['.li-level','.li-kit']]){
           ok(rect(l).right<=rect(r).left+1,[innerWidth,l,r,rect(l).right,rect(r).left]);
         }
       });

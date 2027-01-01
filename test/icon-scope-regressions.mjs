@@ -59,7 +59,7 @@ try {
     const names=${JSON.stringify(names)},different=[];
     for(const name of names){const a=baseline.icon(name),b=current.icon(name);if(a.toDataURL()!==b.toDataURL())different.push(name)}
     const freeze=document.createElement('style');freeze.textContent='*{animation:none!important;transition:none!important}';document.head.appendChild(freeze);
-    const selectors=['.codex-btn span','.help-btn span','.set-btn','.name-pill span','.t-gacha .ti','.t-net .ti','.t-gacha .tl','.t-net .tl','.li-name','.li-level','.play-btn'];
+    const selectors=['.codex-btn span','.help-btn span','.set-btn','.t-gacha .ti','.t-net .ti','.t-gacha .tl','.t-net .tl','.li-name','.li-level','.play-btn'];
     const styles=()=>selectors.map(selector=>{const n=document.querySelector(selector),s=getComputedStyle(n);return{selector,shadow:s.textShadow,stroke:s.webkitTextStrokeWidth,strokeColor:s.webkitTextStrokeColor,font:s.fontFamily,fontSize:s.fontSize,color:s.color,filter:s.filter,border:s.border,boxShadow:s.boxShadow}});
     const currentStyles=styles();const link=document.querySelector('link[rel="stylesheet"]'),old=document.createElement('style');old.textContent=${JSON.stringify(baselineCSS)};document.head.appendChild(old);link.disabled=true;
     const baselineStyles=styles();link.disabled=false;old.remove();

@@ -35,7 +35,7 @@ require('fs').mkdirSync(out,{recursive:true});
       check(all('.lm-track .mcard').length===7&&$('.mcard.on').dataset.id===D.MAP_ORDER[i],'map');
       check(dots.length===3&&dots[i===0?0:i===6?2:1].classList.contains('on'),'dots');
       check(tabs.every(b=>Math.abs(b.offsetWidth-tabs[0].offsetWidth)<=1&&b.offsetHeight===tabs[0].offsetHeight&&b.scrollWidth<=b.clientWidth+1),'equal tabs');
-      for(const [l,r] of [['.lb-brand .logo','.ttl-entry'],['.ttl-entry','.name-pill'],['.name-pill','.curpill'],['.li-name','.li-level'],['.li-level','.li-kit']]){
+      for(const [l,r] of [['.lb-brand .logo','.ttl-entry'],['.ttl-entry','.curpill'],['.li-name','.li-level'],['.li-level','.li-kit']]){
        check(rect(l).right<=rect(r).left+1&&$(l).scrollWidth<=$(l).clientWidth+1,l);
       }
       check(!!$('button.dream-chest')===(h>=2),'chest');
