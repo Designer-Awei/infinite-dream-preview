@@ -3126,7 +3126,8 @@ body.touchmode .pet-ride-btn small { display:none; }
 .lm-track.single .mcard { flex-basis: 100%; transform: none; opacity: 1; }
 .lm-track.single { padding-left: 0; padding-right: 0; margin: 0 9%; }
 @media (max-height: 420px) { .lm-tab { height: 18px; font-size: 10.5px; } .lm-dots.lm-tabs { padding-top: 2px; } .lm-tab em i { width: 5px; height: 5px; } .lm-tab em i.on { width: 10px; } }
-.pact-chip.guide { background: linear-gradient(180deg, #b8f08a, #3aa84a); }
+/* Local guides use the mine’s blue question mark; the green book is global. */
+.pact-chip.guide { background: linear-gradient(180deg, #8ae0ff, #3a8ae8); }
 .pact-chip.guide .pc-ico { font-size: 26px; line-height: 1; }
 @media (max-height: 420px) { .pact-chip.guide .pc-ico { font-size: 20px; } }
 .lm-dots.lm-tabs { padding-left: 0; padding-right: 0; } /* (the tabs span the column, as the single cards do) */

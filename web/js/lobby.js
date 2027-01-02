@@ -122,7 +122,7 @@ export function showLobby() {
     <div class="spacer"></div>
     <button class="pill o1 curpill" data-cur="gem"><i class="cur gem"></i><span class="tok">${m.tokens}</span></button>
     <button class="btn small tb-ico codex-btn t-codex" title="怪物图鉴"><span>👾</span></button>
-    <button class="btn small tb-ico help-btn t-help" title="玩法说明"><span>📖</span></button>
+    <button class="btn small tb-ico help-btn t-help" title="玩法总览" aria-label="玩法总览"><span>📖</span></button>
     <button class="btn gray small fs-btn" title="全屏">⛶</button>
     <button class="btn gray small set-btn" title="设置"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.97 10.09 L22.90 10.54 L22.90 13.46 L19.97 13.91 L18.99 16.28 L20.74 18.67 L18.67 20.74 L16.28 18.99 L13.91 19.97 L13.46 22.90 L10.54 22.90 L10.09 19.97 L7.72 18.99 L5.33 20.74 L3.26 18.67 L5.01 16.28 L4.03 13.91 L1.10 13.46 L1.10 10.54 L4.03 10.09 L5.01 7.72 L3.26 5.33 L5.33 3.26 L7.72 5.01 L10.09 4.03 L10.54 1.10 L13.46 1.10 L13.91 4.03 L16.28 5.01 L18.67 3.26 L20.74 5.33 L18.99 7.72Z M15.6 12 A3.6 3.6 0 1 0 8.4 12 A3.6 3.6 0 1 0 15.6 12Z"/></svg></button>
   </div>
@@ -907,7 +907,9 @@ function updatePlay(s, cid) {
   pk.style.display=pk.hidden?"none":"";
   pk.classList.toggle("guide",guide);
   pk.classList.toggle("on",s.trial);
-  pk.innerHTML=guide?'<span class="pc-ico">📖</span><span class="pc-t outline">说明</span>':'<span class="pc-t outline">噩梦</span>'+(s.trial?'<span class="pc-state outline">开启</span>':'');
+  pk.title=guide?(s.tab==="world"?"梦境大陆说明":"每日梦境说明"):"噩梦契约";
+  pk.setAttribute("aria-label",pk.title);
+  pk.innerHTML=guide?'<span class="pc-ico outline" aria-hidden="true">?</span><span class="pc-t outline">说明</span>':'<span class="pc-t outline">噩梦</span>'+(s.trial?'<span class="pc-state outline">开启</span>':'');
 }
 
 // Same compact control language as the accepted Mini Game settings.
