@@ -6,6 +6,11 @@ import { btn, toast, uiRoot } from './ui.js';
 import { el } from './util.js';
 import { sfx } from './audio.js';
 
+// Welfare rewards may be claimed in quick succession; replace only this
+// entry point's previous toast so two reward notices never stack.
+let welfareNotice;
+function welfareToast(message){welfareNotice?.remove();welfareNotice=toast(message);}
+
 const icon=r=>r.kind==="gems"?'<i class="cur gem"></i>':r.kind==="egg"?'<img alt="" src="'+eggImage("ur")+'">':'<i class="st-ico hur"></i>';
 export function mountWelfare(lobby,onClaim){
   const lane=lobby.querySelector(".lb-right"),gift=el("button","lb-welfare","<i class='lb-welfare-ground'></i>");
@@ -31,8 +36,8 @@ export function mountWelfare(lobby,onClaim){
       claim.disabled=true;
       try{
         const r=claimWelfare();
-        if(r){sfx("win");toast("获得"+r.name+"×"+r.qty);onClaim?.(r);}
-      }catch{toast("奖励领取失败，请重试");}
+        if(r){sfx("win");welfareToast("获得"+r.name+"×"+r.qty);onClaim?.(r);}
+      }catch{welfareToast("奖励领取失败，请重试");}
       render();
     });
     const render=()=>{

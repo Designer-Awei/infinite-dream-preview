@@ -1,3 +1,4 @@
+import { islandRockDepth, islandRockColor } from "./islandrock.mjs";
 import { lobbySheet as lbSheet } from "./assets.js";
 import { attachRoster } from "./roster.js";
 import { idleSeq } from "./hero-idle.js";
@@ -39,6 +40,46 @@ import { stashExchange, readySlots, warehouseSpace } from './petsave.js';
 const q = (s, r) => r.querySelector(s);
 let entered = false; // full entrance animation only the first time per session
 
+// The original 图鉴/玩法 emoji are kept as the platform draws them, but
+// crop the actual ink instead of centering the font's asymmetric advance/line
+// box. Two tiny glyphs are rasterized once, then reused for every lobby.
+const topEmojiCache = new Map();
+function centerTopEmoji(slot) {
+  const glyph = slot.textContent;
+  if (!topEmojiCache.has(glyph)) {
+    const source = document.createElement("canvas");
+    source.width = source.height = 192;
+    const g = source.getContext("2d", {willReadFrequently:true});
+    if (!g) return;
+    g.font = '96px "Cubic", sans-serif';
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = "#fff";
+    g.fillText(glyph,96,96);
+    const pixels = g.getImageData(0,0,192,192).data;
+    let left=192,top=192,right=-1,bottom=-1;
+    for (let y=0;y<192;y++) for(let x=0;x<192;x++) {
+      if(pixels[(y*192+x)*4+3] < 12) continue;
+      left=Math.min(left,x);right=Math.max(right,x);
+      top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    if (right<left || bottom<top) return;
+    const w=right-left+1,h=bottom-top+1;
+    // Crop and preserve native aspect/colour, adding symmetric transparent
+    // padding to make the visible ink centred inside the square slot.
+    const dest=document.createElement("canvas");
+    const size=Math.max(w,h)+4;
+    dest.width=dest.height=size;
+    dest.getContext("2d").drawImage(source,left,top,w,h,(size-w)/2,(size-h)/2,w,h);
+    topEmojiCache.set(glyph,dest.toDataURL());
+  }
+  const img=document.createElement("img");
+  img.src=topEmojiCache.get(glyph);
+  img.alt="";
+  img.className="tb-glyph";
+  slot.replaceWith(img);
+}
+
 // ------------------------------------------------------------------ the island the hero stands on (pixel art)
 function islandCanvas(elemColor) {
   const W = 220, H = 92, c = document.createElement("canvas");
@@ -46,35 +87,27 @@ function islandCanvas(elemColor) {
   c.height = H;
   const g = c.getContext("2d");
   const cx = W / 2, top = 26, rx = 92, ry = 26, depth = 22;
-  // Extrude the exact front contour of the native pixel grass ellipse.
-  // A horizontal soil strip left a transparent crescent at the curved sides.
-  // Keep the original depth and three soil colours, tapering toward the tips.
+  // Uneven solid rock below the exact grass front contour. It keeps the
+  // same top/foot anchors and canvas bounds but has a thicker tapered centre.
   const soilTop = [], soilBottom = [];
   for (let x = -rx; x <= rx; x++) {
     const curve = Math.sqrt(Math.max(0, 1 - (x / rx) ** 2));
     const front = top + Math.floor(curve * ry);
-    const thickness = Math.max(1, Math.round((depth - 3) * curve));
+    const thickness = islandRockDepth(x / rx, depth + 10);
     const bottom = front + thickness;
     soilTop[x + rx] = front;
     soilBottom[x + rx] = bottom;
-    g.fillStyle = "#a8713e";
-    g.fillRect(cx + x, front, 1, thickness + 1);
-    g.fillStyle = "#7a4f2c";
-    g.fillRect(cx + x, front, 1, Math.min(3, thickness + 1));
-    const lower = Math.max(3, Math.ceil(thickness * .64));
-    if (lower <= thickness) {
-      g.fillStyle = "#8a5a30";
-      g.fillRect(cx + x, front + lower, 1, thickness - lower + 1);
+    let start=0,color=islandRockColor(x/rx,0,thickness);
+    for(let y=1;y<=thickness+1;y++){
+      const next=y<=thickness?islandRockColor(x/rx,y,thickness):null;
+      if(next!==color){g.fillStyle=color;g.fillRect(cx+x,front+start,1,y-start);start=y;color=next;}
     }
   }
-  // Scatter soil pixels only inside the connected soil silhouette.
-  for (let i = 0; i < 26; i++) {
-    const x = Math.round(rx - 80 + Math.random() * 158);
-    const lo = Math.max(...soilTop.slice(x, x + 3)) + 3;
-    const hi = Math.min(...soilBottom.slice(x, x + 3)) - 1;
-    if (hi < lo) continue;
-    g.fillStyle = i % 3 ? "#6a4224" : "#c08a50";
-    g.fillRect(cx - rx + x, Math.round(lo + Math.random() * (hi - lo)), 3, 2);
+  // A few substantial stone chips on the plane surfaces. No noise or
+  // detached speckles below the rock; each stays completely inside it.
+  for (const [x,y,w,h,color] of [[-61,.42,7,2,"#805230"],[-44,.63,9,2,"#805230"],[-18,.38,7,2,"#b07b47"],[14,.54,8,2,"#60412a"],[44,.39,8,2,"#b07b47"]]) {
+    const i=x+rx,lo=Math.max(...soilTop.slice(i,i+w))+2,hi=Math.min(...soilBottom.slice(i,i+w))-h+1;
+    if(hi>=lo){g.fillStyle=color;g.fillRect(cx+x,Math.round(lo+(hi-lo)*y),w,h);}
   }
   // grass top: checker ellipse
   for (let y = -ry; y <= ry; y++) {
@@ -188,6 +221,7 @@ export function showLobby() {
     refreshPartner();
   });
   wireCurrency(s);
+  s.querySelectorAll(".topbar .tb-ico > span").forEach(centerTopEmoji);
   const fs = q(".fs-btn", s);
   if (window.Capacitor || !document.documentElement.requestFullscreen) fs.remove();
   else fs.onclick = async () => {
@@ -556,6 +590,18 @@ function renderHero(s, id, swap) {
   const m = load(), c = CHARS[id], open = m.chars.includes(id), e = ELEM[c.elem];
   s.style.setProperty("--ec", e.color);
   s.style.setProperty("--eg", e.glow);
+  // Native 256px lobby atlas union over all 32 animation frames. These
+  // actual alpha limits (plus the static pose) reserve only visible art;
+  // a padded square otherwise wastes scarce horizontal room at 3:2.
+  const bounds={deepseek:[13,242,250,394],gpt:[4,249,246,449],glm:[15,240,250,395],
+    grok:[23,230,250,351],claude:[23,233,250,365],doubao:[49,213,250,235],qwen:[29,226,242,302]}[id];
+  if(bounds){
+    const [l,r,foot,staticWidth]=bounds;
+    s.style.setProperty("--lb-actor-left",Math.max((128-l)/256*1.049,staticWidth/880));
+    s.style.setProperty("--lb-actor-right",Math.max((r-128)/256*1.049,staticWidth/880));
+    s.style.setProperty("--lb-actor-foot",Math.max(0,(256-foot)/256*1.049-.024));
+  }
+
   const hero = q(".lb-hero", s), img = q("img", hero);
   const apply = () => {
     // retry once with a cache-buster if the image fails (e.g. the file host was swapped by a hot update)

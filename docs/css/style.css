@@ -316,8 +316,10 @@ body.touchmode .keys, body.touchmode .pcskills { display: none; }
 @keyframes heroSwap { 0% { transform: translateX(-50%) scale(1); filter: brightness(1); } 35% { transform: translateX(-50%) scale(.6, 1.25); filter: brightness(4); opacity: .3; } 60% { transform: translateX(-50%) scale(1.12, .9); filter: brightness(1.6); opacity: 1; } 100% { transform: translateX(-50%) scale(1); } }
 .lb-hero.hop { animation: hop .6s cubic-bezier(.3,1.6,.5,1); }
 @keyframes hop { 30% { transform: translateX(-50%) translateY(-12%) scale(.95, 1.06); } 60% { transform: translateX(-50%) translateY(0) scale(1.08, .92); } }
-.lb-name { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); font-size: clamp(16px, 2vw, 24px); white-space: nowrap; text-align: center; }
-.lb-name small { display: block; font-size: 12px; color: var(--y1); }
+/* The left details already identify the actor and profession. Keep the
+   internal selection label for existing state consumers, not on the island. */
+.lb-name { display:none; }
+
 .lb-right { position: absolute; right: var(--lb-right-edge); top: 12%; bottom: var(--lb-bottom-edge); width: var(--lb-right-width); display: flex; flex-direction: column; justify-content: space-between; z-index: 3; }
 .lb-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .lb-tile { position: relative; font-family: inherit; color: #fff; border: 3px solid var(--ink); border-radius: 14px; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; box-shadow: 0 5px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,.45); transition: transform .08s; padding: 4px; }
@@ -1890,7 +1892,6 @@ body.mining .hud .keys.gone { opacity: 0; pointer-events: none; }
    so the outline comes from drop-shadows instead) */
 .core-name { background: linear-gradient(90deg, #ffe36a, #ff8ad8, #8ad8ff, #8affc0, #ffe36a) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent !important; text-shadow: none !important; -webkit-text-stroke: 0;
   filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink)); animation: coreflow 3s linear infinite; }
-.lb-name .core-name { display: inline-block; }
 .cd-h .core-name { font-size: .85em; filter: none; }
 @keyframes coreflow { to { background-position: -200% 0; } }
 
@@ -3756,8 +3757,6 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
   .lb .lb-roster .rcard .rq {font-size:calc(22 * var(--lu))}
   .lb .lb-roster .rcard .el-ico {width:calc(15 * var(--lu));height:calc(15 * var(--lu));left:calc(2 * var(--lu));top:calc(2 * var(--lu))}
   .lb .lb-hero {height:min(72%,35vw,calc(var(--lb-hero-clear-width) / 1.049))}
-  .lb .lb-name {font-size:calc(20 * var(--lu))}
-  .lb .lb-name small {font-size:calc(12 * var(--lu))}
   .lb .lb-tiles {gap:calc(6 * var(--lu))!important}
   .lb .lb-tile {border-width:calc(3 * var(--lu));border-radius:calc(12 * var(--lu));padding:calc(3 * var(--lu)) var(--lu);gap:calc(3 * var(--lu));min-width:0}
   .lb .lb-tile .ti {font-size:calc(24 * var(--lu));line-height:1}
@@ -4313,4 +4312,95 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
  .welfare-rail b{width:clamp(32px,8.4vh,48px);font-size:clamp(17px,4vh,24px)}
  .welfare-rail::before{width:18px}.welfare-progress{width:12px}
  .welfare-sheet footer .btn{width:min(54%,258px);font-size:clamp(17px,3.9vh,25px);min-height:48px}
+}
+
+/* Keep the raised selection's complete 3px outer ring clear of the 5px
+   details-panel lip. Reserve the space *inside* the horizontal clip region. */
+.lb .lb-roster {
+  --roster-head:16px;
+  --roster-tail:7px;
+}
+.lb .lb-roster .rcard {
+  top:var(--roster-head);
+  height:calc(100% - var(--roster-head) - var(--roster-tail));
+}
+@media (orientation:landscape) and (max-aspect-ratio:9/5) {
+  .lb .lb-roster {
+    --roster-head:max(calc(7 * var(--lu)),10px,calc(16px - 2 * var(--lu)));
+    --roster-tail:max(5px,calc(5 * var(--lu)));
+  }
+}
+@media (orientation:landscape) and (max-aspect-ratio:8/5) {
+  .lb .lb-roster {
+    --roster-head:max(10px,calc(7 * var(--lu)),calc(16px - 9 * var(--lu)));
+  }
+}
+/* Use the actual ink, not emoji font metrics; gear keeps its vector. */
+.lb .topbar .tb-ico,.lb .topbar .set-btn {display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;letter-spacing:0;line-height:1}
+.lb .topbar .tb-glyph,.lb .topbar .set-btn svg {display:block;width:64%;height:64%;object-fit:contain}
+.lb .topbar .set-btn svg{width:72%;height:72%}
+.lb .topbar .tb-glyph {
+  filter:drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink)) drop-shadow(0 1.5px 0 var(--ink)) drop-shadow(0 -1.5px 0 var(--ink));
+}
+
+/* Optical welfare row insets: the UR egg has transparent pixels, while the
+   rotated crystal has a non-rectangular silhouette. Keep their actual left
+   faces on the same line as the smaller gem, not their element boxes. */
+.welfare-row{--welfare-side:clamp(8px,2.8vh,12px);--welfare-icon-original:clamp(26px,9.8vh,36px);padding-inline:var(--welfare-side) calc(var(--welfare-side) - .8px);grid-template-columns:calc(.75 * var(--welfare-icon-original)) minmax(max-content,1fr) max-content}
+.welfare-icon{justify-items:start}
+.welfare-icon .cur.gem{width:calc(2 / 3 * var(--welfare-icon-original))}
+.welfare-row .welfare-icon img{width:calc(.75 * var(--welfare-icon-original));margin-left:calc(-.1 * var(--welfare-icon-original))}
+.welfare-icon .st-ico.hur{width:var(--welfare-icon-original);transform:translateX(-13%) rotate(45deg) scale(.615)}
+.welfare-modal .welfare-sheet{padding-bottom:calc(clamp(10px,3.4vh,18px) + 6px)}
+.welfare-sheet footer{padding-top:0;margin-top:-2px}
+@media(min-height:481px){
+ .welfare-row{--welfare-side:clamp(12px,2.8vh,18px);--welfare-icon-original:clamp(36px,9.8vh,55px);padding-right:calc(var(--welfare-side) - 1.4px)}
+ .welfare-icon .st-ico.hur{transform:translateX(-10%) rotate(45deg) scale(.615)}
+ .welfare-modal .welfare-sheet{padding-bottom:calc(clamp(18px,4vh,27px) + 8px)}
+ .welfare-sheet footer{margin-top:-4px}
+}
+
+/* Preserve the panel/grid/rail geometry. Move only the claim footer's visual
+   and hit position; short landscape retains clearance from the active row. */
+.welfare-sheet footer{position:relative;top:-6px}
+@media(max-height:340px){.welfare-sheet footer{top:-4px}}
+
+/* Compact landscape: size the complete native sprite by its actual visible
+   bounds, keep the sole contact point inside the grass, and center the
+   combined actor+terrain vertically. Long-screen staging is unchanged. */
+@media (orientation:landscape) and (max-aspect-ratio:9/5) {
+  .lb {
+    --lb-actor-left:.515;--lb-actor-right:.515;--lb-actor-foot:0;
+    --lb-actor-safe-left:calc(var(--lb-left-edge) + var(--lb-panel-width) + 5px);
+    --lb-actor-safe-right:calc(100vw - var(--lb-right-edge) - var(--lb-right-width) - 8 * var(--lu) - .92 * var(--lb-companion-pet) - 4px);
+    --hero-axis:calc((var(--lb-actor-safe-left) + var(--lb-actor-safe-right)) / 2);
+    --lb-ground-width:max(80px,min(calc(var(--lb-safe-width)*.36),64vh,calc(2 * (var(--hero-axis) - var(--lb-actor-safe-left))),calc(2 * (var(--lb-actor-safe-right) - var(--hero-axis)))));
+    --lb-actor-h:max(80px,min(76vh,calc(var(--lb-ground-width)*1.34),calc((var(--hero-axis) - var(--lb-actor-safe-left)) / var(--lb-actor-left)),calc((var(--lb-actor-safe-right) - var(--hero-axis)) / var(--lb-actor-right))));
+    --lb-stage-top:calc(max(calc(8 * var(--lu)),env(safe-area-inset-top)) + var(--tbH) + 7 * var(--lu));
+    --lb-stage-lift:max(0px,min(calc((180vh - 100vw)*.44),calc((100vh - var(--lb-bottom-edge) - var(--lb-stage-top) - var(--lb-actor-h)*1.049 - var(--lb-ground-width)*.24545) * .5)));
+  }
+  .lb .lb-island {width:var(--lb-ground-width);bottom:var(--lb-stage-lift)}
+  .lb .lb-hero {height:var(--lb-actor-h);bottom:calc(var(--lb-stage-lift) + var(--lb-ground-width)*.24545 - var(--lb-actor-h)*var(--lb-actor-foot))}
+  .lb .lb-circle {bottom:calc(var(--lb-stage-lift) + var(--lb-ground-width)*.12);width:calc(var(--lb-ground-width)*.82)}
+  .lb .lb-pillar {bottom:calc(var(--lb-stage-lift) + var(--lb-ground-width)*.24545);height:min(92%,calc(var(--lb-actor-h)*1.22))}
+  .lb .lb-wave {top:calc(100% - var(--lb-stage-lift) - var(--lb-ground-width)*.24545 - var(--lb-actor-h)*.5)}
+  .lb .lb-center > .lbp {margin-top:calc(-3px - var(--lb-stage-lift)*.65)}
+}
+
+/* The highlighted third reward must not crowd the raised claim button.
+   Recover a small responsive amount from each of the three equal rows, not just the last one.
+   The rail follows the same grid; equivalent bottom padding preserves the
+   panel's height and button position. The rotated icon's pre-transform box
+   no longer artificially forces a taller reward row. */
+.welfare-sheet{
+  --welfare-row-height:max(clamp(38px,13.3vh,50px),calc(clamp(26px,9.8vh,36px) + 2 * clamp(6px,1.8vh,10px)));
+  --welfare-row-trim:1.5px;
+}
+.welfare-sheet main{padding-bottom:calc(3 * var(--welfare-row-trim))}
+.welfare-row{height:calc(var(--welfare-row-height) - var(--welfare-row-trim));min-height:0}
+.welfare-icon{height:calc(.75 * var(--welfare-icon-original));grid-template-rows:minmax(0,1fr)}
+@media(max-height:340px){.welfare-sheet{--welfare-row-trim:1.2px}}
+@media(min-height:400px){.welfare-sheet{--welfare-row-trim:1px}}
+@media(min-height:481px){
+ .welfare-sheet{--welfare-row-trim:0px;--welfare-row-height:max(clamp(50px,13.3vh,78px),calc(clamp(36px,9.8vh,55px) + 18px))}
 }
