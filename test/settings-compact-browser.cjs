@@ -13,6 +13,7 @@ const ids=['deepseek','gpt','glm','grok','claude','doubao','qwen'];
   for(let i=0;i<8;i++){const dismiss=p.locator('.ttl-new').getByRole('button',{name:'好的',exact:true});if(!await dismiss.isVisible())break;await dismiss.click();await p.waitForTimeout(300)}
   await p.locator('.set-btn').click();await p.locator('.set-p').waitFor();await p.waitForTimeout(250);
   assert.equal(await p.locator('.lb .name-pill').count(),0);
+  assert(await p.locator('.set-compact .set-action').evaluateAll(bs=>bs.length===3&&bs.every(b=>getComputedStyle(b,'::before').content==='none'||getComputedStyle(b,'::before').display==='none')),'settings buttons must not show the white highlight line');
   const bounds=await p.evaluate(()=>{const q=s=>document.querySelector(s),r=s=>{const b=q(s).getBoundingClientRect();return{x:b.x,y:b.y,w:b.width,h:b.height}},v=q('.set-player'),p=q('.set-p');return {panel:r('.set-p'),title:r('.set-p h2'),name:r('.set-name'),feedback:r('.set-g > .set-action'),sound:r('.set-sound'),music:r('.set-music'),save:r('.set-save'),version:r('.set-v'),nameFit:v.scrollWidth<=v.clientWidth,overflow:p.scrollHeight>p.clientHeight+1,innerWidth,innerHeight}});
   const {panel,title,name,feedback,sound,music,save,version}=bounds,cy=a=>a.y+a.h/2;
   const gap=await p.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),n=r('.set-name'),s=r('.set-sound .set-toggle'),m=r('.set-music .set-toggle');return {a:s.top-n.bottom,b:m.top-s.bottom};});assert(Math.abs(gap.a-gap.b)<.5,JSON.stringify(gap));

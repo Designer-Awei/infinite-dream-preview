@@ -4222,7 +4222,6 @@ button.dream-chest:not(.ready) .chest-light,.chest-stage:not(.ready,.opened) .ch
 .set-compact .set-action {-webkit-text-stroke:var(--ui-native-stroke,3px) var(--ink);text-shadow:var(--ui-safe-outline-3-ink,none)}
 .set-compact .set-action.blue {background:linear-gradient(#75d2ff,#347bd4)}
 .set-compact .set-action.green {background:linear-gradient(#8cff7a,#2fbf4a)}
-.set-compact .set-action::before {content:"";height:2px;position:absolute;top:3px;left:4px;right:4px;border-radius:2px;background:rgba(255,255,255,.65);pointer-events:none}
 .set-compact .set-action:active,.set-compact .set-name:active {transform:translateY(1px)}
 .set-compact .set-v {font-size:11px;line-height:1.3;margin:0;text-align:center;overflow-wrap:anywhere}
 .set-compact .set-v span {display:block}
