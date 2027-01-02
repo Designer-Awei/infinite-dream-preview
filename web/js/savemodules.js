@@ -64,6 +64,7 @@ export function validateSnapshot(s){
     if(m.id==='main'&&(!Array.isArray(d.chars)||typeof d.tokens!=='number'||!Number.isFinite(d.tokens)||d.tokens<0))fail('STRUCTURE','主存档角色或资产无效');
     if(m.id==='main'){
       if(d.story!=null)validateStory(d.story);
+      if(d.welfare!=null&&(!isObject(d.welfare)||typeof d.welfare.day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d.welfare.day)||!Number.isInteger(d.welfare.count)||d.welfare.count<0||d.welfare.count>5||!Array.isArray(d.welfare.claimed)||new Set(d.welfare.claimed).size!==d.welfare.claimed.length||!d.welfare.claimed.every(n=>[1,3,5].includes(n)&&n<=d.welfare.count)))fail('STRUCTURE','梦境福利数据无效');
       if(!ids(d.chars) || (d.sel!=null&&typeof d.sel!=='string') ||
          (d.titles?.seen!=null&&!ids(d.titles.seen))||(d.titles?.own!=null&&!isObject(d.titles.own))||
          (d.daily?.days!=null&&(!isObject(d.daily.days)||!Object.values(d.daily.days).every(isObject)))||

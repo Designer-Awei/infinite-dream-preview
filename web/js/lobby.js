@@ -25,6 +25,7 @@ import { dailyOf, checkedToday, streakNow } from "./daily.js";
 import { showMsg, btn, toast, clear, showNet, showHelp, showUnlock, uiRoot } from "./ui.js";
 import { open as available, condition, current, stage, used, trialAvailable, trialProgress, nextTrial } from "./campaign.js";
 import { mountChest, launchStage, showScene, showTrialReceipt } from "./storyui.js";
+import { mountWelfare } from "./welfareui.js";
 import { app, playMode, mapUnlocked } from "./main.js";
 import { worldPreview, worldExplored, loadWorldSave, MATS } from "./world.js";
 import { showPets } from "./petui.js";
@@ -45,16 +46,35 @@ function islandCanvas(elemColor) {
   c.height = H;
   const g = c.getContext("2d");
   const cx = W / 2, top = 26, rx = 92, ry = 26, depth = 22;
-  // dirt front face
-  for (let y = 0; y < depth; y++) {
-    const k = y / depth;
-    g.fillStyle = y < 3 ? "#7a4f2c" : k < 0.5 ? "#a8713e" : "#8a5a30";
-    const w = Math.sqrt(1 - Math.min(1, (0.05 * y) ** 2)) * rx * (1 - k * 0.12);
-    g.fillRect(Math.round(cx - w), top + ry - 2 + y, Math.round(w * 2), 1);
+  // Extrude the exact front contour of the native pixel grass ellipse.
+  // A horizontal soil strip left a transparent crescent at the curved sides.
+  // Keep the original depth and three soil colours, tapering toward the tips.
+  const soilTop = [], soilBottom = [];
+  for (let x = -rx; x <= rx; x++) {
+    const curve = Math.sqrt(Math.max(0, 1 - (x / rx) ** 2));
+    const front = top + Math.floor(curve * ry);
+    const thickness = Math.max(1, Math.round((depth - 3) * curve));
+    const bottom = front + thickness;
+    soilTop[x + rx] = front;
+    soilBottom[x + rx] = bottom;
+    g.fillStyle = "#a8713e";
+    g.fillRect(cx + x, front, 1, thickness + 1);
+    g.fillStyle = "#7a4f2c";
+    g.fillRect(cx + x, front, 1, Math.min(3, thickness + 1));
+    const lower = Math.max(3, Math.ceil(thickness * .64));
+    if (lower <= thickness) {
+      g.fillStyle = "#8a5a30";
+      g.fillRect(cx + x, front + lower, 1, thickness - lower + 1);
+    }
   }
+  // Scatter soil pixels only inside the connected soil silhouette.
   for (let i = 0; i < 26; i++) {
+    const x = Math.round(rx - 80 + Math.random() * 158);
+    const lo = Math.max(...soilTop.slice(x, x + 3)) + 3;
+    const hi = Math.min(...soilBottom.slice(x, x + 3)) - 1;
+    if (hi < lo) continue;
     g.fillStyle = i % 3 ? "#6a4224" : "#c08a50";
-    g.fillRect(Math.round(cx - 80 + Math.random() * 160), Math.round(top + ry + 2 + Math.random() * (depth - 6)), 3, 2);
+    g.fillRect(cx - rx + x, Math.round(lo + Math.random() * (hi - lo)), 3, 2);
   }
   // grass top: checker ellipse
   for (let y = -ry; y <= ry; y++) {
@@ -162,6 +182,11 @@ export function showLobby() {
     }
   };
   refreshPartner();
+  mountWelfare(s,r=>{
+    s.querySelector(".tok").textContent=load().tokens;
+    s._chestClaimed?.({loot:r.kind==="egg"?{ur:r.qty}:{}});
+    refreshPartner();
+  });
   wireCurrency(s);
   const fs = q(".fs-btn", s);
   if (window.Capacitor || !document.documentElement.requestFullscreen) fs.remove();
@@ -1171,18 +1196,17 @@ const pct = (x) => (x * 100 >= 1 ? (x * 100).toFixed(1).replace(/\.0$/, "") : (x
 
 function showPool() {
   const m = load();
-  const md = el("div", "modal pool-modal");
+  const md = el("div", "modal pool-modal bg-close");
   const groups = ["SSR", "SR", "R", "N"].map((r) => {
     const items = GACHA.pool.filter((p) => p.r === r);
     return `<div class="pl-g"><div class="pl-gh o1"><span class="pl-r ${r}">${r}</span>品质总概率 <b>${pct(GACHA.rates[r])}</b><small>· 每张 ${pct(GACHA.rates[r] / items.length)}</small></div>
       <div class="vgrid">${items.map((it) => { const lv = m.talents[it.id] || 0; return vcard(it, { dim: !lv, sub: lv ? lvText(it, lv) : it.max > 1 ? `上限 Lv${it.max}` : "未拥有", rate: pct(itemRate(it)) }); }).join("")}</div></div>`;
   }).join("");
-  md.innerHTML = `<div class="panel pool-panel"><div class="pl-head"><h2 class="outline">卡池预览</h2><button class="btn gray small x-btn">×</button></div>
+  md.innerHTML = `<div class="panel pool-panel"><div class="pl-head"><h2 class="outline">卡池预览</h2></div>
     <div class="pl-rule o1">单抽 ${GACHA.cost1}<i class="cur gem"></i> · 十连 ${GACHA.cost10}<i class="cur gem"></i> 必出 SR 及以上 · ${GACHA.pity} 抽内必出 SSR · 满级重复返还晶石（N ${GACHA.refund.N} / R ${GACHA.refund.R} / SR ${GACHA.refund.SR} / SSR ${GACHA.refund.SSR}）</div>
     <div class="pl-list">${groups}</div></div>`;
   uiRoot().appendChild(md);
   const close = () => md.remove();
-  q(".x-btn", md).onclick = close;
   md.onclick = (e) => e.target === md && close();
   md.querySelectorAll(".vc").forEach((d) => (d.onclick = () => (sfx("card"), showItemPreview(GACHA.pool.find((p) => p.id === d.dataset.id)))));
 }
@@ -1590,7 +1614,7 @@ function pullSequence(screen, res) {
 <ellipse cx="-18" cy="-28" rx="9.3" ry="6.6" transform="rotate(-28 -18 -28)" fill="#fff" fill-opacity=".98"/>
 <ellipse cx="-30" cy="-16" rx="4" ry="3.8" fill="#fff" fill-opacity=".95"/>
 <path d="M-45-1 Q0 18 45-1" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
-</svg></div><div class="pv-hint outline">点击打开</div></div><div class="pv-cards"></div><div class="pv-foot"></div><button class="btn gray small pv-skip">跳过 ▶▶</button>`;
+</svg></div><div class="pv-hint outline">点击打开</div></div><div class="pv-result"><div class="pv-cards"></div><div class="pv-foot"></div></div><button class="btn gray small pv-skip">跳过 ▶▶</button>`;
     uiRoot().appendChild(ov);
     screen.__pullCover = { node: ov, at: performance.now() };
     const fx = particles(q(".pv-fx", ov));
@@ -1641,6 +1665,14 @@ function pullSequence(screen, res) {
       wrap.appendChild(d);
       return d;
     });
+    // Reserve the actual summary layout before cards animate.
+    const foot = q(".pv-foot", ov);
+    const m = load();
+    const refund = res.reduce((a, r) => a + r.refund, 0);
+    foot.innerHTML = `<div class="o1 pv-sum">${res.length} 抽 · 最高 <b style="color:${RCOL[best]}">${best}</b>${refund ? ` · 返还 ${refund}<i class="cur gem"></i>` : ""} · 剩余 ${m.tokens}<i class="cur gem"></i></div>`;
+    const again = btn(res.length > 1 ? `再来十连 ${GACHA.cost10}<i class="cur gem"></i>` : `再来一抽 ${GACHA.cost1}<i class="cur gem"></i>`, "pink", () => finish(res.length));
+    const ok = btn("收下", "", () => finish(0));
+    foot.append(ok, again);
     await sleep(skip ? 0 : 450 + res.length * 40);
     // flip: commons quick, rares slow with a burst
     for (let i = 0; i < cards.length; i++) {
@@ -1659,14 +1691,7 @@ function pullSequence(screen, res) {
         }
       }
     }
-    // 5. summary
-    const foot = q(".pv-foot", ov);
-    const m = load();
-    const refund = res.reduce((a, r) => a + r.refund, 0);
-    foot.innerHTML = `<div class="o1 pv-sum">${res.length} 抽 · 最高 <b style="color:${RCOL[best]}">${best}</b>${refund ? ` · 返还 ${refund}<i class="cur gem"></i>` : ""} · 剩余 ${m.tokens}<i class="cur gem"></i></div>`;
-    const again = btn(res.length > 1 ? `再来十连 ${GACHA.cost10}<i class="cur gem"></i>` : `再来一抽 ${GACHA.cost1}<i class="cur gem"></i>`, "pink", () => finish(res.length));
-    const ok = btn("收下", "", () => finish(0));
-    foot.append(ok, again);
+    // 5. Show the reserved summary without moving the cards.
     q(".pv-skip", ov).remove();
     foot.classList.add("show");
     let done = false;

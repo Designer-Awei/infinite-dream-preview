@@ -18,6 +18,12 @@ const ids=['deepseek','gpt','glm','grok','claude','doubao','qwen'];
   const result=await p.evaluate(()=>{const q=s=>document.querySelector(s),r=s=>q(s).getBoundingClientRect(),pet=r('.lb-pet'),tile=r('.lb-tile.t-gacha'),pg=getComputedStyle(q('.lb-pet'),'::before'),cg=r('.dream-chest .lb-companion-ground'),right=r('.lb-right'),hero=r('.lb-hero'),stage=r('.lb-center'),island=r('.lb-island'),glow=r('.lb-glow'),rays=getComputedStyle(q('.lobby.lb'),'::before'),panel=r('.lb-info');const center=a=>a.left+a.width/2,petBottom=pet.top+parseFloat(pg.top)+parseFloat(pg.height),rayAxis=parseFloat(rays.left)+parseFloat(rays.width)/2;
   return {petBottom,tileBottom:tile.bottom+5,petTop:pet.top,chestBottom:cg.bottom,safeBottom:right.bottom,petCenter:center(pet),chestCenter:center(r('.dream-chest')),stage:center(stage),hero:center(hero),island:center(island),rayAxis,glow:center(glow),heroGap:hero.left-panel.right,petGap:pet.left-hero.right,asset:pg.backgroundImage,chestAsset:getComputedStyle(q('.lb-companion-ground')).backgroundImage};});
   assert(Math.abs(result.petBottom-result.tileBottom)<2,JSON.stringify(result));assert(result.chestBottom<=result.safeBottom+.5,JSON.stringify(result));assert(Math.abs(result.petCenter-result.chestCenter)<1,JSON.stringify(result));for(const v of ['hero','island','rayAxis','glow'])assert(Math.abs(result.stage-result[v])<1,JSON.stringify(result));assert(result.asset.includes('lobby-companion-island.png')&&result.chestAsset.includes('lobby-companion-island.png'));assert(result.heroGap>=3,JSON.stringify(result));
+  // Verify the actual native canvas pixels: no transparent crescent or loose soil flecks.
+  const seam=await p.evaluate(()=>{const c=document.querySelector('.lb-island canvas'),g=c.getContext('2d'),data=g.getImageData(0,0,c.width,c.height).data,alpha=(x,y)=>data[(y*c.width+x)*4+3];let gaps=0,strays=0;
+   for(let x=-92;x<=92;x++){const curve=Math.sqrt(Math.max(0,1-(x/92)**2)),front=26+Math.floor(curve*26),bottom=front+Math.max(1,Math.round(19*curve));for(let y=26;y<=bottom;y++)if(!alpha(110+x,y))gaps++;
+    for(let y=Math.max(bottom+1,54);y<c.height;y++)if(alpha(110+x,y))strays++;}
+   return {native:[c.width,c.height],gaps,strays};});
+  assert.deepEqual(seam,{native:[220,92],gaps:0,strays:0},JSON.stringify(seam));
   await p.screenshot({path:out+'/'+width+'x'+height+'.png'});assert.deepEqual(err,[]);console.log('PASS',width,height,JSON.stringify(result));await c.close();
  }}finally{await b.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

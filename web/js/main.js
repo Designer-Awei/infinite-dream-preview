@@ -26,6 +26,7 @@ import { grantTitle } from "./titles.js";
 import { PETS, PET_EVOLVE, MINE_EGG_CHANCE, petExperience } from "./petdata.js";
 import { grantPetXP, grantEggs, petState, findPet, addPool } from "./petsave.js";
 import { dailyOf, applyBlessing, finishDaily, dailyEntryReward } from "./daily.js";
+import { recordWelfareClear } from "./welfare.js";
 import { showEvent } from "./routeui.js";
 import { worldSaveNow, explored } from "./world.js";
 import { WorldFrameGate } from "./worldwarmup.js";
@@ -431,6 +432,7 @@ export const app = {
     m.maps = m.maps || {};
     const story=m.story;
     const first=win && o.stage===story.high+1 && !o.replay;
+    recordWelfareClear(m,win,abandon,o);
     if(o.stage){
       const h=story.history[o.stage]??={wins:0,losses:0,retries:0};
       if(win)h.wins++;else h.losses++;
